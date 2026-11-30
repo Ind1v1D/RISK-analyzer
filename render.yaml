@@ -10,3 +10,12 @@ services:
         sync: false
       - key: TRUST_PROXY
         value: "1"
+      # S4-05 plans. The free plan's disk is ephemeral: the SQLite database
+      # (accounts, sessions, monthly counters) resets on every redeploy/restart,
+      # and the demo accounts are re-created at startup.
+      - key: PLANS_ENABLED
+        value: "1"
+      - key: DEMO_ACCOUNTS
+        value: "1"
+      - key: DEMO_PASSWORD
+        sync: false

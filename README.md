@@ -72,15 +72,22 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
 - 🌗 **Light / dark theme**: follows your OS until you choose; your choice is remembered.
 - 🚦 **Fair use**: per-user rate limits, a queue for concurrent analyses, and clear messages
   when the Gemini quota runs out.
-- 🔒 **No persistence**: documents are processed in memory for the duration of the request only.
+- 👤 **Accounts and plans (freemium)**: sign up with email + password, see your plan and a
+  "3 / 10 analyses this month" meter in the navbar, and switch plans in a **demo checkout** (no
+  payment is taken, there are no card fields). Free: 1 analysis/month, Basic (2,990 KZT): 10,
+  Business (9,990 KZT): 40. Guests get the Free quota. Comparing versions and the bundled example
+  are never counted.
+- 🔒 **Documents are never stored**: they are processed in memory for the duration of the request
+  only. The only data kept is the account (email + password hash), sessions and monthly counters.
 
-**Out of scope (intentionally):** accounts/auth, editing/redlining, document storage,
+**Out of scope (intentionally):** real payments, editing/redlining, document storage,
 automated decisions.
 
 ## What's new in Sprint 4
 
 | Card  | Item | What changed |
 | ----- | ---- | ------------ |
+| S4-05 | Plan tiers (freemium business model) | Email + password accounts, sessions and the business-case plans: **Free** 0 KZT / 1 analysis per month, **Basic** 2,990 KZT / 10, **Business** 9,990 KZT / 40 (`backend/plans.py`, one dict). Guests get the Free quota per IP. Only successful analyses count; quota exceeded returns HTTP 402 with a translated message and a "See plans" button. Navbar account menu with plan badge and usage meter, sign-in/sign-up dialog, pricing dialog with a **demo checkout** (no payment). SQLite storage (`DATABASE_PATH`), optional demo accounts (`DEMO_ACCOUNTS`, `DEMO_PASSWORD`), switchable with `PLANS_ENABLED`. |
 | S4-03 | OCR for scanned PDFs | A PDF with no text layer is sent to Gemini for text recognition (`backend/ocr.py`), at most `OCR_MAX_PAGES` pages (default 20, otherwise a clear error). The OCR step and the analysis share one queue slot. `/api/analyze` and `/api/compare/files` return `ocr: true/false`, and the UI shows a "check quotes against the original" notice. `OCR_ENABLED=0` restores the old "no text found" behaviour. |
 
 ## What's new in Sprint 3
@@ -260,6 +267,12 @@ All backend settings live in `backend/.env` (copy `backend/.env.example`).
 | `TRUSTED_PROXY_HOPS`      | `1`                                            | Which `X-Forwarded-For` entry, counted from the end, is the real client (1 = the last, added by your proxy) |
 | `MAX_TRACKED_CLIENTS`     | `10000`                                        | Memory cap of the rate limiter (least recently seen clients are dropped first) |
 | `ALLOWED_ORIGINS`         | `http://localhost:5173,http://127.0.0.1:5173`  | CORS origins (comma-separated) |
+| `PLANS_ENABLED`           | `1`                                            | `1` = monthly plan quotas on `/api/analyze`; `0` = no quota (nothing checked or counted) |
+| `DATABASE_PATH`           | `backend/data/clausecheck.db`                  | SQLite file for accounts, sessions and monthly usage; the folder is created at startup |
+| `DEMO_ACCOUNTS`           | `0`                                            | `1` = create `free@demo.clausecheck`, `basic@demo.clausecheck`, `business@demo.clausecheck` at startup (one per plan) |
+| `DEMO_PASSWORD`           | empty                                          | Password of the demo accounts (8+ characters). Not set = no demo accounts, a warning is logged. Never hard-coded |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | `10`                                        | Sign-in / sign-up attempts per client IP per minute |
+| `AUTH_RATE_LIMIT_PER_DAY` | `200`                                          | Sign-in / sign-up attempts per client IP per day |
 | `PORT`                    | `8000`                                         | Port used by the Docker image |
 
 Frontend (optional, build time): `VITE_API_BASE`. Set it only when the frontend and backend are
@@ -283,6 +296,10 @@ single-service deployment.
 7. Choose **Compare versions** in the navigation to paste two versions or upload both files.
    Review the changed clauses, key terms, and the rule-based risk verdict. Uploaded files
    are processed in memory and discarded after the request (uploads over 1 MB may be briefly spooled to a temp file that is deleted on close).
+8. **Sign in** (navbar) to get a monthly quota for your account. The account menu shows your plan,
+   `used / limit` analyses this month, **Change plan** and **Sign out**. **Change plan** opens the
+   pricing dialog; switching is a demo checkout: the plan changes at once and no payment is taken.
+   When the monthly limit is reached, the error box offers **See plans** (and **Sign in** for guests).
 
 ---
 
@@ -295,13 +312,14 @@ upload/paste → extract + clean → limits  → Gemini call      → validate +
 ```
 
 1. **Upload**: `POST /api/analyze` receives a multipart file *or* pasted text (`backend/main.py`).
-   Uploads are read up to 10 MB; text is limited to 200k characters. Nothing is stored; the server keeps no copy of your documents (framework upload buffering may briefly spool files over 1 MB to a temporary file that is deleted on close).
+   Uploads are read up to 10 MB; text is limited to 200k characters. Documents are not stored; the server keeps no copy of your documents (framework upload buffering may briefly spool files over 1 MB to a temporary file that is deleted on close).
 2. **Extract and clean**: `pypdf` / `python-docx` / direct decode (`backend/extraction.py`).
    PDF pages are cleaned up: hyphen joins, rejoined lines, page numbers and repeated headers or
    footers removed. A scanned PDF (no text layer) goes to Gemini OCR (`backend/ocr.py`, inside the
    same queue slot as the analysis) when `OCR_ENABLED=1` and it has at most `OCR_MAX_PAGES` pages.
    Empty or password-protected documents get a clear error.
-3. **Limits**: the client's minute/day quota is checked and the request takes a slot in the
+3. **Limits**: the client's minute/day quota is checked, one unit of the monthly plan quota is
+   reserved (`backend/plans.py`, refunded if the analysis fails) and the request takes a slot in the
    analysis queue (`backend/limits.py`).
 4. **LLM call**: the text is sent to Gemini with a system prompt (`backend/prompts.py`). The prompt
    asks for a summary, verbatim clause excerpts, a calibrated risk level and hedged explanations
@@ -327,6 +345,10 @@ upload/paste → extract + clean → limits  → Gemini call      → validate +
 | All analysis slots busy for `QUEUE_TIMEOUT_SECONDS` | 503 + `Retry-After` | "Server is busy" + "try again in N s" |
 | Missing `GEMINI_API_KEY` | 503 | "Service not configured yet" (the setup hint goes to the server log) |
 | Any other AI failure | 502 | Generic translated message (details go to the server log only) |
+| Monthly plan limit reached (`PLANS_ENABLED=1`) | 402 + `X-Quota-Exceeded: 1` | "Monthly limit reached on the Free plan: 1 of 1 analyses used" + **See plans** |
+| State-changing request without `X-Requested-With: ClauseCheck` | 403 | "Request blocked for security reasons" |
+| Wrong email or password | 401 | One generic message (does not reveal whether the email exists) |
+| More than `AUTH_RATE_LIMIT_PER_MINUTE` sign-in/up attempts | 429 + `Retry-After` | "Too many requests" |
 
 **What counts against the rate limit:** file uploads are counted *before* parsing, so repeatedly
 uploading heavy PDFs is limited too. Pasted text is counted once it passes validation. Requests with
@@ -335,18 +357,66 @@ no input, or with an oversized body, are free. Behind a proxy, the client IP is 
 bypass the limit. Limits and the queue are in memory per server process, so run a single instance
 (or move them to Redis) when scaling out.
 
+### Plans and monthly quotas
+
+| Plan     | Price            | Analyses per month |
+| -------- | ---------------- | ------------------ |
+| Free     | 0 KZT            | 1 (also for guests) |
+| Basic    | 2,990 KZT/month  | 10 |
+| Business | 9,990 KZT/month  | 40 |
+
+- The numbers live in one dict, `PLANS` in `backend/plans.py`; the UI reads them from `GET /api/plans`.
+- A month is a calendar month in UTC (`YYYY-MM`). Signed-in users are counted per account, guests
+  per client IP (the same key as the rate limiter) on the Free quota.
+- **Only successful analyses count.** The quota is checked *after* input validation and the rate
+  limit, *before* the request takes a queue slot: one unit is reserved with an atomic
+  `UPDATE usage SET count = count + 1 WHERE … AND count < limit`. If the analysis then fails
+  (AI error, OCR error, busy queue, timeout, crash) the unit is refunded. So parallel requests can
+  never go past the limit, and no Gemini call is made for a request the plan does not cover.
+- Not counted: `/api/compare` and `/api/compare/files` (rule-based; OCR of a scanned compare file
+  does use Gemini but is left uncounted as a minor cost) and the bundled example contract.
+- Upgrading or downgrading keeps this month's counter: after using 1 analysis on Free, Basic
+  allows 9 more this month.
+- The per-minute/per-day rate limits above still apply on every plan.
+
 ---
 
 ## API reference
 
 | Method | Route          | Body / query                                   | Response |
 | ------ | -------------- | ---------------------------------------------- | -------- |
-| `POST` | `/api/analyze` | multipart: `file` (PDF/DOCX/TXT/MD) **or** `text`; optional `lang` (`en` \| `ru` \| `kk`) | `{ full_text, summary, flags, ocr }` |
+| `POST` | `/api/analyze` | multipart: `file` (PDF/DOCX/TXT/MD) **or** `text`; optional `lang` (`en` \| `ru` \| `kk`) | `{ full_text, summary, flags, ocr, usage }` |
 | `GET`  | `/api/sample`  | optional `?lang=en\|ru\|kk`                    | `{ text }` (demo contract) |
 | `GET`  | `/api/config`  | none                                           | `{ max_file_mb, max_chars, max_flags }` |
 | `GET`  | `/api/health`  | none                                           | `{ status: "ok" }` |
 | `POST` | `/api/compare` | JSON: `{ "v1": "...", "v2": "..." }`; optional `?lang=` | `{ verdict, summary, changes, disclaimer }` |
 | `POST` | `/api/compare/files` | multipart: `v1`, `v2` (PDF/DOCX/TXT/MD); optional `?lang=` | `{ verdict, summary, changes, disclaimer, ocr }` |
+| `POST` | `/api/auth/signup` | JSON `{ email, password }`; optional `?lang=` | account state + session cookie (409 if the email exists, 422 for an invalid email or a password under 8 characters) |
+| `POST` | `/api/auth/signin` | JSON `{ email, password }`; optional `?lang=` | account state + session cookie (401 generic error otherwise) |
+| `POST` | `/api/auth/signout` | optional `?lang=` | guest account state; session deleted, cookie cleared |
+| `GET`  | `/api/account` | none (uses the session cookie if present) | `{ signed_in, email?, plan, used, limit, period, plans_enabled }`, also for guests |
+| `POST` | `/api/account/plan` | JSON `{ plan: "free" \| "basic" \| "business" }`; optional `?lang=` | new account state. **Demo checkout: no payment.** 401 for guests, 422 for an unknown plan |
+| `GET`  | `/api/plans` | none | `{ plans: [{ id, price_kzt, monthly_limit }], currency: "KZT", plans_enabled }` |
+
+**Sessions and CSRF.** Sign-in sets `clausecheck_session`: a random token (only its SHA-256 is
+stored), `HttpOnly`, `SameSite=Lax`, `Path=/`, valid for 30 days, and `Secure` when the request came
+over HTTPS (directly, or `X-Forwarded-Proto: https` with `TRUST_PROXY=1`). Every state-changing
+request (sign-up, sign-in, sign-out, plan change, and `/api/analyze` when a session cookie is sent)
+must carry the header `X-Requested-With: ClauseCheck`, otherwise it gets 403. A cross-site HTML form
+can't send custom headers, and a cross-origin `fetch` with one needs a CORS preflight that only
+`ALLOWED_ORIGINS` pass. The frontend's `api.js` adds the header to every request.
+
+**Quota exceeded (402)** keeps `detail` a translated string and adds machine-readable fields:
+
+```json
+{
+  "detail": "Monthly limit reached on the Free plan: 1 of 1 analyses used. See the plans to get more.",
+  "code": "quota_exceeded",
+  "usage": { "plan": "free", "used": 1, "limit": 1, "period": "2026-12" }
+}
+```
+
+The response also has the header `X-Quota-Exceeded: 1` (exposed to CORS clients).
 
 Both compare routes share the per-client rate limit and the concurrency queue of `/api/analyze`
 (429 / 503 with `Retry-After`), accept up to 10 MB and 200,000 characters per version and at most
@@ -366,7 +436,9 @@ Both compare routes share the per-client rate limit and the concurrency queue of
   },
   "flags": [
     { "clause_text": "…verbatim excerpt…", "risk_level": "High", "explanation": "…" }
-  ]
+  ],
+  "ocr": false,
+  "usage": { "plan": "basic", "used": 3, "limit": 10, "period": "2026-12" }
 }
 ```
 
@@ -385,12 +457,12 @@ curl -X POST http://localhost:8000/api/analyze \
 ## Testing
 
 ```bash
-# Backend: 237 regression tests (Gemini is mocked, no API quota used)
+# Backend: 318 regression tests (Gemini is mocked, no API quota used)
 cd backend
 pip install -r requirements-dev.txt
 python -m pytest -q
 
-# Frontend: highlight-matching tests, translation check, production build
+# Frontend: highlight-matching and usage-helper tests, translation check, production build
 cd frontend
 npm test
 npm run check:i18n
@@ -399,7 +471,11 @@ npm run build
 
 The backend tests cover text extraction and PDF cleanup, deduplication and ordering, error
 classification, translations (every message in en/ru/kk with matching placeholders), the rate
-limiter and queue, and every API status code above.
+limiter and queue, and every API status code above. `tests/test_accounts.py` and
+`tests/test_plans.py` cover sign-up/in/out, password hashing, cookie flags, CSRF, expired sessions,
+the demo checkout, demo seeding, every plan quota, refunds on failure, month rollover and
+concurrent requests. Each test gets its own SQLite file; quotas are off by default in the tests
+(`PLANS_ENABLED=0` in `conftest.py`) and switched on explicitly where they are tested.
 
 ---
 
@@ -413,12 +489,22 @@ The app deploys as **one service**: the `Dockerfile` builds the frontend, and Fa
 1. Push the repository to GitHub and choose **New → Blueprint** in Render; it reads `render.yaml`.
 2. Set `GEMINI_API_KEY` in the service's environment (use a **paid** key for real documents).
 3. Deploy; Render checks `/api/health`. `TRUST_PROXY=1` is preset so rate limits use the real client IP.
+4. For the demo accounts, `DEMO_ACCOUNTS=1` is preset; set `DEMO_PASSWORD` (8+ characters) in the
+   Render dashboard (it is `sync: false`, so it never lives in the repository).
+
+> [!IMPORTANT]
+> **Render's free plan has an ephemeral disk.** The SQLite database (`DATABASE_PATH`) is lost on
+> every redeploy and restart (including the spin-down after inactivity), so sign-ups, plan changes
+> and monthly counters reset. That is acceptable for the exam demo because the three demo accounts
+> are re-created at startup. For real use, attach a persistent disk or move to a managed database.
 
 **Any Docker host**
 
 ```bash
 docker build -t clausecheck .
 docker run -p 8000:8000 -e GEMINI_API_KEY=your-key clausecheck
+# optional: keep accounts across container restarts
+#   -v clausecheck-data:/app/backend/data
 # open http://localhost:8000
 ```
 
@@ -435,6 +521,10 @@ RISK-analyzer/
 │   ├── extraction.py    # PDF/DOCX/TXT → clean text (incl. PDF layout cleanup)
 │   ├── ocr.py           # Gemini OCR for scanned (image-only) PDFs
 │   ├── limits.py        # per-client rate limiter + analysis queue
+│   ├── db.py            # SQLite connection, schema (users, sessions, usage)
+│   ├── plans.py         # PLANS (prices, monthly limits), quota reserve/refund
+│   ├── accounts.py      # password hashing (scrypt), users, sessions, demo seeding
+│   ├── account_router.py # /api/auth/*, /api/account, /api/account/plan, /api/plans, CSRF
 │   ├── contract_compare.py # clause alignment, key terms, diffs, risk verdict (rule-based)
 │   ├── compare_router.py # POST /api/compare and /api/compare/files
 │   ├── analysis.py      # Gemini call, retries/fallback, validation, ordering
@@ -452,9 +542,11 @@ RISK-analyzer/
 │       ├── i18n/        # translations (en / ru / kk) + I18nContext
 │       ├── theme/       # ThemeContext (light / dark)
 │       ├── lib/spans.js # locate excerpts for highlighting (+ spans.test.js)
-│       ├── components/  # Navbar, Hero, InputCard, Compare, LoadingState, Results, SummaryCard,
-│       │                # HighlightedText, FlagPanel, PrintReport, modals, Disclaimer
-│       └── styles/      # global.css, Hero.css, Results.css, Print.css, Compare.css
+│       ├── lib/usage.js # usage meter / price helpers (+ usage.test.js)
+│       ├── components/  # Navbar, AccountMenu, UsageMeter, Hero, InputCard, Compare, LoadingState,
+│       │                # Results, SummaryCard, HighlightedText, FlagPanel, PrintReport, Disclaimer,
+│       │                # modals (HowItWorks, Settings, Auth, Pricing)
+│       └── styles/      # global.css, Hero.css, Results.css, Print.css, Compare.css, Account.css
 ├── samples/             # demo contract with planted risky clauses
 └── README.md
 ```
@@ -481,8 +573,13 @@ RISK-analyzer/
 
 ## Privacy
 
-ClauseCheck itself stores nothing: documents live in memory for the request only, and the PDF report
-is generated in your browser. However, **the contract text is sent to the Google Gemini API**.
+ClauseCheck never stores documents: they live in memory for the request only, and the PDF report
+is generated in your browser. **What is stored** (SQLite, `DATABASE_PATH`): for an account, the
+**email address and a password hash** (scrypt with a random salt; the password itself is never
+stored), the plan and sign-up time; for each session, a SHA-256 hash of the session token and its
+expiry; and per account or guest IP, the number of analyses in each month. Signing out deletes the
+session. On Render's free plan this database is on an ephemeral disk and is wiped on every
+redeploy or restart. However, **the contract text is sent to the Google Gemini API**.
 Scanned (image-only) PDFs are sent to Gemini **as a file** so it can read the text (OCR); they are
 not stored or written to disk by ClauseCheck.
 On the **free tier, Google may use submitted content to improve its products**. Use a paid key
@@ -512,6 +609,10 @@ until you have reviewed Google's API terms.
 
 - Single LLM call; documents over **200k characters** are rejected.
 - Rate limits and the queue are in memory and per process (single-instance deployment).
+- Accounts live in SQLite on the service's disk; on Render free that disk is ephemeral, so accounts
+  and counters reset on redeploy/restart. No email verification or password reset yet.
+- Guests are counted per IP, so people behind one shared IP (office, campus NAT) share one Free analysis.
+- The checkout is a demo: plans change without payment.
 - The PDF cleanup is heuristic: multi-column layouts and complex tables may still come out imperfect.
 - The PDF report uses the browser's print dialog (*Save as PDF*) rather than a direct file download.
 - Highlights require the model to reproduce clause text verbatim; unmatched flags appear only in the panel.
@@ -521,6 +622,8 @@ until you have reviewed Google's API terms.
 
 - [ ] Chunking for long documents
 - [ ] Shared rate limits (Redis) for multi-instance deployments
+- [ ] Real payments (e.g. a Kazakh payment provider), email verification and password reset
+- [ ] Persistent database (managed Postgres or a persistent disk)
 - [ ] Multi-language contract support beyond the three UI languages
 - [ ] Markdown/DOCX export of the analysis
 
