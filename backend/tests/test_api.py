@@ -72,7 +72,8 @@ def test_pasted_text_analysis_returns_full_contract_shape(client, ok_analysis):
     r = client.post("/api/analyze", data={"text": CONTRACT, "lang": "en"})
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"full_text", "summary", "flags"}
+    assert set(body) == {"full_text", "summary", "flags", "ocr"}
+    assert body["ocr"] is False
     assert body["full_text"] == CONTRACT.strip()
     assert body["summary"] == {
         "contract_type": "Freelance services agreement",

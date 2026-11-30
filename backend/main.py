@@ -1,8 +1,10 @@
 """FastAPI app — HTTP entry point for the analysis pipeline.
 
 POST /api/analyze  accepts an uploaded file (PDF/DOCX/TXT) or pasted text and
-returns { full_text, summary, flags }. Nothing is stored: the upload lives in
+returns { full_text, summary, flags, ocr }. Nothing is stored: the upload lives in
 memory for the duration of the request only (MVP constraint — no persistence).
+Scanned (image-only) PDFs are read by Gemini OCR first (ocr.py), inside the same
+concurrency-queue slot as the analysis.
 """
 
 import json
@@ -16,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from analysis import AnalysisError, analyze_contract
-from extraction import ExtractionError, extract_text, prepare_pasted_text
+from extraction import ExtractionError, ScannedPdf, extract_text, finish_text, prepare_pasted_text
 from limits import (
     MAX_CHARS,
     MAX_FILE_BYTES,
@@ -28,6 +30,7 @@ from limits import (
 )
 from messages import msg, normalize_lang
 from compare_router import router as compare_router
+from ocr import check_page_limit, ocr_enabled, ocr_pdf
 from prompts import MAX_FLAGS
 
 logger = logging.getLogger("clausecheck")
@@ -187,6 +190,8 @@ def analyze(
     # because parsing is the expensive part; pasted text is counted only once
     # it has passed validation.
     counted = False
+    scanned: ScannedPdf | None = None  # image-only PDF waiting for OCR
+    content = b""
     try:
         if file is not None and file.filename:
             _check_rate_limit(request, lang)
@@ -195,7 +200,13 @@ def analyze(
             content = file.file.read(MAX_FILE_BYTES + 1)
             if len(content) > MAX_FILE_BYTES:
                 raise HTTPException(413, msg("file_too_large", lang))
-            full_text = extract_text(file.filename, content)
+            try:
+                full_text = extract_text(file.filename, content)
+            except ScannedPdf as exc:
+                if not ocr_enabled():
+                    raise
+                check_page_limit(exc.pages)  # fail fast, before taking a queue slot
+                scanned, full_text = exc, ""
         elif text and text.strip():
             full_text = prepare_pasted_text(text)
         else:
@@ -203,7 +214,7 @@ def analyze(
     except ExtractionError as exc:
         raise HTTPException(400, msg(exc.key, lang, **exc.params)) from exc
 
-    if len(full_text) > MAX_CHARS:
+    if not scanned and len(full_text) > MAX_CHARS:
         raise HTTPException(
             413, msg("too_long", lang, length=len(full_text), limit=MAX_CHARS)
         )
@@ -213,8 +224,14 @@ def analyze(
 
     # --- Steps 3-4: LLM call + validation, behind the concurrency queue ----
     try:
-        with analysis_queue:
+        with analysis_queue:  # one slot covers OCR (if needed) and the analysis
+            if scanned:
+                # OCR output is capped at MAX_CHARS, so no 413 check is needed after it.
+                full_text = finish_text(ocr_pdf(content, lang, pages=scanned.pages))
+                content = b""  # the PDF is no longer needed
             summary, flags = analyze_contract(full_text, lang)
+    except ExtractionError as exc:  # OCR found too little text
+        raise HTTPException(400, msg(exc.key, lang, **exc.params)) from exc
     except Busy as exc:
         raise HTTPException(
             503, msg("server_busy", lang), headers={"Retry-After": "30"}
@@ -228,6 +245,7 @@ def analyze(
         "full_text": full_text,
         "summary": summary.model_dump(),
         "flags": [f.model_dump() for f in flags],
+        "ocr": scanned is not None,
     }
 
 
