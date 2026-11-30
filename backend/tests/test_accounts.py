@@ -19,6 +19,7 @@ PASSWORD = "correct horse battery"
 @pytest.fixture(autouse=True)
 def plans_on(monkeypatch):
     monkeypatch.setenv("PLANS_ENABLED", "1")
+    monkeypatch.setenv("DEMO_CHECKOUT", "1")
 
 
 @pytest.fixture
@@ -221,7 +222,7 @@ def test_upgrade_and_downgrade_switch_plan_immediately(client):
     assert r.status_code == 200
     assert r.json() | {"period": None} == {
         "signed_in": True, "email": "user@example.com", "plan": "business",
-        "used": 0, "limit": 40, "period": None, "plans_enabled": True,
+        "used": 0, "limit": 40, "period": None, "plans_enabled": True, "demo_checkout": True,
     }
     assert client.get("/api/account").json()["plan"] == "business"
     r = client.post("/api/account/plan", json={"plan": "free"})
@@ -283,3 +284,126 @@ def test_database_file_and_directory_are_created(tmp_path):
         assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
         tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"users", "sessions", "usage"} <= tables
+
+
+# --- review hardening -----------------------------------------------------------
+
+def test_checkout_disabled_returns_403_and_keeps_the_plan(client, monkeypatch):
+    monkeypatch.setenv("DEMO_CHECKOUT", "0")
+    signup(client)
+    assert client.get("/api/account").json()["demo_checkout"] is False
+    assert client.get("/api/plans").json()["demo_checkout"] is False
+    r = client.post("/api/account/plan?lang=kk", json={"plan": "business"})
+    assert r.status_code == 403
+    assert r.json()["detail"] == msg("checkout_disabled", "kk")
+    assert client.get("/api/account").json()["plan"] == "free"
+
+
+def test_checkout_is_off_by_default(client, monkeypatch):
+    monkeypatch.delenv("DEMO_CHECKOUT")
+    signup(client)
+    assert client.post("/api/account/plan", json={"plan": "basic"}).status_code == 403
+
+
+def test_checkout_enabled_is_exposed(client):
+    assert client.get("/api/account").json()["demo_checkout"] is True
+    assert client.get("/api/plans").json()["demo_checkout"] is True
+
+
+@pytest.mark.parametrize("path", ["/api/auth/signin", "/api/auth/signup", "/api/auth/signout", "/api/account/plan"])
+def test_oversized_auth_bodies_are_rejected_before_parsing(client, path, monkeypatch):
+    calls = []
+    monkeypatch.setattr(account_router.auth_limiter, "check", lambda c: calls.append(c))
+    body = '{"email": "a@example.com", "password": "' + "x" * (1024 * 1024) + '"}'
+    r = client.post(f"{path}?lang=ru", content=body, headers={"Content-Type": "application/json"})
+    assert r.status_code == 413
+    assert r.json()["detail"] == msg("request_too_large", "ru")
+    assert calls == []  # rejected before the rate limiter (and CSRF, parsing) ran
+
+
+def test_small_auth_body_limit_also_stops_streamed_bodies(client):
+    def chunks():
+        for _ in range(64):
+            yield b"x" * 1024
+
+    r = client.post("/api/auth/signin", content=chunks(), headers={"Content-Type": "application/json"})
+    assert r.status_code == 413
+
+
+@pytest.mark.parametrize("path,body", [
+    ("/api/auth/signin", {"email": ["secret-input"], "password": 5}),
+    ("/api/auth/signup", {"email": {"x": "secret-input"}, "password": "p"}),
+    ("/api/account/plan", {"plan": ["secret-input"]}),
+    ("/api/compare", {"v1": ["secret-input"], "v2": "x"}),
+])
+def test_wrong_json_types_get_translated_422_without_echo(client, path, body):
+    r = client.post(f"{path}?lang=ru", json=body)
+    assert r.status_code == 422
+    assert r.json() == {"detail": msg("invalid_request", "ru")}
+    assert "secret-input" not in r.text
+
+
+def test_scrypt_concurrency_is_bounded(monkeypatch):
+    import threading
+
+    slots = threading.BoundedSemaphore(2)
+    monkeypatch.setattr(accounts, "_hash_slots", slots)
+    active, peak, lock = [0], [0], threading.Lock()
+    real = accounts.hashlib.scrypt
+
+    def tracking(*args, **kwargs):
+        with lock:
+            active[0] += 1
+            peak[0] = max(peak[0], active[0])
+        try:
+            return real(*args, **kwargs)
+        finally:
+            with lock:
+                active[0] -= 1
+
+    monkeypatch.setattr(accounts.hashlib, "scrypt", tracking)
+    threads = [threading.Thread(target=accounts.hash_password, args=("password-123",)) for _ in range(8)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert 1 <= peak[0] <= 2
+
+
+def test_failed_commit_rolls_back_and_leaves_connection_usable(monkeypatch):
+    import sqlite3
+
+    real_conn = db._connection()
+
+    class FailingCommit:
+        def __init__(self, conn):
+            self._conn = conn
+
+        def execute(self, sql, *args):
+            if sql == "COMMIT":
+                raise sqlite3.OperationalError("disk I/O error")
+            return self._conn.execute(sql, *args)
+
+        def __getattr__(self, name):
+            return getattr(self._conn, name)
+
+    monkeypatch.setattr(db, "_connection", lambda: FailingCommit(real_conn))
+    with pytest.raises(sqlite3.OperationalError):
+        with db.transaction() as conn:
+            conn.execute("INSERT INTO users (email, password_hash, created_at) VALUES ('z@example.com', 'h', 0)")
+    assert real_conn.in_transaction is False
+    monkeypatch.undo()
+    assert accounts.get_user_by_email("z@example.com") is None
+    assert accounts.create_user("z@example.com", "password-123") > 0  # connection still works
+
+
+def test_data_directory_is_private(tmp_path):
+    import os
+    import stat
+
+    target = tmp_path / "private" / "app.db"
+    db.configure(str(target))
+    if os.name == "posix":
+        assert stat.S_IMODE(target.parent.stat().st_mode) == 0o700
+    else:
+        assert target.parent.is_dir()  # chmod is best effort on Windows

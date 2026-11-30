@@ -3,8 +3,8 @@
   POST /api/auth/signup     {email, password}  -> account state + session cookie
   POST /api/auth/signin     {email, password}  -> account state + session cookie
   POST /api/auth/signout                       -> guest account state, cookie cleared
-  GET  /api/account                            -> {signed_in, email?, plan, used, limit, period, plans_enabled}
-  POST /api/account/plan    {plan}             -> DEMO checkout: switches the plan, no payment
+  GET  /api/account                            -> {signed_in, email?, plan, used, limit, period, plans_enabled, demo_checkout}
+  POST /api/account/plan    {plan}             -> DEMO checkout (DEMO_CHECKOUT=1): switches the plan, no payment
   GET  /api/plans                              -> the plan table (prices in KZT, monthly limits)
 
 The language of messages comes from the `lang` query parameter (like /api/compare).
@@ -87,8 +87,19 @@ def _clear_session_cookie(response: Response, request: Request) -> None:
     response.delete_cookie(SESSION_COOKIE, path="/", httponly=True, samesite="lax", secure=_is_https(request))
 
 
+def demo_checkout_enabled() -> bool:
+    """DEMO_CHECKOUT=1 enables the mock checkout (plan switch without payment).
+    Off by default: it must stay off for a real launch."""
+    return os.getenv("DEMO_CHECKOUT", "0").strip() == "1"
+
+
 def account_state(principal: plans.Principal) -> dict:
-    state = {"signed_in": principal.signed_in, **plans.usage(principal), "plans_enabled": plans.plans_enabled()}
+    state = {
+        "signed_in": principal.signed_in,
+        **plans.usage(principal),
+        "plans_enabled": plans.plans_enabled(),
+        "demo_checkout": demo_checkout_enabled(),
+    }
     if principal.signed_in:
         state["email"] = principal.email
     return state
@@ -169,6 +180,8 @@ def change_plan(body: PlanChange, request: Request, lang: str = "en"):
     """DEMO checkout: switches the plan immediately. No payment is taken."""
     lang = normalize_lang(lang)
     require_csrf(request, lang)
+    if not demo_checkout_enabled():
+        raise HTTPException(403, msg("checkout_disabled", lang))
     principal = current_principal(request)
     if not principal.signed_in:
         raise HTTPException(401, msg("sign_in_required", lang))
@@ -181,4 +194,9 @@ def change_plan(body: PlanChange, request: Request, lang: str = "en"):
 
 @router.get("/api/plans")
 async def list_plans() -> dict:
-    return {"plans": plans.public_plans(), "currency": "KZT", "plans_enabled": plans.plans_enabled()}
+    return {
+        "plans": plans.public_plans(),
+        "currency": "KZT",
+        "plans_enabled": plans.plans_enabled(),
+        "demo_checkout": demo_checkout_enabled(),
+    }

@@ -30,6 +30,7 @@ def _fresh_database(monkeypatch, tmp_path):
     monkeypatch.setenv("PLANS_ENABLED", "0")
     monkeypatch.delenv("DEMO_ACCOUNTS", raising=False)
     monkeypatch.delenv("DEMO_PASSWORD", raising=False)
+    monkeypatch.delenv("DEMO_CHECKOUT", raising=False)  # off unless a test enables it
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "test.db"))
     monkeypatch.setattr(account_router, "auth_limiter", RateLimiter(1000, 100000))
     db.configure()

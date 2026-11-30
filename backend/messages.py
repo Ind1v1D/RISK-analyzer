@@ -172,6 +172,21 @@ MESSAGES: dict[str, dict[str, str]] = {
         "kk": "«{plan}» тарифінің айлық лимиті таусылды: пайдаланылған талдаулар — {used} / {limit}. "
         "Көбірек талдау үшін тарифтерді қараңыз.",
     },
+    "request_too_large": {
+        "en": "This request is too large.",
+        "ru": "Слишком большой запрос.",
+        "kk": "Сұрау тым үлкен.",
+    },
+    "invalid_request": {
+        "en": "The request is invalid. Reload the page and try again.",
+        "ru": "Некорректный запрос. Обновите страницу и повторите попытку.",
+        "kk": "Сұрау дұрыс емес. Бетті жаңартып, қайталап көріңіз.",
+    },
+    "checkout_disabled": {
+        "en": "Changing plans is not available yet. No payment has been taken.",
+        "ru": "Смена тарифа пока недоступна. Оплата не списывалась.",
+        "kk": "Тарифті өзгерту әзірге қолжетімсіз. Төлем алынған жоқ.",
+    },
     "plan_free": {"en": "Free", "ru": "Бесплатный", "kk": "Тегін"},
     "plan_basic": {"en": "Basic", "ru": "Базовый", "kk": "Базалық"},
     "plan_business": {"en": "Business", "ru": "Бизнес", "kk": "Бизнес"},

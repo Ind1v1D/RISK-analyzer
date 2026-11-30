@@ -57,6 +57,18 @@ def _resolve_path(path: str | None) -> str:
     return os.getenv("DATABASE_PATH") or str(DEFAULT_PATH)
 
 
+def _ensure_private_dir(directory: Path) -> None:
+    """Create the data folder owner-only (0700). Existing folders are left alone;
+    chmod is best effort (Windows ignores most of it)."""
+    if directory.exists():
+        return
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        os.chmod(directory, 0o700)
+    except OSError:
+        pass
+
+
 def configure(path: str | None = None) -> str:
     """(Re)open the database at `path` (or DATABASE_PATH) and create the schema."""
     global _conn, _path
@@ -64,7 +76,7 @@ def configure(path: str | None = None) -> str:
         close()
         target = _resolve_path(path)
         if target != ":memory:":
-            Path(target).parent.mkdir(parents=True, exist_ok=True)
+            _ensure_private_dir(Path(target).parent)
         # isolation_level=None: autocommit; transactions are explicit (BEGIN IMMEDIATE).
         conn = sqlite3.connect(target, check_same_thread=False, isolation_level=None, timeout=10)
         conn.row_factory = sqlite3.Row
@@ -101,7 +113,13 @@ def transaction() -> Iterator[sqlite3.Connection]:
         except BaseException:
             conn.execute("ROLLBACK")
             raise
-        conn.execute("COMMIT")
+        try:
+            conn.execute("COMMIT")
+        except BaseException:
+            # Never leave the shared connection inside an open transaction.
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
 
 
 @contextmanager

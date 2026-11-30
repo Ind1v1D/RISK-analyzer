@@ -23,6 +23,7 @@ FLAGS = [ClauseFlag(clause_text="Payment is due within 90 days of invoice.", ris
 @pytest.fixture(autouse=True)
 def setup(monkeypatch):
     monkeypatch.setenv("PLANS_ENABLED", "1")
+    monkeypatch.setenv("DEMO_CHECKOUT", "1")
     monkeypatch.setattr(main, "rate_limiter", RateLimiter(1000, 100000))
     monkeypatch.setattr(main, "analysis_queue", AnalysisQueue(8, 1))
     monkeypatch.setattr("compare_router.rate_limiter", RateLimiter(1000, 100000))
@@ -84,6 +85,7 @@ def test_guest_account_state_shows_usage(client, ok_analysis):
     state = client.get("/api/account").json()
     assert state | {"period": None} == {
         "signed_in": False, "plan": "free", "used": 0, "limit": 1, "period": None, "plans_enabled": True,
+        "demo_checkout": True,
     }
     analyze(client)
     assert client.get("/api/account").json()["used"] == 1
@@ -187,6 +189,7 @@ def test_quota_resets_on_month_rollover(client, ok_analysis, monkeypatch):
     set_clock(monkeypatch, 2027, 1, 1)
     assert client.get("/api/account").json() | {"signed_in": None} == {
         "signed_in": None, "plan": "free", "used": 0, "limit": 1, "period": "2027-01", "plans_enabled": True,
+        "demo_checkout": True,
     }
 
 

@@ -16,6 +16,7 @@ import os
 import re
 import secrets
 import sqlite3
+import threading
 import time
 
 import db
@@ -33,6 +34,19 @@ SESSION_SECONDS = SESSION_DAYS * 24 * 3600
 SCRYPT_N, SCRYPT_R, SCRYPT_P = 2**14, 8, 1
 SCRYPT_MAXMEM = 64 * 1024 * 1024
 SALT_BYTES = 16
+
+
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.getenv(name, default))
+    except (TypeError, ValueError):
+        return default
+
+
+# Each scrypt hash needs 16 MB; Render free has 512 MB. At most this many run at
+# once (sign-up, sign-in, the dummy hash for unknown emails, demo seeding).
+AUTH_HASH_CONCURRENCY = max(1, _env_int("AUTH_HASH_CONCURRENCY", 4))
+_hash_slots = threading.BoundedSemaphore(AUTH_HASH_CONCURRENCY)
 
 DEMO_EMAILS = {plan: f"{plan}@demo.clausecheck" for plan in PLANS}
 
@@ -65,7 +79,9 @@ def password_ok(password: str | None) -> bool:
 # --- passwords ----------------------------------------------------------------
 
 def _scrypt(password: str, salt: bytes, n: int, r: int, p: int) -> bytes:
-    return hashlib.scrypt(password.encode("utf-8"), salt=salt, n=n, r=r, p=p, maxmem=SCRYPT_MAXMEM, dklen=32)
+    """Every hash and verify goes through here, so the semaphore bounds memory use."""
+    with _hash_slots:
+        return hashlib.scrypt(password.encode("utf-8"), salt=salt, n=n, r=r, p=p, maxmem=SCRYPT_MAXMEM, dklen=32)
 
 
 def hash_password(password: str) -> str:

@@ -18,6 +18,7 @@ from pathlib import Path
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 
@@ -56,8 +57,12 @@ ALLOWED_ORIGINS = [
     o.strip() for o in os.getenv("ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",") if o.strip()
 ]
 
-# POST endpoints that accept uploads and get the early body-size check.
-GUARDED_PATHS = {"/api/analyze", "/api/compare", "/api/compare/files"}
+# Small JSON endpoints (S4-05): credentials / plan id only, so a tiny cap.
+SMALL_JSON_PATHS = {"/api/auth/signup", "/api/auth/signin", "/api/auth/signout", "/api/account/plan"}
+SMALL_JSON_LIMIT = 16 * 1024
+
+# POST endpoints that get the early body-size check (before parsing, CSRF and rate limits).
+GUARDED_PATHS = {"/api/analyze", "/api/compare", "/api/compare/files"} | SMALL_JSON_PATHS
 
 
 class BodySizeLimitMiddleware:
@@ -73,6 +78,8 @@ class BodySizeLimitMiddleware:
 
     @staticmethod
     def limit(path: str = "/api/analyze") -> int:
+        if path in SMALL_JSON_PATHS:
+            return SMALL_JSON_LIMIT
         if path == "/api/compare":  # JSON with two texts (worst case 4 bytes/char in UTF-8 or escapes)
             return 2 * MAX_CHARS * 4 + BODY_OVERHEAD_BYTES
         files = 2 if path == "/api/compare/files" else 1  # compare uploads two files
@@ -120,6 +127,8 @@ class BodySizeLimitMiddleware:
         lang = normalize_lang((query.get("lang") or ["en"])[0])
         if scope["path"] == "/api/compare":
             text = msg("compare_too_long", lang, limit=MAX_CHARS)
+        elif scope["path"] in SMALL_JSON_PATHS:
+            text = msg("request_too_large", lang)
         else:
             text = msg("file_too_large", lang)
         body = json.dumps({"detail": text}).encode("utf-8")
@@ -155,6 +164,14 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Retry-After", "X-Quota-Exceeded"],
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Malformed bodies (wrong JSON types, missing upload fields): keep 422, but answer
+    with a translated string like every other error and never echo the input back."""
+    lang = normalize_lang(request.query_params.get("lang"))
+    return JSONResponse(status_code=422, content={"detail": msg("invalid_request", lang)})
 
 
 # `async def` for the trivial endpoints: they run on the event loop and never
