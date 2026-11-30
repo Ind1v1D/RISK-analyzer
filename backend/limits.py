@@ -25,6 +25,10 @@ from fastapi import Request
 
 load_dotenv()  # limits are read from env at import time
 
+# Input size limits shared by /api/analyze and /api/compare*.
+MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
+MAX_CHARS = 200_000  # generous single-call limit (~50k tokens)
+
 
 def _env_int(name: str, default: int) -> int:
     try:

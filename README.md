@@ -58,6 +58,9 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
   expanded to their full text.
 - 📥 **PDF report**: **Download PDF report** builds a print-ready report (summary, risk counts,
   every flag with its quote and explanation, disclaimer) and opens the browser's *Save as PDF* dialog.
+- 🔎 **Version comparison**: compare two pasted versions or two PDF/DOCX/TXT/MD files. See added,
+  removed, modified and moved clauses, changed key terms, risk changes and an overall verdict.
+  The comparison is rule-based (no AI call) and nothing is stored.
 - 🛡️ **Disclaimers**: a clear AI disclaimer at the top of the results, a privacy note before
   upload, and a persistent disclaimer on every screen.
 - 🌍 **Three interface languages**: English, Русский, Қазақша. The AI's summary, explanations and
@@ -67,8 +70,8 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
   when the Gemini quota runs out.
 - 🔒 **No persistence**: documents are processed in memory for the duration of the request only.
 
-**Out of scope (intentionally):** accounts/auth, version comparison, editing/redlining,
-document storage, automated decisions.
+**Out of scope (intentionally):** accounts/auth, editing/redlining, document storage,
+automated decisions.
 
 ## What's new in Sprint 3
 
@@ -208,6 +211,19 @@ npm run dev
 
 Open <http://localhost:5173>. The Vite dev server proxies `/api` to the backend.
 
+### Run backend regression tests
+
+With the dev dependencies installed (`pip install -r backend/requirements-dev.txt`), run from the
+repository root:
+
+```bash
+backend/.venv/Scripts/python.exe -m pytest backend/tests -q   # Windows; on Linux/macOS: backend/.venv/bin/python
+```
+
+Gemini is mocked, so no API key or network is needed. The suite covers analysis ordering and
+retries, extraction, limits, messages, the HTTP API and the version comparison (including its
+work bounds).
+
 **Health check:** <http://localhost:8000/api/health> should return `{"status":"ok"}`.
 
 ---
@@ -251,6 +267,9 @@ single-service deployment.
 5. Use **☀️/🌙** to switch the theme and **⚙️ Settings** to change the interface language.
 6. No contract at hand? Click **See Example Analysis** to run the bundled sample
    (`samples/freelance-agreement.txt`, a freelance agreement with planted risky clauses).
+7. Choose **Compare versions** in the navigation to paste two versions or upload both files.
+   Review the changed clauses, key terms, and the rule-based risk verdict. Uploaded files
+   are processed in memory and discarded after the request (uploads over 1 MB may be briefly spooled to a temp file that is deleted on close).
 
 ---
 
@@ -263,7 +282,7 @@ upload/paste → extract + clean → limits  → Gemini call      → validate +
 ```
 
 1. **Upload**: `POST /api/analyze` receives a multipart file *or* pasted text (`backend/main.py`).
-   Uploads are read up to 10 MB; text is limited to 200k characters. Nothing is written to disk.
+   Uploads are read up to 10 MB; text is limited to 200k characters. Nothing is stored; the server keeps no copy of your documents (framework upload buffering may briefly spool files over 1 MB to a temporary file that is deleted on close).
 2. **Extract and clean**: `pypdf` / `python-docx` / direct decode (`backend/extraction.py`).
    PDF pages are cleaned up: hyphen joins, rejoined lines, page numbers and repeated headers or
    footers removed. Scanned, empty, or password-protected documents get a clear error.
@@ -310,6 +329,12 @@ bypass the limit. Limits and the queue are in memory per server process, so run 
 | `GET`  | `/api/sample`  | optional `?lang=en\|ru\|kk`                    | `{ text }` (demo contract) |
 | `GET`  | `/api/config`  | none                                           | `{ max_file_mb, max_chars, max_flags }` |
 | `GET`  | `/api/health`  | none                                           | `{ status: "ok" }` |
+| `POST` | `/api/compare` | JSON: `{ "v1": "...", "v2": "..." }`; optional `?lang=` | `{ verdict, summary, changes, disclaimer }` |
+| `POST` | `/api/compare/files` | multipart: `v1`, `v2` (PDF/DOCX/TXT/MD); optional `?lang=` | `{ verdict, summary, changes, disclaimer }` |
+
+Both compare routes share the per-client rate limit and the concurrency queue of `/api/analyze`
+(429 / 503 with `Retry-After`), accept up to 10 MB and 200,000 characters per version and at most
+1,000 clauses per version, and do not call Gemini.
 
 **Response of `/api/analyze`**
 
@@ -392,6 +417,8 @@ RISK-analyzer/
 │   ├── main.py          # FastAPI app, routes, status codes, static frontend serving
 │   ├── extraction.py    # PDF/DOCX/TXT → clean text (incl. PDF layout cleanup)
 │   ├── limits.py        # per-client rate limiter + analysis queue
+│   ├── contract_compare.py # clause alignment, key terms, diffs, risk verdict (rule-based)
+│   ├── compare_router.py # POST /api/compare and /api/compare/files
 │   ├── analysis.py      # Gemini call, retries/fallback, validation, ordering
 │   ├── prompts.py       # system prompt, risk rubric, JSON schema (summary + flags), MAX_FLAGS
 │   ├── messages.py      # user-facing messages in en / ru / kk
@@ -407,9 +434,9 @@ RISK-analyzer/
 │       ├── i18n/        # translations (en / ru / kk) + I18nContext
 │       ├── theme/       # ThemeContext (light / dark)
 │       ├── lib/spans.js # locate excerpts for highlighting (+ spans.test.js)
-│       ├── components/  # Navbar, Hero, InputCard, LoadingState, Results, SummaryCard,
+│       ├── components/  # Navbar, Hero, InputCard, Compare, LoadingState, Results, SummaryCard,
 │       │                # HighlightedText, FlagPanel, PrintReport, modals, Disclaimer
-│       └── styles/      # global.css, Hero.css, Results.css, Print.css
+│       └── styles/      # global.css, Hero.css, Results.css, Print.css, Compare.css
 ├── samples/             # demo contract with planted risky clauses
 └── README.md
 ```
