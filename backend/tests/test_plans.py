@@ -255,6 +255,18 @@ def test_compare_does_not_use_the_analysis_quota(client, ok_analysis):
     assert analyze(client).status_code == 200
 
 
+def test_bundled_example_does_not_use_the_quota(client, ok_analysis):
+    sample = client.get("/api/sample").json()["text"].replace(chr(10), chr(13) + chr(10))  # CRLF, as a browser sends it
+    for _ in range(3):
+        r = client.post("/api/analyze", data={"text": sample})
+        assert r.status_code == 200 and r.json()["usage"]["used"] == 0
+    assert analyze(client).status_code == 200
+    assert analyze(client).status_code == 402
+    edited = sample.replace("Contractor", "Supplier", 1)
+    assert edited != sample
+    assert client.post("/api/analyze", data={"text": edited}).status_code == 402
+
+
 def test_plans_disabled_means_no_quota(client, ok_analysis, monkeypatch):
     monkeypatch.setenv("PLANS_ENABLED", "0")
     for _ in range(5):

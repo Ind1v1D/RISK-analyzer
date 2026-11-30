@@ -8,6 +8,7 @@ Scanned (image-only) PDFs are read by Gemini OCR first (ocr.py), inside the same
 concurrency-queue slot as the analysis.
 """
 
+import functools
 import json
 import logging
 import os
@@ -192,6 +193,21 @@ def _check_rate_limit(request: Request, lang: str) -> None:
         ) from exc
 
 
+@functools.lru_cache(maxsize=1)
+def _sample_fingerprint() -> str | None:
+    try:
+        return " ".join(SAMPLE_PATH.read_text(encoding="utf-8").split())
+    except OSError:
+        return None
+
+
+def _is_sample(text: str) -> bool:
+    """The bundled demo contract ("See Example Analysis"), compared ignoring
+    whitespace (browsers send newlines as CRLF in multipart bodies)."""
+    fingerprint = _sample_fingerprint()
+    return fingerprint is not None and " ".join(text.split()) == fingerprint
+
+
 def _quota_response(exc: plans.QuotaExceeded, lang: str) -> JSONResponse:
     """402 with a translated string `detail` plus machine-readable fields for the UI."""
     plan_name = msg(f"plan_{exc.plan}", lang)
@@ -264,10 +280,14 @@ def analyze(
 
     # --- Monthly plan quota (plans.py): reserve one unit before taking a queue
     # slot, refund it below if the analysis fails, so only successes count.
-    try:
-        reservation = plans.reserve(principal)
-    except plans.QuotaExceeded as exc:
-        return _quota_response(exc, lang)
+    # The bundled example is free, so trying it never uses up a guest's one
+    # analysis (it is still rate-limited like everything else).
+    reservation = None
+    if not (file is None and _is_sample(full_text)):
+        try:
+            reservation = plans.reserve(principal)
+        except plans.QuotaExceeded as exc:
+            return _quota_response(exc, lang)
 
     # --- Steps 3-4: LLM call + validation, behind the concurrency queue ----
     succeeded = False
