@@ -1,6 +1,6 @@
 """Step 2 of the analysis pipeline: turn an uploaded file into plain text.
 
-PDF  -> pypdf (image-only PDFs raise ScannedPdf; the API layer may then OCR them, see ocr.py)
+PDF  -> pypdf
 DOCX -> python-docx
 TXT  -> decoded directly
 
@@ -32,18 +32,6 @@ class ExtractionError(Exception):
         super().__init__(msg(key, "en", **params))
 
 
-class ScannedPdf(ExtractionError):
-    """A PDF with no usable text layer (scanned/image-only).
-
-    Same message key as the generic "no text" case, so callers that don't do
-    OCR behave exactly as before. `pages` is the page count, for the OCR limit.
-    """
-
-    def __init__(self, pages: int):
-        self.pages = pages
-        super().__init__("no_text")
-
-
 def extract_text(filename: str, content: bytes) -> str:
     """Dispatch on file extension, extract, then clean up the text."""
     ext = ""
@@ -59,14 +47,9 @@ def extract_text(filename: str, content: bytes) -> str:
     else:
         raise ExtractionError("unsupported_type", ext=ext or "?")
 
-    return finish_text(text)
-
-
-def finish_text(text: str) -> str:
-    """Clean extracted (or OCR'd) text and enforce the minimum length."""
     text = _clean(text)
     if len(text) < MIN_TEXT_LENGTH:
-        # An empty document, or text we could not read.
+        # Almost always a scanned/image-only PDF or an empty document.
         raise ExtractionError("no_text")
     return text
 
@@ -92,7 +75,7 @@ def _from_pdf(content: bytes) -> str:
         # fallback when plain finds no text at all (some odd encodings).
         pages = [(page.extract_text(extraction_mode="plain") or "") for page in reader.pages]
         if pages and not any(p.strip() for p in pages):
-            pages = [_layout_text(page) for page in reader.pages]
+            pages = [(page.extract_text(extraction_mode="layout") or "") for page in reader.pages]
     except ExtractionError:
         raise
     except Exception as exc:
@@ -100,18 +83,7 @@ def _from_pdf(content: bytes) -> str:
 
     if not pages:
         raise ExtractionError("pdf_no_pages")
-    text = clean_pdf_pages(pages)
-    if len(_clean(text)) < MIN_TEXT_LENGTH:
-        raise ScannedPdf(len(pages))  # no text layer: a scan, a candidate for OCR
-    return text
-
-
-def _layout_text(page) -> str:
-    """Layout-mode text of one page; "" when pypdf can't (e.g. a page with no resources at all)."""
-    try:
-        return page.extract_text(extraction_mode="layout") or ""
-    except Exception:
-        return ""
+    return clean_pdf_pages(pages)
 
 
 # --- PDF layout cleanup (pure functions, unit-tested) -------------------------

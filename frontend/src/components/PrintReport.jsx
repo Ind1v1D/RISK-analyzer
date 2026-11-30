@@ -38,7 +38,6 @@ export default function PrintReport({ result, docName }) {
       <p className="pr-disclaimer">
         <strong>{t('results.banner.title')}</strong> {t('results.banner.body')}
       </p>
-      {result.ocr && <p className="pr-disclaimer">{t('ocr.notice')}</p>}
 
       <p className="pr-counts">
         {t('results.countHigh', { count: counts.High })} · {t('results.countMedium', { count: counts.Medium })} ·{' '}

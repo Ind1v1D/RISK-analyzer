@@ -50,14 +50,6 @@ MESSAGES: dict[str, dict[str, str]] = {
         "kk": "Файлдан мәтінді оқи алмадық. Егер бұл сканерленген немесе сурет түріндегі "
         "құжат болса, мәтінді қолмен қойып көріңіз.",
     },
-    "scan_too_many_pages": {
-        "en": "This looks like a scanned PDF with {pages} pages. Text recognition works for up to "
-        "{max} pages — try a shorter file or paste the text instead.",
-        "ru": "Похоже, это скан PDF на {pages} стр. Распознавание текста работает для документов "
-        "до {max} стр. — загрузите файл покороче или вставьте текст вручную.",
-        "kk": "Бұл {pages} беттік сканерленген PDF сияқты. Мәтінді тану {max} бетке дейін жұмыс "
-        "істейді — қысқарақ файл жүктеңіз немесе мәтінді қолмен қойыңыз.",
-    },
     "pdf_unreadable": {
         "en": "We couldn't read that PDF ({error}). Try re-saving it, or paste the text instead.",
         "ru": "Не удалось прочитать этот PDF ({error}). Попробуйте пересохранить его "
@@ -127,37 +119,6 @@ MESSAGES: dict[str, dict[str, str]] = {
         "en": "The AI returned output we couldn't read. Please try again.",
         "ru": "ИИ вернул ответ, который не удалось прочитать. Повторите попытку.",
         "kk": "ЖИ оқи алмайтын жауап қайтарды. Қайталап көріңіз.",
-    },
-    # ---- compare_router.py -----------------------------------------------
-    "compare_both_required": {
-        "en": "Both contract versions are required.",
-        "ru": "Нужны обе версии договора.",
-        "kk": "Шарттың екі нұсқасы да қажет.",
-    },
-    "compare_too_long": {
-        "en": "Each version must be under {limit:,} characters.",
-        "ru": "Каждая версия должна быть короче {limit:,} символов.",
-        "kk": "Әр нұсқа {limit:,} таңбадан қысқа болуы керек.",
-    },
-    "compare_too_many_clauses": {
-        "en": "A version has more than {limit:,} clauses; please compare smaller documents.",
-        "ru": "В одной из версий больше {limit:,} пунктов; сравните документы поменьше.",
-        "kk": "Нұсқалардың бірінде {limit:,} тармақтан көп; кішірек құжаттарды салыстырыңыз.",
-    },
-    "compare_bad_type": {
-        "en": "{name}: only PDF, DOCX, TXT, and MD files are accepted.",
-        "ru": "{name}: допустимы только файлы PDF, DOCX, TXT и MD.",
-        "kk": "{name}: тек PDF, DOCX, TXT және MD файлдары қабылданады.",
-    },
-    "compare_file_too_large": {
-        "en": "{name} is larger than {mb} MB.",
-        "ru": "{name} больше {mb} МБ.",
-        "kk": "{name} {mb} МБ-тан үлкен.",
-    },
-    "compare_file_too_long": {
-        "en": "{name} is over {limit:,} characters.",
-        "ru": "{name}: больше {limit:,} символов.",
-        "kk": "{name}: {limit:,} таңбадан асады.",
     },
 }
 
