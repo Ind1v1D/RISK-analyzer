@@ -16,6 +16,7 @@ const BENEFITS = ['b1', 'b2', 'b3']
 export default function PricingModal({ account, onClose, onAccount, onSignIn }) {
   const { t, lang } = useI18n()
   const [plans, setPlans] = useState(null)
+  const [checkoutFromServer, setCheckoutFromServer] = useState(null) // /api/plans demo_checkout
   const [loadError, setLoadError] = useState(false)
   const [switching, setSwitching] = useState(null) // plan id being switched to
   const [status, setStatus] = useState('') // success message
@@ -25,7 +26,10 @@ export default function PricingModal({ account, onClose, onAccount, onSignIn }) 
   useEffect(() => {
     const controller = new AbortController()
     fetchPlans(controller.signal)
-      .then((data) => setPlans(data.plans))
+      .then((data) => {
+        setPlans(data.plans)
+        setCheckoutFromServer(Boolean(data.demo_checkout))
+      })
       .catch((err) => {
         if (err.code !== 'aborted') setLoadError(true)
       })
@@ -34,6 +38,8 @@ export default function PricingModal({ account, onClose, onAccount, onSignIn }) 
 
   const signedIn = Boolean(account?.signed_in)
   const currentPlan = account?.plan ?? 'free' // guests are on Free
+  // DEMO_CHECKOUT on the server; when off, the cards stay visible but cannot be chosen.
+  const checkoutOn = checkoutFromServer ?? Boolean(account?.demo_checkout)
 
   async function choose(planId) {
     setSwitching(planId)
@@ -65,7 +71,7 @@ export default function PricingModal({ account, onClose, onAccount, onSignIn }) 
         <p className="modal__hint pricing__subtitle">{t('pricing.subtitle')}</p>
 
         <p className="pricing__demo" role="note">
-          {t('pricing.demoNote')}
+          {checkoutOn ? t('pricing.demoNote') : t('pricing.checkoutOff')}
         </p>
 
         {!plans && !loadError && <p className="modal__hint">{t('pricing.loading')}</p>}
@@ -96,6 +102,10 @@ export default function PricingModal({ account, onClose, onAccount, onSignIn }) 
                   {current ? (
                     <button className="pill-btn plan-card__btn" disabled>
                       {t('pricing.current')}
+                    </button>
+                  ) : !checkoutOn ? (
+                    <button className="pill-btn plan-card__btn" disabled>
+                      {t('pricing.switch', { plan: name })}
                     </button>
                   ) : signedIn ? (
                     <button
