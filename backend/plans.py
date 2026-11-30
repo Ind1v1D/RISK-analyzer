@@ -21,6 +21,10 @@ slip through on the last unit. The cost: while an analysis is running its unit
 already shows as used, and a crash between the two steps keeps the unit spent
 (acceptable for a demo on an ephemeral disk).
 
+Features (business case): the contract summary (US6) and the PDF report
+download (US7) are Business-only. features_for() is the single gate; with
+PLANS_ENABLED=0 every feature is allowed (the pre-S4-05 behaviour).
+
 PLANS_ENABLED=0 switches quotas off entirely (nothing is checked or counted).
 """
 
@@ -30,13 +34,15 @@ from datetime import datetime, timezone
 
 import db
 
-# Business case: Free 0 KZT / 1 per month, Basic 2,990 KZT / 10, Business 9,990 KZT / 40.
-PLANS: dict[str, dict[str, int]] = {
-    "free": {"price_kzt": 0, "monthly_limit": 1},
-    "basic": {"price_kzt": 2990, "monthly_limit": 10},
-    "business": {"price_kzt": 9990, "monthly_limit": 40},
+# Business case: Free 0 KZT / 1 per month, Basic 2,990 KZT / 10, Business 9,990 KZT / 40;
+# contract summary and PDF report download on Business only.
+PLANS: dict[str, dict] = {
+    "free": {"price_kzt": 0, "monthly_limit": 1, "features": {"summary": False, "pdf_report": False}},
+    "basic": {"price_kzt": 2990, "monthly_limit": 10, "features": {"summary": False, "pdf_report": False}},
+    "business": {"price_kzt": 9990, "monthly_limit": 40, "features": {"summary": True, "pdf_report": True}},
 }
 DEFAULT_PLAN = "free"
+FEATURES = ("summary", "pdf_report")
 
 
 def plans_enabled() -> bool:
@@ -56,8 +62,15 @@ def monthly_limit(plan: str) -> int:
     return PLANS.get(plan, PLANS[DEFAULT_PLAN])["monthly_limit"]
 
 
+def features_for(plan: str) -> dict[str, bool]:
+    """What this plan may use. Everything when plans are disabled; unknown plans get Free's."""
+    if not plans_enabled():
+        return {name: True for name in FEATURES}
+    return dict(PLANS.get(plan, PLANS[DEFAULT_PLAN])["features"])
+
+
 def public_plans() -> list[dict]:
-    return [{"id": plan_id, **info} for plan_id, info in PLANS.items()]
+    return [{"id": plan_id, **info, "features": dict(info["features"])} for plan_id, info in PLANS.items()]
 
 
 @dataclass(frozen=True)

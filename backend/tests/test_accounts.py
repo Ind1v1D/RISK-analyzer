@@ -223,6 +223,7 @@ def test_upgrade_and_downgrade_switch_plan_immediately(client):
     assert r.json() | {"period": None} == {
         "signed_in": True, "email": "user@example.com", "plan": "business",
         "used": 0, "limit": 40, "period": None, "plans_enabled": True, "demo_checkout": True,
+        "features": {"summary": True, "pdf_report": True},
     }
     assert client.get("/api/account").json()["plan"] == "business"
     r = client.post("/api/account/plan", json={"plan": "free"})
@@ -232,10 +233,12 @@ def test_upgrade_and_downgrade_switch_plan_immediately(client):
 def test_plans_endpoint_lists_business_case_numbers(client):
     body = client.get("/api/plans").json()
     assert body["currency"] == "KZT"
+    locked = {"summary": False, "pdf_report": False}
     assert body["plans"] == [
-        {"id": "free", "price_kzt": 0, "monthly_limit": 1},
-        {"id": "basic", "price_kzt": 2990, "monthly_limit": 10},
-        {"id": "business", "price_kzt": 9990, "monthly_limit": 40},
+        {"id": "free", "price_kzt": 0, "monthly_limit": 1, "features": locked},
+        {"id": "basic", "price_kzt": 2990, "monthly_limit": 10, "features": locked},
+        {"id": "business", "price_kzt": 9990, "monthly_limit": 40,
+         "features": {"summary": True, "pdf_report": True}},
     ]
 
 

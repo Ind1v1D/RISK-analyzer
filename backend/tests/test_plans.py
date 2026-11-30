@@ -85,7 +85,7 @@ def test_guest_account_state_shows_usage(client, ok_analysis):
     state = client.get("/api/account").json()
     assert state | {"period": None} == {
         "signed_in": False, "plan": "free", "used": 0, "limit": 1, "period": None, "plans_enabled": True,
-        "demo_checkout": True,
+        "demo_checkout": True, "features": {"summary": False, "pdf_report": False},
     }
     analyze(client)
     assert client.get("/api/account").json()["used"] == 1
@@ -189,7 +189,7 @@ def test_quota_resets_on_month_rollover(client, ok_analysis, monkeypatch):
     set_clock(monkeypatch, 2027, 1, 1)
     assert client.get("/api/account").json() | {"signed_in": None} == {
         "signed_in": None, "plan": "free", "used": 0, "limit": 1, "period": "2027-01", "plans_enabled": True,
-        "demo_checkout": True,
+        "demo_checkout": True, "features": {"summary": False, "pdf_report": False},
     }
 
 
@@ -288,3 +288,60 @@ def test_402_exposes_quota_header_to_cors_clients(client):
     assert r.status_code == 200
     r = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
     assert "x-quota-exceeded" in r.headers["access-control-expose-headers"].lower()
+
+
+# --- plan features: summary (US6) and PDF report (US7) are Business-only ---------
+
+LOCKED = {"summary": False, "pdf_report": False}
+UNLOCKED = {"summary": True, "pdf_report": True}
+
+
+def test_guest_gets_no_summary(client, ok_analysis):
+    body = analyze(client).json()
+    assert body["summary"] is None
+    assert body["features"] == LOCKED
+    assert body["flags"]  # the risk analysis itself is still delivered
+    assert "Services" not in str(body)  # the generated summary never leaves the server
+
+
+@pytest.mark.parametrize("plan", ["free", "basic"])
+def test_free_and_basic_get_no_summary(ok_analysis, plan):
+    c = signed_in_client(plan)
+    body = analyze(c).json()
+    assert body["summary"] is None and body["features"] == LOCKED
+    assert c.get("/api/account").json()["features"] == LOCKED
+
+
+def test_business_gets_summary_and_pdf(ok_analysis):
+    c = signed_in_client("business")
+    body = analyze(c).json()
+    assert body["features"] == UNLOCKED
+    assert body["summary"] == SUMMARY.model_dump()
+    assert c.get("/api/account").json()["features"] == UNLOCKED
+
+
+def test_upgrade_unlocks_summary_on_the_next_analysis(ok_analysis):
+    c = signed_in_client("free")
+    assert analyze(c).json()["summary"] is None
+    c.post("/api/account/plan", json={"plan": "business"})
+    assert analyze(c).json()["summary"] == SUMMARY.model_dump()
+
+
+def test_bundled_example_follows_the_callers_plan(client, ok_analysis):
+    sample = client.get("/api/sample").json()["text"]
+    body = client.post("/api/analyze", data={"text": sample}).json()
+    assert body["summary"] is None and body["features"] == LOCKED
+    c = signed_in_client("business")
+    assert c.post("/api/analyze", data={"text": sample}).json()["summary"] == SUMMARY.model_dump()
+
+
+def test_plans_disabled_allows_every_feature(client, ok_analysis, monkeypatch):
+    monkeypatch.setenv("PLANS_ENABLED", "0")
+    body = analyze(client).json()
+    assert body["features"] == UNLOCKED and body["summary"] == SUMMARY.model_dump()
+    assert client.get("/api/account").json()["features"] == UNLOCKED
+
+
+def test_plans_endpoint_exposes_feature_map(client):
+    features = {p["id"]: p["features"] for p in client.get("/api/plans").json()["plans"]}
+    assert features == {"free": LOCKED, "basic": LOCKED, "business": UNLOCKED}

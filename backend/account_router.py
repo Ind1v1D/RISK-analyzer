@@ -3,7 +3,7 @@
   POST /api/auth/signup     {email, password}  -> account state + session cookie
   POST /api/auth/signin     {email, password}  -> account state + session cookie
   POST /api/auth/signout                       -> guest account state, cookie cleared
-  GET  /api/account                            -> {signed_in, email?, plan, used, limit, period, plans_enabled, demo_checkout}
+  GET  /api/account                            -> {signed_in, email?, plan, used, limit, period, plans_enabled, demo_checkout, features}
   POST /api/account/plan    {plan}             -> DEMO checkout (DEMO_CHECKOUT=1): switches the plan, no payment
   GET  /api/plans                              -> the plan table (prices in KZT, monthly limits)
 
@@ -99,6 +99,7 @@ def account_state(principal: plans.Principal) -> dict:
         **plans.usage(principal),
         "plans_enabled": plans.plans_enabled(),
         "demo_checkout": demo_checkout_enabled(),
+        "features": plans.features_for(principal.plan),
     }
     if principal.signed_in:
         state["email"] = principal.email
