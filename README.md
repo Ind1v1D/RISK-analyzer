@@ -273,6 +273,8 @@ All backend settings live in `backend/.env` (copy `backend/.env.example`).
 | `DEMO_PASSWORD`           | empty                                          | Password of the demo accounts (8+ characters). Not set = no demo accounts, a warning is logged. Never hard-coded |
 | `AUTH_RATE_LIMIT_PER_MINUTE` | `10`                                        | Sign-in / sign-up attempts per client IP per minute |
 | `AUTH_RATE_LIMIT_PER_DAY` | `200`                                          | Sign-in / sign-up attempts per client IP per day |
+| `DEMO_CHECKOUT`           | `0`                                            | `1` = enable the mock checkout (`POST /api/account/plan` switches plans **without payment**). Set to `1` for the exam demo (`render.yaml`); **must be `0` for a real launch** |
+| `AUTH_HASH_CONCURRENCY`   | `4`                                            | Password hashes (scrypt, 16 MB each) computed at once; bounds memory on small instances |
 | `PORT`                    | `8000`                                         | Port used by the Docker image |
 
 Frontend (optional, build time): `VITE_API_BASE`. Set it only when the frontend and backend are
@@ -348,6 +350,9 @@ upload/paste → extract + clean → limits  → Gemini call      → validate +
 | Monthly plan limit reached (`PLANS_ENABLED=1`) | 402 + `X-Quota-Exceeded: 1` | "Monthly limit reached on the Free plan: 1 of 1 analyses used" + **See plans** |
 | State-changing request without `X-Requested-With: ClauseCheck` | 403 | "Request blocked for security reasons" |
 | Wrong email or password | 401 | One generic message (does not reveal whether the email exists) |
+| Plan change while `DEMO_CHECKOUT` is off | 403 | "Changing plans is not available yet" (the pricing dialog disables its buttons) |
+| Sign-in/up/out or plan-change body over 16 KB | 413 | "This request is too large" (cut off before parsing, CSRF and rate limits) |
+| Malformed body (wrong JSON types, missing upload fields) | 422 | One translated "invalid request" message; the input is never echoed back |
 | More than `AUTH_RATE_LIMIT_PER_MINUTE` sign-in/up attempts | 429 + `Retry-After` | "Too many requests" |
 
 **What counts against the rate limit:** file uploads are counted *before* parsing, so repeatedly
@@ -394,9 +399,9 @@ bypass the limit. Limits and the queue are in memory per server process, so run 
 | `POST` | `/api/auth/signup` | JSON `{ email, password }`; optional `?lang=` | account state + session cookie (409 if the email exists, 422 for an invalid email or a password under 8 characters) |
 | `POST` | `/api/auth/signin` | JSON `{ email, password }`; optional `?lang=` | account state + session cookie (401 generic error otherwise) |
 | `POST` | `/api/auth/signout` | optional `?lang=` | guest account state; session deleted, cookie cleared |
-| `GET`  | `/api/account` | none (uses the session cookie if present) | `{ signed_in, email?, plan, used, limit, period, plans_enabled }`, also for guests |
-| `POST` | `/api/account/plan` | JSON `{ plan: "free" \| "basic" \| "business" }`; optional `?lang=` | new account state. **Demo checkout: no payment.** 401 for guests, 422 for an unknown plan |
-| `GET`  | `/api/plans` | none | `{ plans: [{ id, price_kzt, monthly_limit }], currency: "KZT", plans_enabled }` |
+| `GET`  | `/api/account` | none (uses the session cookie if present) | `{ signed_in, email?, plan, used, limit, period, plans_enabled, demo_checkout }`, also for guests |
+| `POST` | `/api/account/plan` | JSON `{ plan: "free" \| "basic" \| "business" }`; optional `?lang=` | new account state. **Demo checkout: no payment; only with `DEMO_CHECKOUT=1`** (403 otherwise). 401 for guests, 422 for an unknown plan |
+| `GET`  | `/api/plans` | none | `{ plans: [{ id, price_kzt, monthly_limit }], currency: "KZT", plans_enabled, demo_checkout }` |
 
 **Sessions and CSRF.** Sign-in sets `clausecheck_session`: a random token (only its SHA-256 is
 stored), `HttpOnly`, `SameSite=Lax`, `Path=/`, valid for 30 days, and `Secure` when the request came
@@ -457,7 +462,7 @@ curl -X POST http://localhost:8000/api/analyze \
 ## Testing
 
 ```bash
-# Backend: 318 regression tests (Gemini is mocked, no API quota used)
+# Backend: 336 regression tests (Gemini is mocked, no API quota used)
 cd backend
 pip install -r requirements-dev.txt
 python -m pytest -q
@@ -491,6 +496,8 @@ The app deploys as **one service**: the `Dockerfile` builds the frontend, and Fa
 3. Deploy; Render checks `/api/health`. `TRUST_PROXY=1` is preset so rate limits use the real client IP.
 4. For the demo accounts, `DEMO_ACCOUNTS=1` is preset; set `DEMO_PASSWORD` (8+ characters) in the
    Render dashboard (it is `sync: false`, so it never lives in the repository).
+5. `DEMO_CHECKOUT=1` is preset so plans can be switched in the demo **without payment**. Set it to
+   `0` (or remove it) before any real launch; then plan changes return 403 until real payments exist.
 
 > [!IMPORTANT]
 > **Render's free plan has an ephemeral disk.** The SQLite database (`DATABASE_PATH`) is lost on
@@ -609,10 +616,14 @@ until you have reviewed Google's API terms.
 
 - Single LLM call; documents over **200k characters** are rejected.
 - Rate limits and the queue are in memory and per process (single-instance deployment).
-- Accounts live in SQLite on the service's disk; on Render free that disk is ephemeral, so accounts
-  and counters reset on redeploy/restart. No email verification or password reset yet.
-- Guests are counted per IP, so people behind one shared IP (office, campus NAT) share one Free analysis.
-- The checkout is a demo: plans change without payment.
+- Accounts reset on Render free redeploys/restarts: SQLite lives on the service's ephemeral disk.
+- No email verification or password reset.
+- Old sessions stay valid after a new sign-in; there is no "sign out everywhere".
+- Split deployments (`VITE_API_BASE` on another origin) are not supported for accounts (same-origin cookie).
+- Compare OCR (scanned files in `/api/compare/files`) uses Gemini but is outside the analysis quota.
+- The bundled example calls Gemini without using the quota; caching its result is future work.
+- Guests are counted per IP; IPv6 guests are not grouped by /64, and people behind one shared IP share one Free analysis.
+- The checkout is a demo (`DEMO_CHECKOUT=1`): plans change without payment, and plan features are not gated yet (only the monthly limit differs).
 - The PDF cleanup is heuristic: multi-column layouts and complex tables may still come out imperfect.
 - The PDF report uses the browser's print dialog (*Save as PDF*) rather than a direct file download.
 - Highlights require the model to reproduce clause text verbatim; unmatched flags appear only in the panel.

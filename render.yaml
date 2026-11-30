@@ -19,3 +19,7 @@ services:
         value: "1"
       - key: DEMO_PASSWORD
         sync: false
+      # Mock checkout (plan switch WITHOUT payment) for the exam demo.
+      # Set to "0" before any real launch.
+      - key: DEMO_CHECKOUT
+        value: "1"
