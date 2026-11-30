@@ -194,26 +194,49 @@ export function filterCounts(changes) {
 }
 
 /**
+ * The backend (Python) sends offsets in Unicode code points; JavaScript strings
+ * index UTF-16 code units, so every character outside the BMP (emoji, some CJK)
+ * shifts later offsets by one. Returns a function mapping a code-point offset
+ * to a UTF-16 index (clamped to the text), built once per text.
+ */
+export function codePointToUtf16(text) {
+  const value = String(text || '')
+  if (!/[\uD800-\uDFFF]/.test(value)) return (offset) => Math.min(Math.max(offset, 0), value.length)
+  const map = []
+  let unit = 0
+  for (const ch of value) {
+    map.push(unit)
+    unit += ch.length
+  }
+  map.push(unit)
+  return (offset) => map[Math.min(Math.max(offset, 0), map.length - 1)]
+}
+
+/**
  * Splits the new version's text into segments for rendering:
  *   { type: 'text', text }
  *   { type: 'mark', text, index, change }    // a changed clause (index into changes)
  *   { type: 'removed', index, change }       // where a removed clause used to be
  * Marks never overlap; a removed marker never lands inside a mark.
+ * Offsets from the backend are code points (see codePointToUtf16).
  */
 export function buildSegments(newText, changes) {
   const text = String(newText || '')
   const list = Array.isArray(changes) ? changes : []
+  const toUtf16 = codePointToUtf16(text)
   const marks = []
   const removed = []
   list.forEach((change, index) => {
     if (!isReal(change)) return
     if (change.status === 'removed') {
-      if (Number.isInteger(change.anchor)) removed.push({ index, change, pos: Math.min(Math.max(change.anchor, 0), text.length) })
+      if (Number.isInteger(change.anchor)) removed.push({ index, change, pos: toUtf16(change.anchor) })
       return
     }
-    const { after_start: start, after_end: end } = change
-    if (Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end > start && end <= text.length) {
-      marks.push({ index, change, start, end })
+    const { after_start: cpStart, after_end: cpEnd } = change
+    if (Number.isInteger(cpStart) && Number.isInteger(cpEnd) && cpStart >= 0 && cpEnd > cpStart) {
+      const start = toUtf16(cpStart)
+      const end = toUtf16(cpEnd)
+      if (end > start && end <= text.length) marks.push({ index, change, start, end })
     }
   })
   marks.sort((a, b) => a.start - b.start || a.end - b.end)

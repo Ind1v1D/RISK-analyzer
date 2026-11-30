@@ -4,6 +4,7 @@ import {
   buildSegments,
   capitalize,
   changeLine,
+  codePointToUtf16,
   filterChanges,
   filterCounts,
   highlightBullets,
@@ -227,5 +228,35 @@ describe('explanation lines', () => {
     expect(changeLine(added, en)).toBe('New condition: 2 years')
     const removed = { status: 'modified', explain: [{ key: 'term_changed', params: { before: '2 years', after: '—' } }] }
     expect(changeLine(removed, ru, 'ru')).toBe('Условие удалено: 2 years')
+  })
+})
+
+describe('code-point offsets from the backend', () => {
+  // Python counts code points: '😀' is 1 there but 2 UTF-16 units in JS.
+  const text = 'Intro 😀 and 🚀.\n\n1. A. One.\n\n2. B. Two.'
+  const cp = (s) => [...s].length // code-point length, as Python's len()
+
+  it('maps code-point offsets to UTF-16 indexes', () => {
+    const toUtf16 = codePointToUtf16(text)
+    const clause = '2. B. Two.'
+    const cpStart = cp(text.slice(0, text.indexOf(clause)))
+    expect(cpStart).toBe(text.indexOf(clause) - 2) // two emoji before it
+    expect(toUtf16(cpStart)).toBe(text.indexOf(clause))
+    expect(toUtf16(cp(text))).toBe(text.length)
+    expect(codePointToUtf16('plain')(3)).toBe(3)
+  })
+
+  it('highlights the right clause after an emoji', () => {
+    const clause = '2. B. Two.'
+    const start = cp(text.slice(0, text.indexOf(clause)))
+    const anchor = cp(text.slice(0, text.indexOf('1. A. One.') + '1. A. One.'.length))
+    const changes = [
+      { status: 'modified', after_start: start, after_end: start + cp(clause) },
+      { status: 'removed', anchor },
+    ]
+    const segments = buildSegments(text, changes)
+    expect(segments.find((s) => s.type === 'mark').text).toBe(clause)
+    expect(segments.map((s) => s.type)).toEqual(['text', 'removed', 'text', 'mark'])
+    expect(segments[0].text.endsWith('1. A. One.')).toBe(true)
   })
 })
