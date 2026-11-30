@@ -249,3 +249,21 @@ def test_level_two_steps_off_is_not_within_one():
     recs = [_record(ref, "c1", 1, [_flag("unlimited liability clause text", "Low")])]
     m = ev.compute_metrics(ref, recs, ["c1"])
     assert m["level_exact"] == 0.0 and m["level_within_one"] == 0.0
+
+
+def test_quota_error_aborts_the_run_without_retry(tmp_path):
+    ref = _mini_ref()
+    (tmp_path / "c1.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "c2.txt").write_text("y", encoding="utf-8")
+    calls = []
+
+    class QuotaErr(Exception):
+        status = 429
+
+    def fake(text, lang):
+        calls.append(text)
+        raise QuotaErr("quota")
+
+    with pytest.raises(ev.QuotaExhausted):
+        ev.run_evaluation(ref, tmp_path, runs=2, lang="en", delay=0, analyze=fake)
+    assert len(calls) == 1

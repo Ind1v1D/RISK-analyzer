@@ -337,6 +337,10 @@ def render_markdown(ref: dict, records: list[dict], summary: dict, meta: dict) -
 
 # ------------------------------------------------------------------ runner
 
+class QuotaExhausted(RuntimeError):
+    """The Gemini quota is used up (HTTP 429): more calls would only fail, so stop the run."""
+
+
 def load_reference(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -361,6 +365,8 @@ def run_evaluation(ref: dict, ref_dir: Path, runs: int, lang: str, delay: float,
                     error = None
                     break
                 except Exception as exc:  # noqa: BLE001 - recorded, never fatal
+                    if getattr(exc, "status", None) == 429:
+                        raise QuotaExhausted(f"{cid} run {run}: {exc}") from exc
                     error = f"{type(exc).__name__}: {exc}"
                     print(f"  {cid} run {run} attempt {attempt} failed: {error}", file=sys.stderr)
                     time.sleep(delay * 2)
@@ -385,7 +391,12 @@ def main(argv: list[str] | None = None) -> int:
 
     ref_path = Path(args.reference)
     ref = load_reference(ref_path)
-    records = run_evaluation(ref, ref_path.parent, args.runs, args.lang, args.delay, args.contracts)
+    try:
+        records = run_evaluation(ref, ref_path.parent, args.runs, args.lang, args.delay, args.contracts)
+    except QuotaExhausted as exc:
+        print(f"Stopped, no report written: Gemini quota exhausted ({exc}). "
+              "Retry later or set GEMINI_MODEL to a model with free quota.", file=sys.stderr)
+        return 2
 
     import analysis
     now = datetime.now()
