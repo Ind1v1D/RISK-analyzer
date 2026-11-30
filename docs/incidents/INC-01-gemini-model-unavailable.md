@@ -95,6 +95,24 @@ Full analysis of `samples/freelance-agreement.txt` (EN) through the new fallback
 
 Before S4-06, scenarios B and C ended in HTTP 502 with the log line `Gemini request failed: NoneType: None`.
 
+**Run 2, after the review fixes (same day, later).** By then several Gemini models were timing out at once:
+
+| Scenario | What happened | Result |
+|---|---|---|
+| A: default | `gemini-3.5-flash-lite` answered directly | ✅ 4.3 s, 8 flags |
+| B: primary `gemini-3.6-flash` | 3× `503`, then `504` → `gemini-3.1-flash-lite` `504` (21.6 s) → `gemini-3-flash-preview` `504` (11.2 s) → time budget used up | ❌ 99.2 s, `ai_failed`, **but the log shows the real cause** (`ServerError: 504 DEADLINE_EXCEEDED`), not `NoneType` |
+| C: primary `gemini-2.5-flash` | `404` → `3.1-flash-lite` `503` + `504` → `3-flash-preview` `504` → discovery: `2.5-flash-lite` `404` → `gemini-3.5-flash-lite` answered | ✅ 79.5 s, 8 flags |
+
+**What we learned from run 2:** the model that answered reliably (`gemini-3.5-flash-lite`) was not in the default fallback list. It was only reached through discovery, too late in B. We therefore put it first in `GEMINI_FALLBACK_MODELS` (it is skipped automatically when it is already the primary).
+
+**Run 3, final S4-06 code** (fallback order `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3-flash-preview`):
+
+| Scenario | What happened | Result |
+|---|---|---|
+| A: default | `gemini-3.5-flash-lite` answered directly | ✅ 4.1 s, 8 flags |
+| B: primary `gemini-3.6-flash` | `504` (39.4 s), then read timeout (24.6 s) → its 60 % share is used up → `gemini-3.5-flash-lite` | ✅ 69.9 s, 8 flags (was ❌ 99.2 s in run 2) |
+| C: primary `gemini-2.5-flash` | `404`, no retry → `gemini-3.5-flash-lite` | ✅ 4.2 s, 8 flags (was 79.5 s in run 2) |
+
 ## 7. Verification checklist (fill in after the Render deploy)
 
 | Test | Expected | Result |
