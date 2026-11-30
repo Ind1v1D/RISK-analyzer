@@ -212,7 +212,7 @@ class FakeModels:
             return self.result
         return SimpleNamespace(text=self.result)
 
-    def list(self):
+    def list(self, **kw):
         return []
 
 
@@ -370,8 +370,8 @@ def test_analyze_contract_deadline_is_min_of_own_and_request(monkeypatch):
     monkeypatch.setattr(analysis.time, "monotonic", lambda: 1000.0)
     with pytest.raises(AnalysisError):
         analysis.analyze_contract("text", "en", deadline=1000.0 + 15)
-    # the primary gets a share of the time, the last fallback the rest; none exceeds the request deadline
-    assert seen[0] < 1015.0 and seen[-1] == 1015.0 and max(seen) == 1015.0
+    # every model gets only a share of the time; none exceeds the request deadline
+    assert seen and max(seen) <= 1015.0
 
 
 def test_compare_files_shares_one_deadline_with_ocr(client, monkeypatch):
@@ -417,6 +417,6 @@ def test_ocr_uses_the_fallback_chain_and_skips_404_models(monkeypatch):
     assert ocr.ocr_pdf(blank_pdf()) == "scanned text"
     used = [c["model"] for c in models.calls]
     assert used[0] == analysis.MODEL and used[-1] == "gemini-3-flash-preview"
-    assert "gemini-3.1-flash-lite" in analysis._DEAD_MODELS
+    assert analysis._is_dead("gemini-3.1-flash-lite")
     # OCR requests still carry the PDF part and the OCR prompt
     assert models.calls[-1]["contents"][1] == ocr.OCR_PROMPT

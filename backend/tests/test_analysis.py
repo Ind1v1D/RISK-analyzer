@@ -140,7 +140,7 @@ def test_random_exception_with_digits_is_not_transient():
 
 def _client(*names):
     entries = [SimpleNamespace(name=f"models/{n}", supported_actions=["generateContent"]) for n in names]
-    return SimpleNamespace(models=SimpleNamespace(list=lambda: entries))
+    return SimpleNamespace(models=SimpleNamespace(list=lambda **kw: entries))
 
 
 def test_fallback_skips_preview_and_experimental_models():
@@ -148,17 +148,17 @@ def test_fallback_skips_preview_and_experimental_models():
         "gemini-3.6-flash-lite-preview", "gemini-3.6-flash-exp", "gemini-3.6-flash-tts",
         "gemini-3.6-flash-image", "gemini-3.6-flash-live", "gemini-3.5-flash",
     )
-    assert analysis._pick_fallback_model(c) == "gemini-3.5-flash"
+    assert analysis._discover_fallback_models(c)[0] == "gemini-3.5-flash"
 
 
 def test_fallback_prefers_lite_and_is_deterministic():
     names = ["gemini-3.6-flash-lite-b", "gemini-3.6-flash-lite-a", "gemini-3.6-flash-x"]
-    assert analysis._pick_fallback_model(_client(*names)) == "gemini-3.6-flash-lite-a"
-    assert analysis._pick_fallback_model(_client(*reversed(names))) == "gemini-3.6-flash-lite-a"
+    assert analysis._discover_fallback_models(_client(*names))[0] == "gemini-3.6-flash-lite-a"
+    assert analysis._discover_fallback_models(_client(*reversed(names)))[0] == "gemini-3.6-flash-lite-a"
 
 
 def test_fallback_none_when_only_unstable_models():
-    assert analysis._pick_fallback_model(_client("gemini-x-preview")) is None
+    assert analysis._discover_fallback_models(_client("gemini-x-preview")) == []
 
 
 # ---- analyze_contract error mapping ---------------------------------------------
@@ -175,7 +175,7 @@ class FakeModels:
         self.models_called.append(kw["model"])
         raise self.error
 
-    def list(self):
+    def list(self, **kw):
         return self.listing
 
 
@@ -362,7 +362,7 @@ class ScriptedModels:
             raise outcome
         return outcome
 
-    def list(self):
+    def list(self, **kw):
         return self.listing
 
 
@@ -399,7 +399,7 @@ def test_first_fallback_404_moves_on_and_is_remembered(monkeypatch):
     first = list(models.models_called)
     assert first.count("gemini-3.1-flash-lite") == 1  # 404: no retries
     assert first[-1] == "gemini-3-flash-preview"
-    assert "gemini-3.1-flash-lite" in analysis._DEAD_MODELS
+    assert analysis._is_dead("gemini-3.1-flash-lite")
 
     models.models_called.clear()
     analysis.analyze_contract("text", "en")
@@ -424,7 +424,7 @@ def test_403_on_fallback_goes_to_next_without_retry(monkeypatch):
     analysis.analyze_contract("text", "en")
     assert models.models_called.count("gemini-3.1-flash-lite") == 1
     assert models.models_called[-1] == "gemini-3-flash-preview"
-    assert "gemini-3.1-flash-lite" not in analysis._DEAD_MODELS  # only 404 is remembered
+    assert not analysis._is_dead("gemini-3.1-flash-lite")  # only 404 is remembered
 
 
 def test_transient_fallback_gets_one_retry(monkeypatch):
@@ -486,7 +486,7 @@ def test_discovered_models_follow_configured_ones_without_duplicates_or_primary(
         SimpleNamespace(name=f"models/{n}", supported_actions=["generateContent"])
         for n in (analysis.MODEL, "gemini-3.1-flash-lite", "gemini-3.1-flash-lite-b", "gemini-3-x-preview")
     ]
-    chain = analysis._fallback_candidates(SimpleNamespace(models=SimpleNamespace(list=lambda: listing)))
+    chain = list(analysis._fallback_candidates(SimpleNamespace(models=SimpleNamespace(list=lambda **kw: listing))))
     assert chain == ["gemini-3.1-flash-lite", "gemini-3.1-flash-lite-b"]
 
 
@@ -510,3 +510,118 @@ def test_quota_is_kept_when_later_fallbacks_only_404(monkeypatch):
     with pytest.raises(AnalysisError) as err:
         analysis.analyze_contract("text", "en")
     assert err.value.status == 429 and models.models_called[-1] == "gemini-3-flash-preview"
+
+
+# ---- S4-06 review fixes: bounded discovery, dead-model TTL, explicit reasons ---------
+
+def _entry(name):
+    return SimpleNamespace(name=f"models/{name}", supported_actions=["generateContent"])
+
+
+def test_configured_fallbacks_are_tried_before_list_is_called(monkeypatch):
+    models = _scripted(monkeypatch, {analysis.MODEL: api_error(503, "UNAVAILABLE")})
+    listed = []
+    models.list = lambda **kw: listed.append(kw) or []
+    analysis.analyze_contract("text", "en")  # first configured fallback succeeds
+    assert models.models_called[-1] == "gemini-3.1-flash-lite"
+    assert listed == []  # discovery never ran
+
+
+def test_discovery_runs_after_configured_models_with_bounded_timeout(monkeypatch):
+    models = _scripted(monkeypatch, {
+        analysis.MODEL: api_error(503, "UNAVAILABLE"),
+        "gemini-3.1-flash-lite": api_error(404, "NOT_FOUND"),
+        "gemini-3-flash-preview": api_error(404, "NOT_FOUND"),
+    })
+    seen = []
+
+    def lister(**kw):
+        seen.append(kw["config"].http_options.timeout)
+        return [_entry("gemini-2.5-flash"), _entry("gemini-3.2-flash-lite")]
+
+    models.list = lister
+    analysis.analyze_contract("text", "en")
+    assert models.models_called[-1] == "gemini-3.2-flash-lite"  # newest version first
+    assert seen and seen[0] <= 5000
+
+
+def test_slow_discovery_stays_within_the_deadline(monkeypatch):
+    clock = FakeClock(monkeypatch)
+    models = _scripted(monkeypatch, {analysis.MODEL: api_error(503, "UNAVAILABLE"),
+                                     "gemini-3.1-flash-lite": api_error(404, "NOT_FOUND"),
+                                     "gemini-3-flash-preview": api_error(404, "NOT_FOUND")}, clock)
+
+    def slow_list(**kw):
+        clock.now += kw["config"].http_options.timeout / 1000  # takes as long as allowed
+        return []
+
+    models.list = slow_list
+    with pytest.raises(AnalysisError):
+        analysis.analyze_contract("text", "en", deadline=clock.now + 25)
+    assert clock.now - 1000.0 <= 25
+
+
+def test_discovery_is_skipped_when_too_little_time_is_left(monkeypatch):
+    clock = FakeClock(monkeypatch)
+    called = []
+    client = SimpleNamespace(models=SimpleNamespace(list=lambda **kw: called.append(1) or []))
+    assert analysis._discover_fallback_models(client, clock.now + 14) == []
+    assert called == []
+
+
+def test_discovered_list_is_cached(monkeypatch):
+    clock = FakeClock(monkeypatch)
+    called = []
+    client = SimpleNamespace(models=SimpleNamespace(
+        list=lambda **kw: called.append(1) or [_entry("gemini-3.2-flash-lite")]))
+    assert analysis._discover_fallback_models(client) == ["gemini-3.2-flash-lite"]
+    assert analysis._discover_fallback_models(client) == ["gemini-3.2-flash-lite"]
+    assert len(called) == 1
+    clock.now += analysis.DISCOVERY_TTL_SECONDS + 1
+    analysis._discover_fallback_models(client)
+    assert len(called) == 2
+
+
+def test_dead_model_entries_expire(monkeypatch):
+    clock = FakeClock(monkeypatch)
+    analysis._mark_dead("gemini-x")
+    assert analysis._is_dead("gemini-x")
+    clock.now += analysis.DEAD_MODEL_TTL_SECONDS + 1
+    assert not analysis._is_dead("gemini-x")
+    assert "gemini-x" not in analysis._DEAD_MODELS
+
+
+def test_primary_is_still_tried_when_every_candidate_is_dead(monkeypatch, caplog):
+    for name in (analysis.MODEL, "gemini-3.1-flash-lite", "gemini-3-flash-preview"):
+        analysis._mark_dead(name)
+    models = _scripted(monkeypatch, {})  # primary works
+    with caplog.at_level("WARNING", logger="clausecheck.analysis"):
+        analysis.analyze_contract("text", "en")
+    assert models.models_called == [analysis.MODEL]
+    assert "NoneType" not in caplog.text
+
+
+def test_all_404_twice_never_leaves_requests_without_a_call(monkeypatch, caplog):
+    models = _scripted(monkeypatch, {
+        analysis.MODEL: api_error(404, "NOT_FOUND"),
+        "gemini-3.1-flash-lite": api_error(404, "NOT_FOUND"),
+        "gemini-3-flash-preview": api_error(404, "NOT_FOUND"),
+    })
+    for _ in range(2):
+        with caplog.at_level("WARNING", logger="clausecheck.analysis"):
+            with pytest.raises(AnalysisError) as err:
+                analysis.analyze_contract("text", "en")
+        assert err.value.status == 502
+    assert models.models_called.count(analysis.MODEL) == 2  # primary retried on the 2nd request
+    assert "NoneType" not in caplog.text
+
+
+def test_no_attempt_logs_explicit_reason(monkeypatch, caplog):
+    clock = FakeClock(monkeypatch)
+    models = _scripted(monkeypatch, {}, clock)
+    with caplog.at_level("WARNING", logger="clausecheck.analysis"):
+        with pytest.raises(AnalysisError) as err:
+            analysis.analyze_contract("text", "en", deadline=clock.now + 3)
+    assert err.value.status == 502 and models.models_called == []
+    assert "no model attempted: deadline reached" in caplog.text
+    assert "NoneType" not in caplog.text

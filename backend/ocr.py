@@ -21,6 +21,7 @@ from analysis import (
     AnalysisError,
     _call_with_retries,
     _is_quota,
+    _log_failure,
     generate_with_fallback,
     make_client,
 )
@@ -91,7 +92,7 @@ def ocr_pdf(
     )
 
     if response is None:
-        logger.error("Gemini OCR failed: %s: %s", last_exc.__class__.__name__, last_exc)
+        _log_failure("Gemini OCR failed", last_exc, logger)
         if last_exc is not None and _is_quota(last_exc):
             raise AnalysisError(
                 msg("ai_quota", lang), status=429, retry_after=QUOTA_RETRY_AFTER

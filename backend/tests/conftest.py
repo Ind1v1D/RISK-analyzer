@@ -14,4 +14,5 @@ def _no_real_gemini(monkeypatch):
 
     monkeypatch.setattr(analysis.time, "sleep", lambda s: None)
     monkeypatch.delenv("GEMINI_FALLBACK_MODELS", raising=False)
-    monkeypatch.setattr(analysis, "_DEAD_MODELS", set())  # per-test isolation
+    monkeypatch.setattr(analysis, "_DEAD_MODELS", {})  # per-test isolation
+    monkeypatch.setattr(analysis, "_DISCOVERY_CACHE", None)

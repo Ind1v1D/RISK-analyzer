@@ -14,6 +14,8 @@ Every failed attempt is logged with its real cause.
 import json
 import logging
 import os
+import re
+import threading
 import time
 
 import httpx
@@ -61,9 +63,38 @@ def _share_from_env() -> float:
 # get a real attempt.
 PRIMARY_BUDGET_SHARE = _share_from_env()
 
-# Models that answered 404 (e.g. "no longer available to new users"); skipped by
-# later requests for the lifetime of the process.
-_DEAD_MODELS: set[str] = set()
+def _float_env(name: str, default: float) -> float:
+    try:
+        return float(os.getenv(name, str(default)))
+    except ValueError:
+        return default
+
+
+# Models that answered 404 (e.g. "no longer available to new users") mapped to the
+# time.monotonic() value until which later requests skip them. Entries expire so a
+# model that comes back (or a transient 404) is not lost until a restart.
+DEAD_MODEL_TTL_SECONDS = _float_env("DEAD_MODEL_TTL_SECONDS", 600)
+_DEAD_MODELS: dict[str, float] = {}
+
+# Cache of the model list from client.models.list() (10 minutes), behind a lock.
+DISCOVERY_TTL_SECONDS = 600
+DISCOVERY_LIST_TIMEOUT_SECONDS = 5
+_DISCOVERY_LOCK = threading.Lock()
+_DISCOVERY_CACHE: tuple[float, list[str]] | None = None
+
+
+def _is_dead(model: str) -> bool:
+    expiry = _DEAD_MODELS.get(model)
+    if expiry is None:
+        return False
+    if expiry <= time.monotonic():
+        _DEAD_MODELS.pop(model, None)  # expired
+        return False
+    return True
+
+
+def _mark_dead(model: str) -> None:
+    _DEAD_MODELS[model] = time.monotonic() + DEAD_MODEL_TTL_SECONDS
 QUOTA_RETRY_AFTER = 60  # seconds suggested to the client when Gemini quota is out
 
 # HTTP status codes from the Gemini API.
@@ -123,7 +154,7 @@ def analyze_contract(
 
     if response is None:
         # Details go to the server log only; users get a generic translated text.
-        logger.error("Gemini request failed: %s: %s", last_exc.__class__.__name__, last_exc)
+        _log_failure("Gemini request failed", last_exc)
         if last_exc is not None and _is_quota(last_exc):
             raise AnalysisError(
                 msg("ai_quota", lang), status=429, retry_after=QUOTA_RETRY_AFTER
@@ -256,24 +287,44 @@ def _generate(
     return _call_with_retries(call, model, deadline, max_attempts)
 
 
-def _fallback_candidates(client) -> list[str]:
-    """Ordered fallback chain: GEMINI_FALLBACK_MODELS, then auto-discovered; never MODEL.
-
-    Explicitly configured models may be previews; discovery never picks them.
-    """
+def _configured_fallbacks() -> list[str]:
+    """GEMINI_FALLBACK_MODELS in order (previews allowed), without MODEL or duplicates."""
     raw = os.getenv("GEMINI_FALLBACK_MODELS", DEFAULT_FALLBACK_MODELS)
-    configured = [m.strip().removeprefix("models/") for m in raw.split(",") if m.strip()]
-    discovered = _discover_fallback_models(client)[:MAX_DISCOVERED_FALLBACKS]
     out: list[str] = []
-    for name in configured + discovered:
-        if name != MODEL and name not in out:
+    for name in (m.strip().removeprefix("models/") for m in raw.split(",")):
+        if name and name != MODEL and name not in out:
             out.append(name)
     return out
+
+
+def _fallback_candidates(client, deadline: float | None = None):
+    """Yield the fallback chain lazily: configured models first, then discovered ones.
+
+    Discovery (a models.list() call) only happens once the configured models are
+    exhausted, and is bounded by `deadline`. Never yields MODEL or duplicates.
+    """
+    seen = {MODEL}
+    for name in _configured_fallbacks():
+        seen.add(name)
+        yield name
+    for name in _discover_fallback_models(client, deadline)[:MAX_DISCOVERED_FALLBACKS]:
+        if name not in seen:
+            seen.add(name)
+            yield name
 
 
 def _error_rank(exc: Exception) -> int:
     """How informative an error is: a 404/403 says less than a timeout or quota."""
     return 0 if _is_model_unavailable(exc) else 1
+
+
+def _log_failure(label: str, exc: Exception | None, log: logging.Logger | None = None) -> None:
+    """Final ERROR line; never 'NoneType: None' when no model was actually called."""
+    log = log or logger
+    if exc is None:
+        log.error("%s: no model attempted: deadline reached", label)
+    else:
+        log.error("%s: %s: %s", label, exc.__class__.__name__, exc)
 
 
 def generate_with_fallback(client, generate, deadline: float | None):
@@ -298,8 +349,14 @@ def generate_with_fallback(client, generate, deadline: float | None):
         return now + max(remaining * share, min(remaining, MIN_ATTEMPT_SECONDS))
 
     # 1. Primary model, limited to a share of the time so fallbacks get a turn.
-    if MODEL in _DEAD_MODELS:
-        logger.warning("Skipping %s (answered 404 earlier)", MODEL)
+    # A known-404 primary is skipped only while some other configured model is
+    # alive; if nothing else is left it is tried anyway.
+    skip_primary = _is_dead(MODEL)
+    if skip_primary and not any(not _is_dead(m) for m in _configured_fallbacks()):
+        logger.warning("All candidates recently returned 404; retrying %s anyway", MODEL)
+        skip_primary = False
+    if skip_primary:
+        logger.warning("Skipping %s (answered 404 recently)", MODEL)
     else:
         response, primary_exc = generate(MODEL, budget(PRIMARY_BUDGET_SHARE), MAX_ATTEMPTS)
         if response is not None:
@@ -308,20 +365,19 @@ def generate_with_fallback(client, generate, deadline: float | None):
         if primary_exc is None:
             logger.warning("deadline reached before %s could be tried", MODEL)
         elif _is_not_found(primary_exc):
-            _DEAD_MODELS.add(MODEL)
+            _mark_dead(MODEL)
         elif not _is_fallback_worthy(primary_exc):
             return None, best_exc  # e.g. 400 bad request: another model will not help
 
-    # 2. Fallback chain.
-    candidates = [m for m in _fallback_candidates(client) if m not in _DEAD_MODELS]
-    for index, model in enumerate(candidates):
+    # 2. Fallback chain (lazy: list() runs only after the configured models).
+    for model in _fallback_candidates(client, deadline):
+        if _is_dead(model):
+            continue
         if deadline - time.monotonic() < MIN_ATTEMPT_SECONDS:
             logger.warning("deadline reached before %s could be tried", model)
             break
-        is_last = index == len(candidates) - 1
-        model_deadline = deadline if is_last else budget(0.5)
         logger.warning("Trying fallback model %s", model)
-        response, exc = generate(model, model_deadline, FALLBACK_MAX_ATTEMPTS)
+        response, exc = generate(model, budget(0.5), FALLBACK_MAX_ATTEMPTS)
         if response is not None:
             return response, None
         if exc is None:
@@ -329,35 +385,67 @@ def generate_with_fallback(client, generate, deadline: float | None):
             continue
         keep(exc)
         if _is_not_found(exc):
-            _DEAD_MODELS.add(model)  # remembered: later requests skip it
+            _mark_dead(model)  # remembered for DEAD_MODEL_TTL_SECONDS
         if _is_quota(exc):
             break  # quota: one fallback try, then report ai_quota
     return None, best_exc
 
 
-def _discover_fallback_models(client) -> list[str]:
+def _version_key(name: str) -> tuple[int, int, str]:
+    """Newest 'gemini-X.Y' first (numeric), then by name; unknown versions last."""
+    m = re.match(r"gemini-(\d+)(?:\.(\d+))?", name)
+    if not m:
+        return (0, 0, name)
+    return (-int(m.group(1)), -int(m.group(2) or 0), name)
+
+
+def _listed_models(client, deadline: float | None) -> list[str]:
+    """Stable generateContent model names from models.list(): cached, time-bounded."""
+    global _DISCOVERY_CACHE
+    with _DISCOVERY_LOCK:
+        now = time.monotonic()
+        if _DISCOVERY_CACHE and _DISCOVERY_CACHE[0] > now:
+            return _DISCOVERY_CACHE[1]
+        timeout = DISCOVERY_LIST_TIMEOUT_SECONDS
+        if deadline is not None:
+            remaining = deadline - now
+            if remaining < MIN_ATTEMPT_SECONDS + 5:
+                return []  # not worth spending the time left on discovery
+            timeout = min(timeout, remaining - MIN_ATTEMPT_SECONDS)
+        try:
+            entries = list(
+                client.models.list(
+                    config=types.ListModelsConfig(
+                        http_options=types.HttpOptions(timeout=int(timeout * 1000))
+                    )
+                )
+            )
+        except Exception as exc:
+            logger.warning("Model discovery failed: %s: %s", exc.__class__.__name__, str(exc)[:200])
+            return []
+        names = set()
+        for entry in entries:
+            name = (getattr(entry, "name", "") or "").removeprefix("models/")
+            actions = getattr(entry, "supported_actions", None)
+            if actions and "generateContent" not in actions:
+                continue  # skip embeddings/image/etc. when metadata is available
+            if not name:
+                continue
+            if any(fragment in name.lower() for fragment in _UNSTABLE_FRAGMENTS):
+                continue  # never auto-pick preview/experimental/special models
+            names.add(name)
+        result = sorted(names, key=_version_key)
+        _DISCOVERY_CACHE = (time.monotonic() + DISCOVERY_TTL_SECONDS, result)
+        return result
+
+
+def _discover_fallback_models(client, deadline: float | None = None) -> list[str]:
     """Other text models this API key lists, best first (stable only).
 
-    Order: 'lite' variants of the same version, other 'lite', then flash-class.
-    Models already known to 404 are left out.
+    Order: 'lite' variants of the same version, other 'lite', then flash-class;
+    newest version first inside each group. Models known to 404 are left out.
     """
-    try:
-        entries = list(client.models.list())
-    except Exception:
-        return []
-
-    names = set()
-    for entry in entries:
-        name = (getattr(entry, "name", "") or "").removeprefix("models/")
-        actions = getattr(entry, "supported_actions", None)
-        if actions and "generateContent" not in actions:
-            continue  # skip embeddings/image/etc. when metadata is available
-        if not name or name == MODEL or name in _DEAD_MODELS:
-            continue
-        if any(fragment in name.lower() for fragment in _UNSTABLE_FRAGMENTS):
-            continue  # never auto-pick preview/experimental/special models
-        names.add(name)
-    names = sorted(names)  # deterministic order
+    names = [n for n in _listed_models(client, deadline) if n != MODEL and not _is_dead(n)]
 
     version = MODEL[: MODEL.find("-flash")] if "-flash" in MODEL else "gemini"
     same_version = [n for n in names if n.startswith(version)]
@@ -374,12 +462,6 @@ def _discover_fallback_models(client) -> list[str]:
             if n not in ordered:
                 ordered.append(n)
     return ordered
-
-
-def _pick_fallback_model(client) -> str | None:
-    """Best auto-discovered fallback model, or None."""
-    found = _discover_fallback_models(client)
-    return found[0] if found else None
 
 
 def _parse(response, lang: str = "en") -> AnalysisResult:
