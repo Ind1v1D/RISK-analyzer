@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { useTheme } from '../theme/ThemeContext.jsx'
+import AccountMenu from './AccountMenu.jsx'
 
 const SunIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -36,8 +37,19 @@ const GearIcon = () => (
   </svg>
 )
 
-/** Minimal transparent navbar: logo left, text links + theme toggle + settings right. */
-export default function Navbar({ loading, onHome, onExample, onCompare, onHowItWorks, onSettings }) {
+/** Minimal transparent navbar: logo left, text links + account + theme toggle + settings right. */
+export default function Navbar({
+  loading,
+  onHome,
+  onExample,
+  onCompare,
+  onHowItWorks,
+  onSettings,
+  account,
+  onSignIn,
+  onPlans,
+  onSignOut,
+}) {
   const { t } = useI18n()
   const { theme, toggleTheme } = useTheme()
   const themeLabel = theme === 'dark' ? t('nav.themeToLight') : t('nav.themeToDark')
@@ -61,6 +73,7 @@ export default function Navbar({ loading, onHome, onExample, onCompare, onHowItW
         </button>
 
         <div className="navbar__actions">
+          <AccountMenu account={account} onSignIn={onSignIn} onPlans={onPlans} onSignOut={onSignOut} />
           <button
             className="icon-btn"
             onClick={toggleTheme}

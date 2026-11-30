@@ -1,0 +1,385 @@
+/* Accounts and plans (S4-05): navbar account menu, plan badges, usage meter,
+   auth dialog and pricing cards. Colours come from the theme variables in
+   global.css, so light and dark themes both work. */
+
+/* ------------------------------ Plan badge ------------------------------ */
+
+.plan-badge {
+  display: inline-block;
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  background: var(--surface-alt);
+  color: var(--ink-soft);
+}
+
+.plan-badge--basic {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-text);
+}
+
+.plan-badge--business {
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* ----------------------------- Account menu ----------------------------- */
+
+.navbar__signin {
+  padding: 8px 16px;
+  font-size: 13.5px;
+}
+
+.account {
+  position: relative;
+}
+
+.account__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 10px 0 12px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--glass);
+  color: var(--ink-soft);
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.account__trigger:hover,
+.account__trigger[aria-expanded='true'] {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.account__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  width: 280px;
+  padding: 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: var(--shadow-modal);
+  text-align: left;
+}
+
+.account__label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.account__email {
+  margin: 2px 0 10px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.account__plan {
+  margin-bottom: 12px;
+}
+
+.account__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.account__item {
+  background: none;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 10px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.account__item:hover {
+  background: var(--surface-alt);
+  color: var(--accent-text);
+}
+
+/* ------------------------------ Usage meter ----------------------------- */
+
+.usage-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.usage-meter__label {
+  font-size: 13px;
+  color: var(--ink-body);
+}
+
+.usage-meter__track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--line-soft);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.usage-meter__fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.3s;
+}
+
+.usage-meter--warn .usage-meter__fill {
+  background: var(--risk-med-fg);
+}
+
+.usage-meter--full .usage-meter__fill {
+  background: var(--risk-high-fg);
+}
+
+/* ------------------------------ Modals ------------------------------ */
+
+.modal--narrow {
+  max-width: 440px;
+}
+
+.modal--wide {
+  max-width: 940px;
+}
+
+.modal__buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.btn-primary:disabled {
+  background: var(--disabled-bg);
+  cursor: default;
+  filter: none;
+}
+
+/* ------------------------------ Auth dialog ----------------------------- */
+
+.auth-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface-alt);
+}
+
+.auth-tab {
+  flex: 1;
+  border: none;
+  background: none;
+  border-radius: var(--radius-pill);
+  padding: 8px 12px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.auth-tab--active {
+  background: var(--card);
+  color: var(--accent-text);
+  font-weight: 500;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field__label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-body);
+}
+
+.field__input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.field__input:focus {
+  outline: 2px solid var(--accent-tint);
+  border-color: var(--accent);
+}
+
+.field__hint {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.auth-form__error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  background: var(--risk-high-bg);
+  color: var(--risk-high-fg);
+  border: 1px solid var(--risk-high-border);
+}
+
+.auth-form .modal__hint {
+  margin: 0;
+}
+
+/* ------------------------------ Pricing ------------------------------ */
+
+.pricing__subtitle {
+  margin: -8px 0 14px;
+}
+
+.pricing__demo {
+  margin: 0 0 18px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  background: var(--risk-med-bg);
+  color: var(--risk-med-fg);
+  border: 1px dashed var(--risk-med-fg);
+}
+
+.pricing__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.plan-card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+
+.plan-card--current {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.plan-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.plan-card__name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.plan-card__current {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.plan-card__price {
+  margin: 10px 0 2px;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.plan-card__limit {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--accent-text);
+  font-weight: 500;
+}
+
+.plan-card__benefits {
+  margin: 0 0 16px;
+  padding-left: 18px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-body);
+}
+
+.plan-card__btn {
+  width: 100%;
+  font-size: 13.5px;
+}
+
+.plan-card__btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.pricing__status {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  background: var(--risk-low-bg);
+  color: var(--risk-low-fg);
+}
+
+@media (max-width: 760px) {
+  .pricing__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  /* The navbar wraps on phones, so pin the panel to the viewport instead. */
+  .account__panel {
+    position: fixed;
+    top: 72px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+}

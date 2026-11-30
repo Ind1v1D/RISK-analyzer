@@ -7,8 +7,11 @@ import Compare from './components/Compare.jsx'
 import HowItWorksModal from './components/HowItWorksModal.jsx'
 import SettingsModal from './components/SettingsModal.jsx'
 import PrintReport from './components/PrintReport.jsx'
-import { analyzeContract, fetchSample } from './api.js'
+import AuthModal from './components/AuthModal.jsx'
+import PricingModal from './components/PricingModal.jsx'
+import { analyzeContract, fetchAccount, fetchSample, signOut } from './api.js'
 import { useI18n } from './i18n/I18nContext.jsx'
+import { applyUsage, canUse, isQuotaError } from './lib/usage.js'
 
 const EMPTY_INPUT = { mode: 'paste', text: '', file: null }
 
@@ -28,6 +31,10 @@ export default function App() {
   const [error, setError] = useState(null)
   const [showHowTo, setShowHowTo] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  // Account + plan state from GET /api/account (guests included); null until loaded.
+  const [account, setAccount] = useState(null)
+  const [authMode, setAuthMode] = useState(null) // null | 'signin' | 'signup'
+  const [showPlans, setShowPlans] = useState(false)
 
   // Identifies the latest request; responses from older/cancelled ones are ignored.
   const pending = useRef({ id: 0, controller: null })
@@ -37,6 +44,18 @@ export default function App() {
   // The popstate handler is registered once, so it reads the latest result via a ref.
   const resultRef = useRef(null)
   resultRef.current = result
+
+  function refreshAccount(signal = null) {
+    return fetchAccount(signal)
+      .then(setAccount)
+      .catch(() => {}) // not fatal: the app works without the account panel
+  }
+
+  useEffect(() => {
+    const controller = new AbortController()
+    refreshAccount(controller.signal)
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     const onPopState = () => {
@@ -83,13 +102,16 @@ export default function App() {
     try {
       const data = await job(controller.signal)
       if (pending.current.id !== id) return
+      if (data?.usage) setAccount((a) => applyUsage(a, data.usage))
       setResult(data)
       setDocName(name)
       setScreen('results')
       window.scrollTo({ top: 0 })
     } catch (err) {
       if (pending.current.id !== id || err.code === 'aborted') return
-      setError({ code: err.code, message: err.message, status: err.status, retryAfter: err.retryAfter })
+      const quota = isQuotaError(err)
+      if (quota && err.usage) setAccount((a) => applyUsage(a, err.usage))
+      setError({ code: err.code, message: err.message, status: err.status, retryAfter: err.retryAfter, quota })
       setScreen('landing')
     }
   }
@@ -116,6 +138,24 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
 
+  // --- Accounts and plans (S4-05) ---
+  function openSignIn() {
+    setShowPlans(false)
+    setAuthMode('signin')
+  }
+
+  /** New account state after sign-in/up or a plan change; a stale quota error no longer applies. */
+  function updateAccount(next) {
+    setAccount(next)
+    setError((e) => (e?.quota ? null : e))
+  }
+
+  function handleSignOut() {
+    signOut(lang)
+      .then(setAccount)
+      .catch(() => refreshAccount())
+  }
+
   /** "Analyze another contract": same, but start with an empty input. */
   function startOver() {
     setInput(EMPTY_INPUT)
@@ -132,17 +172,25 @@ export default function App() {
           onCompare={openCompare}
           onHowItWorks={() => setShowHowTo(true)}
           onSettings={() => setShowSettings(true)}
+          account={account}
+          onSignIn={openSignIn}
+          onPlans={() => setShowPlans(true)}
+          onSignOut={handleSignOut}
         />
 
         <main className="app__main">
           {screen === 'compare' ? (
             <Compare onHome={goHome} />
           ) : screen === 'results' && result ? (
-            <Results result={result} onReset={startOver} />
+            <Results result={result} onReset={startOver} account={account} onSeePlans={() => setShowPlans(true)} />
           ) : (
             <Hero
               loading={loading}
               error={errorText}
+              quotaError={Boolean(error?.quota)}
+              account={account}
+              onSeePlans={() => setShowPlans(true)}
+              onSignIn={openSignIn}
               input={input}
               onInputChange={setInput}
               onRun={runAnalysis}
@@ -157,10 +205,31 @@ export default function App() {
 
         {showHowTo && <HowItWorksModal onClose={() => setShowHowTo(false)} />}
         {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+        {authMode && (
+          <AuthModal
+            initialMode={authMode}
+            onClose={() => setAuthMode(null)}
+            onSuccess={(next) => {
+              updateAccount(next)
+              setAuthMode(null)
+            }}
+          />
+        )}
+        {showPlans && (
+          <PricingModal
+            account={account}
+            onClose={() => setShowPlans(false)}
+            onAccount={updateAccount}
+            onSignIn={openSignIn}
+          />
+        )}
       </div>
 
       {/* Hidden on screen; the only thing visible when printing / saving as PDF. */}
-      {screen === 'results' && result && <PrintReport result={result} docName={docName} />}
+      {/* Only when this analysis's plan includes the PDF report (Business). */}
+      {screen === 'results' && result && canUse('pdf_report', result) && (
+        <PrintReport result={result} docName={docName} />
+      )}
     </>
   )
 }
