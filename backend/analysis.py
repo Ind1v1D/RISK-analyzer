@@ -48,7 +48,7 @@ ANALYSIS_DEADLINE_SECONDS = float(os.getenv("ANALYSIS_DEADLINE_SECONDS", "110"))
 MIN_ATTEMPT_SECONDS = 10  # don't start a call that can't plausibly finish
 FALLBACK_MAX_ATTEMPTS = 2  # per fallback model: one try + at most 1 retry
 MAX_DISCOVERED_FALLBACKS = 3  # cap on auto-discovered candidates appended to the chain
-DEFAULT_FALLBACK_MODELS = "gemini-3.1-flash-lite,gemini-3-flash-preview"
+DEFAULT_FALLBACK_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview"
 
 
 def _share_from_env() -> float:

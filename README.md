@@ -246,7 +246,7 @@ All backend settings live in `backend/.env` (copy `backend/.env.example`).
 | ------------------------- | ---------------------------------------------- | ------- |
 | `GEMINI_API_KEY`          | none (required)                                | Gemini API key |
 | `GEMINI_MODEL`            | `gemini-3.5-flash-lite`                        | Primary model |
-| `GEMINI_FALLBACK_MODELS`  | `gemini-3.1-flash-lite,gemini-3-flash-preview` | Comma-separated fallbacks tried in order if the primary fails (previews allowed); stable models found via the API are tried after them. Models that answer 404 are skipped until restart |
+| `GEMINI_FALLBACK_MODELS`  | `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview` | Comma-separated fallbacks tried in order if the primary fails (previews allowed; the primary itself is dropped); stable models found via the API are tried after them. Models that answer 404 are skipped for 10 minutes |
 | `PRIMARY_BUDGET_SHARE`    | `0.6`                                          | Largest share of the remaining time the primary model may use, so fallbacks always get a real attempt |
 | `GEMINI_SEED`             | `42`                                           | Fixed seed (with temperature 0) for repeatable results |
 | `RATE_LIMIT_PER_MINUTE`   | `5`                                            | Analyses per client per minute (`0` = off) |

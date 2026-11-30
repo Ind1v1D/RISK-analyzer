@@ -625,3 +625,17 @@ def test_no_attempt_logs_explicit_reason(monkeypatch, caplog):
     assert err.value.status == 502 and models.models_called == []
     assert "no model attempted: deadline reached" in caplog.text
     assert "NoneType" not in caplog.text
+
+
+def test_default_fallback_list_leads_with_3_5_flash_lite(monkeypatch):
+    assert analysis.DEFAULT_FALLBACK_MODELS.split(",") == [
+        "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3-flash-preview",
+    ]
+    monkeypatch.setattr(analysis, "MODEL", "gemini-3.6-flash")
+    models = _scripted(monkeypatch, {"gemini-3.6-flash": api_error(504, "DEADLINE_EXCEEDED")})
+    analysis.analyze_contract("text", "en")
+    assert models.models_called[-1] == "gemini-3.5-flash-lite"
+    assert "gemini-3.1-flash-lite" not in models.models_called
+    # when it is the primary, the dedup drops it from the chain
+    monkeypatch.setattr(analysis, "MODEL", "gemini-3.5-flash-lite")
+    assert list(analysis._configured_fallbacks()) == ["gemini-3.1-flash-lite", "gemini-3-flash-preview"]
