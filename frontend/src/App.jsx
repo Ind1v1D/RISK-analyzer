@@ -11,7 +11,7 @@ import AuthModal from './components/AuthModal.jsx'
 import PricingModal from './components/PricingModal.jsx'
 import { analyzeContract, fetchAccount, fetchSample, signOut } from './api.js'
 import { useI18n } from './i18n/I18nContext.jsx'
-import { applyUsage, isQuotaError } from './lib/usage.js'
+import { applyUsage, canUse, isQuotaError } from './lib/usage.js'
 
 const EMPTY_INPUT = { mode: 'paste', text: '', file: null }
 
@@ -182,7 +182,7 @@ export default function App() {
           {screen === 'compare' ? (
             <Compare onHome={goHome} />
           ) : screen === 'results' && result ? (
-            <Results result={result} onReset={startOver} />
+            <Results result={result} onReset={startOver} account={account} onSeePlans={() => setShowPlans(true)} />
           ) : (
             <Hero
               loading={loading}
@@ -226,7 +226,10 @@ export default function App() {
       </div>
 
       {/* Hidden on screen; the only thing visible when printing / saving as PDF. */}
-      {screen === 'results' && result && <PrintReport result={result} docName={docName} />}
+      {/* Only when this analysis's plan includes the PDF report (Business). */}
+      {screen === 'results' && result && canUse('pdf_report', result) && (
+        <PrintReport result={result} docName={docName} />
+      )}
     </>
   )
 }

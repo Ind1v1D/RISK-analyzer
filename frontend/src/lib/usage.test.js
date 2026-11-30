@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyUsage, formatKzt, hasLimit, isQuotaError, usageLevel, usagePercent } from './usage.js'
+import { applyUsage, canUse, formatKzt, hasLimit, isQuotaError, usageLevel, usagePercent } from './usage.js'
 
 const spaces = (s) => s.replace(/[\s  ]/g, ' ')
 
@@ -60,5 +60,23 @@ describe('applyUsage', () => {
     expect(applyUsage(account, { plan: 'free', used: 1, limit: 1, period: '2026-11' })).toEqual({ ...account, used: 1 })
     expect(applyUsage(account, null)).toBe(account)
     expect(applyUsage(null, { used: 1 })).toBe(null)
+  })
+})
+
+describe('canUse', () => {
+  const locked = { features: { summary: false, pdf_report: false } }
+  const business = { features: { summary: true, pdf_report: true } }
+  it('follows the feature map', () => {
+    expect(canUse('summary', locked)).toBe(false)
+    expect(canUse('pdf_report', locked)).toBe(false)
+    expect(canUse('summary', business)).toBe(true)
+    expect(canUse('pdf_report', business)).toBe(true)
+  })
+  it('treats unknown features as locked when a map exists', () => {
+    expect(canUse('export_docx', business)).toBe(false)
+  })
+  it('allows everything without a feature map', () => {
+    expect(canUse('summary', null)).toBe(true)
+    expect(canUse('summary', {})).toBe(true)
   })
 })

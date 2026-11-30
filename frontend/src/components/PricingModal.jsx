@@ -5,7 +5,10 @@ import { useI18n } from '../i18n/I18nContext.jsx'
 import { formatKzt } from '../lib/usage.js'
 import { useEscape } from '../lib/useEscape.js'
 
-const BENEFITS = ['b1', 'b2', 'b3']
+// Plan-specific lines from the business case; Business's paid features are added
+// from the feature map that /api/plans returns (plans.py is the single source).
+const BENEFITS = { free: ['b1', 'b2', 'b3'], basic: ['b1', 'b2', 'b3'], business: ['b1'] }
+const FEATURES = ['summary', 'pdf_report']
 
 /**
  * Plan cards (Free / Basic / Business) with a DEMO checkout: choosing a plan
@@ -83,7 +86,7 @@ export default function PricingModal({ account, onClose, onAccount, onSignIn }) 
 
         {plans && (
           <ul className="pricing__grid">
-            {plans.map(({ id, price_kzt: price, monthly_limit: limit }) => {
+            {plans.map(({ id, price_kzt: price, monthly_limit: limit, features = {} }) => {
               const current = id === currentPlan
               const name = t(`plan.${id}`)
               return (
@@ -95,9 +98,13 @@ export default function PricingModal({ account, onClose, onAccount, onSignIn }) 
                   <p className="plan-card__price">{t('pricing.perMonth', { price: formatKzt(price, lang) })}</p>
                   <p className="plan-card__limit">{t('pricing.limit', { count: limit })}</p>
                   <ul className="plan-card__benefits">
-                    {BENEFITS.map((b) => (
+                    {(BENEFITS[id] ?? []).map((b) => (
                       <li key={b}>{t(`pricing.${id}.${b}`)}</li>
                     ))}
+                    {id === 'business' &&
+                      FEATURES.filter((f) => features[f]).map((f) => (
+                        <li key={f}>{t(`pricing.feature.${f}`)}</li>
+                      ))}
                   </ul>
                   {current ? (
                     <button className="pill-btn plan-card__btn" disabled>

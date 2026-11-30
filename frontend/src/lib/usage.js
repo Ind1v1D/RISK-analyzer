@@ -41,3 +41,14 @@ export function applyUsage(account, usage) {
   const { plan, used, limit, period } = usage
   return { ...account, plan, used, limit, period }
 }
+
+/**
+ * May `holder` (an analyze result or the account state) use `feature`
+ * ('summary' | 'pdf_report')? The server enforces this; the UI only explains it.
+ * Without a feature map (older responses) everything is allowed.
+ */
+export function canUse(feature, holder) {
+  const features = holder?.features
+  if (!features || typeof features !== 'object') return true
+  return features[feature] === true
+}
