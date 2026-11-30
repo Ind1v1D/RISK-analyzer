@@ -5,8 +5,10 @@ Flow:
   -> deduped, capped list of ClauseFlag objects for the frontend.
 
 Resilience: transient errors (503 demand spikes, 429 rate limits) are retried
-with exponential backoff; if the primary model stays unavailable we discover
-another text model this API key can use and fall back to it once.
+with exponential backoff. The primary model may use only PRIMARY_BUDGET_SHARE of
+the time budget; if it fails we walk an ordered fallback chain (GEMINI_FALLBACK_MODELS,
+then auto-discovered models). Models that answer 404 are remembered and skipped.
+Every failed attempt is logged with its real cause.
 """
 
 import json
@@ -28,7 +30,7 @@ load_dotenv()  # reads backend/.env into the environment
 
 logger = logging.getLogger("clausecheck.analysis")
 
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 MAX_KEY_TERMS = 6
 # IMP-2 (stable results): the same contract must give the same risk levels, so
 # sampling randomness is removed (temperature 0 + fixed seed) and the output
@@ -39,9 +41,29 @@ RISK_ORDER = {"High": 0, "Medium": 1, "Low": 2}
 MAX_ATTEMPTS = 4    # tries per model for transient errors (2s, 4s, 8s backoff)
 # Time budget. The frontend gives up after 150 s; queue wait (<= QUEUE_TIMEOUT,
 # 30 s default) + this deadline must stay below that.
-GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "60"))  # one HTTP call
+GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "40"))  # one HTTP call
 ANALYSIS_DEADLINE_SECONDS = float(os.getenv("ANALYSIS_DEADLINE_SECONDS", "110"))  # all attempts
 MIN_ATTEMPT_SECONDS = 10  # don't start a call that can't plausibly finish
+FALLBACK_MAX_ATTEMPTS = 2  # per fallback model: one try + at most 1 retry
+MAX_DISCOVERED_FALLBACKS = 3  # cap on auto-discovered candidates appended to the chain
+DEFAULT_FALLBACK_MODELS = "gemini-3.1-flash-lite,gemini-3-flash-preview"
+
+
+def _share_from_env() -> float:
+    try:
+        value = float(os.getenv("PRIMARY_BUDGET_SHARE", "0.6"))
+    except ValueError:
+        return 0.6
+    return value if 0 < value <= 1 else 0.6
+
+
+# Max share of the remaining time the primary model may use, so fallbacks always
+# get a real attempt.
+PRIMARY_BUDGET_SHARE = _share_from_env()
+
+# Models that answered 404 (e.g. "no longer available to new users"); skipped by
+# later requests for the lifetime of the process.
+_DEAD_MODELS: set[str] = set()
 QUOTA_RETRY_AFTER = 60  # seconds suggested to the client when Gemini quota is out
 
 # HTTP status codes from the Gemini API.
@@ -93,15 +115,11 @@ def analyze_contract(
     own = time.monotonic() + ANALYSIS_DEADLINE_SECONDS
     deadline = own if deadline is None else min(own, deadline)
 
-    response, last_exc = _generate(client, MODEL, full_text, lang, deadline)
-
-    # Primary model still unavailable? Try one fallback model (e.g. a -lite
-    # variant under lighter demand) before giving up.
-    if response is None and last_exc is not None and _is_fallback_worthy(last_exc):
-        fallback = _pick_fallback_model(client)
-        if fallback:
-            logger.warning("%s unavailable; retrying with fallback: %s", MODEL, fallback)
-            response, last_exc = _generate(client, fallback, full_text, lang, deadline)
+    response, last_exc = generate_with_fallback(
+        client,
+        lambda model, dl, attempts: _generate(client, model, full_text, lang, dl, attempts),
+        deadline,
+    )
 
     if response is None:
         # Details go to the server log only; users get a generic translated text.
@@ -153,45 +171,60 @@ def _is_fallback_worthy(exc: Exception) -> bool:
     return _is_transient(exc)
 
 
-def _generate(client, model: str, full_text: str, lang: str = "en", deadline: float | None = None):
-    """Call Gemini once per attempt; returns (response | None, error | None).
+def _is_model_unavailable(exc: Exception) -> bool:
+    """404 NOT_FOUND / 403: this model is not usable by this key; try the next one."""
+    if isinstance(exc, genai_errors.APIError):
+        return _status_code(exc) in (403, 404) or getattr(exc, "status", None) in (
+            "NOT_FOUND", "PERMISSION_DENIED",
+        )
+    return False
+
+
+def _is_not_found(exc: Exception) -> bool:
+    if isinstance(exc, genai_errors.APIError):
+        return _status_code(exc) == 404 or getattr(exc, "status", None) == "NOT_FOUND"
+    return False
+
+
+def _log_attempt(model: str, attempt: int, exc: Exception, started: float) -> None:
+    """One WARNING per failed call: model, attempt, error class, status, message, elapsed."""
+    code = _status_code(exc)
+    status = getattr(exc, "status", None) if isinstance(exc, genai_errors.APIError) else None
+    logger.warning(
+        "Gemini attempt failed: model=%s attempt=%d error=%s code=%s status=%s elapsed=%.1fs message=%s",
+        model, attempt, exc.__class__.__name__, code, status,
+        time.monotonic() - started, str(exc)[:200],
+    )
+
+
+def _call_with_retries(call, model: str, deadline: float | None, max_attempts: int):
+    """Run `call(model, timeout_seconds)`; returns (response | None, error | None).
 
     Retries only transient errors (2s/4s/8s backoff) and stops when `deadline`
-    (time.monotonic value) leaves no room for another attempt. Quota errors
-    (429) are NOT retried here: they return at once so the caller can try the
-    fallback model a single time and then report "quota reached".
+    (time.monotonic value) leaves no room for another attempt. Quota errors (429)
+    are NOT retried here: they return at once so the caller can try a fallback
+    model a single time and then report "quota reached". (None, None) means no
+    attempt could be made because the deadline was already too close.
     """
     last_exc: Exception | None = None
-    for attempt in range(MAX_ATTEMPTS):
+    for attempt in range(max_attempts):
         remaining = None if deadline is None else deadline - time.monotonic()
         if remaining is not None and remaining < MIN_ATTEMPT_SECONDS:
             break
         call_timeout = GEMINI_TIMEOUT_SECONDS
         if remaining is not None:
             call_timeout = min(call_timeout, remaining)
+        started = time.monotonic()
         try:
-            response = client.models.generate_content(
-                model=model,
-                contents=f"Review this contract:\n\n{full_text}",
-                config=types.GenerateContentConfig(
-                    system_instruction=build_system_prompt(lang),
-                    # Constrain output to our schema so parsing never depends
-                    # on the model cooperating with free-form instructions.
-                    response_mime_type="application/json",
-                    response_schema=AnalysisResult,
-                    temperature=TEMPERATURE,
-                    seed=SEED,
-                    http_options=types.HttpOptions(timeout=int(call_timeout * 1000)),
-                ),
-            )
-            return response, None
+            return call(model, call_timeout), None
         except Exception as exc:
             last_exc = exc
+            _log_attempt(model, attempt + 1, exc, started)
             if _is_quota(exc):
                 return None, exc  # quota: no backoff retries on the same model
             if not _is_transient(exc):
-                return None, exc  # permanent error — don't waste retries
-            if attempt < MAX_ATTEMPTS - 1:
+                return None, exc  # permanent error: don't waste retries
+            if attempt < max_attempts - 1:
                 delay = 2 ** (attempt + 1)
                 if deadline is not None and deadline - time.monotonic() < delay + MIN_ATTEMPT_SECONDS:
                     break  # next attempt would not fit in the budget
@@ -199,16 +232,119 @@ def _generate(client, model: str, full_text: str, lang: str = "en", deadline: fl
     return None, last_exc
 
 
-def _pick_fallback_model(client) -> str | None:
-    """Discover another text model this API key can use.
+def _generate(
+    client, model: str, full_text: str, lang: str = "en", deadline: float | None = None,
+    max_attempts: int = MAX_ATTEMPTS,
+):
+    """Analysis call with retries; returns (response | None, error | None)."""
+    def call(model_name: str, timeout: float):
+        return client.models.generate_content(
+            model=model_name,
+            contents=f"Review this contract:\n\n{full_text}",
+            config=types.GenerateContentConfig(
+                system_instruction=build_system_prompt(lang),
+                # Constrain output to our schema so parsing never depends
+                # on the model cooperating with free-form instructions.
+                response_mime_type="application/json",
+                response_schema=AnalysisResult,
+                temperature=TEMPERATURE,
+                seed=SEED,
+                http_options=types.HttpOptions(timeout=int(timeout * 1000)),
+            ),
+        )
 
-    Preference order: a 'lite' variant of the same version (lighter demand),
-    then any other flash-class model.
+    return _call_with_retries(call, model, deadline, max_attempts)
+
+
+def _fallback_candidates(client) -> list[str]:
+    """Ordered fallback chain: GEMINI_FALLBACK_MODELS, then auto-discovered; never MODEL.
+
+    Explicitly configured models may be previews; discovery never picks them.
+    """
+    raw = os.getenv("GEMINI_FALLBACK_MODELS", DEFAULT_FALLBACK_MODELS)
+    configured = [m.strip().removeprefix("models/") for m in raw.split(",") if m.strip()]
+    discovered = _discover_fallback_models(client)[:MAX_DISCOVERED_FALLBACKS]
+    out: list[str] = []
+    for name in configured + discovered:
+        if name != MODEL and name not in out:
+            out.append(name)
+    return out
+
+
+def _error_rank(exc: Exception) -> int:
+    """How informative an error is: a 404/403 says less than a timeout or quota."""
+    return 0 if _is_model_unavailable(exc) else 1
+
+
+def generate_with_fallback(client, generate, deadline: float | None):
+    """Primary model, then the fallback chain, within one deadline.
+
+    `generate(model, deadline, max_attempts)` -> (response | None, error | None).
+    Returns (response | None, most informative error | None). Shared by analysis
+    and OCR.
+    """
+    if deadline is None:
+        deadline = time.monotonic() + ANALYSIS_DEADLINE_SECONDS
+    best_exc: Exception | None = None
+
+    def keep(exc: Exception | None) -> None:
+        nonlocal best_exc
+        if exc is not None and (best_exc is None or _error_rank(exc) >= _error_rank(best_exc)):
+            best_exc = exc
+
+    def budget(share: float) -> float:
+        now = time.monotonic()
+        remaining = deadline - now
+        return now + max(remaining * share, min(remaining, MIN_ATTEMPT_SECONDS))
+
+    # 1. Primary model, limited to a share of the time so fallbacks get a turn.
+    if MODEL in _DEAD_MODELS:
+        logger.warning("Skipping %s (answered 404 earlier)", MODEL)
+    else:
+        response, primary_exc = generate(MODEL, budget(PRIMARY_BUDGET_SHARE), MAX_ATTEMPTS)
+        if response is not None:
+            return response, None
+        keep(primary_exc)
+        if primary_exc is None:
+            logger.warning("deadline reached before %s could be tried", MODEL)
+        elif _is_not_found(primary_exc):
+            _DEAD_MODELS.add(MODEL)
+        elif not _is_fallback_worthy(primary_exc):
+            return None, best_exc  # e.g. 400 bad request: another model will not help
+
+    # 2. Fallback chain.
+    candidates = [m for m in _fallback_candidates(client) if m not in _DEAD_MODELS]
+    for index, model in enumerate(candidates):
+        if deadline - time.monotonic() < MIN_ATTEMPT_SECONDS:
+            logger.warning("deadline reached before %s could be tried", model)
+            break
+        is_last = index == len(candidates) - 1
+        model_deadline = deadline if is_last else budget(0.5)
+        logger.warning("Trying fallback model %s", model)
+        response, exc = generate(model, model_deadline, FALLBACK_MAX_ATTEMPTS)
+        if response is not None:
+            return response, None
+        if exc is None:
+            logger.warning("deadline reached before %s could be tried", model)
+            continue
+        keep(exc)
+        if _is_not_found(exc):
+            _DEAD_MODELS.add(model)  # remembered: later requests skip it
+        if _is_quota(exc):
+            break  # quota: one fallback try, then report ai_quota
+    return None, best_exc
+
+
+def _discover_fallback_models(client) -> list[str]:
+    """Other text models this API key lists, best first (stable only).
+
+    Order: 'lite' variants of the same version, other 'lite', then flash-class.
+    Models already known to 404 are left out.
     """
     try:
         entries = list(client.models.list())
     except Exception:
-        return None
+        return []
 
     names = set()
     for entry in entries:
@@ -216,23 +352,34 @@ def _pick_fallback_model(client) -> str | None:
         actions = getattr(entry, "supported_actions", None)
         if actions and "generateContent" not in actions:
             continue  # skip embeddings/image/etc. when metadata is available
-        if not name or name == MODEL:
+        if not name or name == MODEL or name in _DEAD_MODELS:
             continue
         if any(fragment in name.lower() for fragment in _UNSTABLE_FRAGMENTS):
-            continue  # never fall back to preview/experimental/special models
+            continue  # never auto-pick preview/experimental/special models
         names.add(name)
     names = sorted(names)  # deterministic order
 
     version = MODEL[: MODEL.find("-flash")] if "-flash" in MODEL else "gemini"
     same_version = [n for n in names if n.startswith(version)]
 
-    lite = [n for n in same_version if "lite" in n] or [n for n in names if "lite" in n]
-    if lite:
-        return lite[0]
-    flash = [n for n in same_version if "flash" in n] or [n for n in names if "flash" in n]
-    if flash:
-        return flash[0]
-    return None
+    ordered: list[str] = []
+    groups = (
+        [n for n in same_version if "lite" in n],
+        [n for n in names if "lite" in n],
+        [n for n in same_version if "flash" in n],
+        [n for n in names if "flash" in n],
+    )
+    for group in groups:
+        for n in group:
+            if n not in ordered:
+                ordered.append(n)
+    return ordered
+
+
+def _pick_fallback_model(client) -> str | None:
+    """Best auto-discovered fallback model, or None."""
+    found = _discover_fallback_models(client)
+    return found[0] if found else None
 
 
 def _parse(response, lang: str = "en") -> AnalysisResult:

@@ -15,17 +15,13 @@ from io import BytesIO
 from google.genai import types
 
 from analysis import (
-    GEMINI_TIMEOUT_SECONDS,
     MAX_ATTEMPTS,
-    MIN_ATTEMPT_SECONDS,
-    MODEL,
     QUOTA_RETRY_AFTER,
     TEMPERATURE,
     AnalysisError,
-    _is_fallback_worthy,
+    _call_with_retries,
     _is_quota,
-    _is_transient,
-    _pick_fallback_model,
+    generate_with_fallback,
     make_client,
 )
 from extraction import ExtractionError
@@ -90,12 +86,9 @@ def ocr_pdf(
     own = time.monotonic() + OCR_DEADLINE_SECONDS
     deadline = own if deadline is None else min(own, deadline)
 
-    response, last_exc = _generate(client, MODEL, part, deadline)
-    if response is None and last_exc is not None and _is_fallback_worthy(last_exc):
-        fallback = _pick_fallback_model(client)
-        if fallback:
-            logger.warning("%s unavailable for OCR; retrying with fallback: %s", MODEL, fallback)
-            response, last_exc = _generate(client, fallback, part, deadline)
+    response, last_exc = generate_with_fallback(
+        client, lambda model, dl, attempts: _generate(client, model, part, dl, attempts), deadline
+    )
 
     if response is None:
         logger.error("Gemini OCR failed: %s: %s", last_exc.__class__.__name__, last_exc)
@@ -135,31 +128,16 @@ def _check_finish_reason(response, lang: str) -> None:
     raise AnalysisError(msg("ai_failed", lang), status=502)
 
 
-def _generate(client, model: str, part, deadline: float):
-    """One Gemini call per attempt (transient errors retried); (response | None, error | None)."""
-    last_exc: Exception | None = None
-    for attempt in range(MAX_ATTEMPTS):
-        remaining = deadline - time.monotonic()
-        if remaining < MIN_ATTEMPT_SECONDS:
-            break
-        call_timeout = min(GEMINI_TIMEOUT_SECONDS, remaining)
-        try:
-            response = client.models.generate_content(
-                model=model,
-                contents=[part, OCR_PROMPT],
-                config=types.GenerateContentConfig(
-                    temperature=TEMPERATURE,
-                    http_options=types.HttpOptions(timeout=int(call_timeout * 1000)),
-                ),
-            )
-            return response, None
-        except Exception as exc:
-            last_exc = exc
-            if _is_quota(exc) or not _is_transient(exc):
-                return None, exc
-            if attempt < MAX_ATTEMPTS - 1:
-                delay = 2 ** (attempt + 1)
-                if deadline - time.monotonic() < delay + MIN_ATTEMPT_SECONDS:
-                    break
-                time.sleep(delay)
-    return None, last_exc
+def _generate(client, model: str, part, deadline: float, max_attempts: int = MAX_ATTEMPTS):
+    """OCR call with retries (shared loop); (response | None, error | None)."""
+    def call(model_name: str, timeout: float):
+        return client.models.generate_content(
+            model=model_name,
+            contents=[part, OCR_PROMPT],
+            config=types.GenerateContentConfig(
+                temperature=TEMPERATURE,
+                http_options=types.HttpOptions(timeout=int(timeout * 1000)),
+            ),
+        )
+
+    return _call_with_retries(call, model, deadline, max_attempts)

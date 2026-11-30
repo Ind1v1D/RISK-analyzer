@@ -366,11 +366,12 @@ def test_analyze_contract_deadline_is_min_of_own_and_request(monkeypatch):
 
     seen = []
     monkeypatch.setattr(analysis, "make_client", lambda lang="en": object())
-    monkeypatch.setattr(analysis, "_generate", lambda c, m, t, l, d: seen.append(d) or (None, ValueError("x")))
+    monkeypatch.setattr(analysis, "_generate", lambda c, m, t, l, d, n=None: seen.append(d) or (None, TimeoutError("timed out")))
     monkeypatch.setattr(analysis.time, "monotonic", lambda: 1000.0)
     with pytest.raises(AnalysisError):
         analysis.analyze_contract("text", "en", deadline=1000.0 + 15)
-    assert seen == [1015.0]
+    # the primary gets a share of the time, the last fallback the rest; none exceeds the request deadline
+    assert seen[0] < 1015.0 and seen[-1] == 1015.0 and max(seen) == 1015.0
 
 
 def test_compare_files_shares_one_deadline_with_ocr(client, monkeypatch):
@@ -388,3 +389,34 @@ def test_compare_files_shares_one_deadline_with_ocr(client, monkeypatch):
     })
     assert r.status_code == 200
     assert seen == [1000.0 + compare_router.REQUEST_BUDGET_SECONDS]
+
+
+# --- S4-06: OCR shares the fallback chain ---------------------------------------
+
+class ChainModels(FakeModels):
+    def __init__(self, script):
+        super().__init__(None)
+        self.script = script
+
+    def generate_content(self, **kwargs):
+        self.calls.append(kwargs)
+        outcome = self.script.get(kwargs["model"], SimpleNamespace(text="scanned text"))
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+
+def test_ocr_uses_the_fallback_chain_and_skips_404_models(monkeypatch):
+    import analysis
+
+    models = ChainModels({
+        analysis.MODEL: genai_errors.APIError(504, {"error": {"status": "DEADLINE_EXCEEDED", "message": "slow"}}),
+        "gemini-3.1-flash-lite": genai_errors.APIError(404, {"error": {"status": "NOT_FOUND", "message": "gone"}}),
+    })
+    monkeypatch.setattr(ocr, "make_client", lambda lang="en": SimpleNamespace(models=models))
+    assert ocr.ocr_pdf(blank_pdf()) == "scanned text"
+    used = [c["model"] for c in models.calls]
+    assert used[0] == analysis.MODEL and used[-1] == "gemini-3-flash-preview"
+    assert "gemini-3.1-flash-lite" in analysis._DEAD_MODELS
+    # OCR requests still carry the PDF part and the OCR prompt
+    assert models.calls[-1]["contents"][1] == ocr.OCR_PROMPT
