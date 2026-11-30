@@ -128,6 +128,53 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ru": "ИИ вернул ответ, который не удалось прочитать. Повторите попытку.",
         "kk": "ЖИ оқи алмайтын жауап қайтарды. Қайталап көріңіз.",
     },
+    # ---- account_router.py / plans.py (S4-05) ----------------------------
+    "csrf_failed": {
+        "en": "This request was blocked for security reasons. Reload the page and try again.",
+        "ru": "Запрос заблокирован из соображений безопасности. Обновите страницу и повторите попытку.",
+        "kk": "Сұрау қауіпсіздік мақсатында бұғатталды. Бетті жаңартып, қайталап көріңіз.",
+    },
+    "email_invalid": {
+        "en": "Enter a valid email address.",
+        "ru": "Введите корректный адрес электронной почты.",
+        "kk": "Дұрыс электрондық пошта мекенжайын енгізіңіз.",
+    },
+    "password_length": {
+        "en": "The password must be {min} to {max} characters long.",
+        "ru": "Пароль должен содержать от {min} до {max} символов.",
+        "kk": "Құпиясөз {min}–{max} таңбадан тұруы керек.",
+    },
+    "email_taken": {
+        "en": "An account with this email already exists. Sign in instead.",
+        "ru": "Аккаунт с этим адресом уже существует. Войдите в него.",
+        "kk": "Бұл мекенжаймен тіркелгі бар. Оның орнына кіріңіз.",
+    },
+    "auth_failed": {
+        "en": "Wrong email or password.",
+        "ru": "Неверный адрес электронной почты или пароль.",
+        "kk": "Электрондық пошта немесе құпиясөз қате.",
+    },
+    "sign_in_required": {
+        "en": "Sign in first to change your plan.",
+        "ru": "Сначала войдите, чтобы сменить тариф.",
+        "kk": "Тарифті өзгерту үшін алдымен кіріңіз.",
+    },
+    "invalid_plan": {
+        "en": "Unknown plan. Choose Free, Basic or Business.",
+        "ru": "Неизвестный тариф. Выберите «Бесплатный», «Базовый» или «Бизнес».",
+        "kk": "Белгісіз тариф. «Тегін», «Базалық» немесе «Бизнес» тарифін таңдаңыз.",
+    },
+    "quota_exceeded": {
+        "en": "Monthly limit reached on the {plan} plan: {used} of {limit} analyses used. "
+        "See the plans to get more.",
+        "ru": "Месячный лимит тарифа «{plan}» исчерпан: использовано анализов — {used} из {limit}. "
+        "Посмотрите тарифы, чтобы получить больше.",
+        "kk": "«{plan}» тарифінің айлық лимиті таусылды: пайдаланылған талдаулар — {used} / {limit}. "
+        "Көбірек талдау үшін тарифтерді қараңыз.",
+    },
+    "plan_free": {"en": "Free", "ru": "Бесплатный", "kk": "Тегін"},
+    "plan_basic": {"en": "Basic", "ru": "Базовый", "kk": "Базалық"},
+    "plan_business": {"en": "Business", "ru": "Бизнес", "kk": "Бизнес"},
     # ---- compare_router.py -----------------------------------------------
     "compare_both_required": {
         "en": "Both contract versions are required.",

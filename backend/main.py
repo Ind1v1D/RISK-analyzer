@@ -1,8 +1,9 @@
 """FastAPI app — HTTP entry point for the analysis pipeline.
 
 POST /api/analyze  accepts an uploaded file (PDF/DOCX/TXT) or pasted text and
-returns { full_text, summary, flags, ocr }. Nothing is stored: the upload lives in
-memory for the duration of the request only (MVP constraint — no persistence).
+returns { full_text, summary, flags, ocr, usage }. The upload is never stored: it
+lives in memory for the duration of the request only. The only things persisted
+(SQLite, S4-05) are accounts, sessions and the monthly analysis counters.
 Scanned (image-only) PDFs are read by Gemini OCR first (ocr.py), inside the same
 concurrency-queue slot as the analysis.
 """
@@ -11,13 +12,19 @@ import json
 import logging
 import os
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import parse_qs
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 
+import accounts
+import db
+import plans
+from account_router import current_principal, has_session_cookie, require_csrf
+from account_router import router as account_router
 from analysis import MIN_ATTEMPT_SECONDS, AnalysisError, analyze_contract
 from extraction import ExtractionError, ScannedPdf, extract_text, finish_text, prepare_pasted_text
 from limits import (
@@ -127,8 +134,17 @@ class BodySizeLimitMiddleware:
         await send({"type": "http.response.body", "body": body})
 
 
-app = FastAPI(title="Contract Risk Analysis Assistant", version="0.2.0")
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    db.configure()  # creates the data directory and the schema
+    accounts.seed_demo_accounts()
+    yield
+    db.close()
+
+
+app = FastAPI(title="Contract Risk Analysis Assistant", version="0.3.0", lifespan=lifespan)
 app.include_router(compare_router)
+app.include_router(account_router)
 
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(
@@ -136,7 +152,7 @@ app.add_middleware(
     allow_origins=ALLOWED_ORIGINS,
     allow_methods=["*"],
     allow_headers=["*"],
-    expose_headers=["Retry-After"],
+    expose_headers=["Retry-After", "X-Quota-Exceeded"],
 )
 
 
@@ -176,6 +192,20 @@ def _check_rate_limit(request: Request, lang: str) -> None:
         ) from exc
 
 
+def _quota_response(exc: plans.QuotaExceeded, lang: str) -> JSONResponse:
+    """402 with a translated string `detail` plus machine-readable fields for the UI."""
+    plan_name = msg(f"plan_{exc.plan}", lang)
+    return JSONResponse(
+        status_code=402,
+        content={
+            "detail": msg("quota_exceeded", lang, used=exc.used, limit=exc.limit, plan=plan_name),
+            "code": "quota_exceeded",
+            "usage": {"plan": exc.plan, "used": exc.used, "limit": exc.limit, "period": exc.period},
+        },
+        headers={"X-Quota-Exceeded": "1"},
+    )
+
+
 # A plain `def` endpoint: FastAPI runs it in a worker thread, so the blocking
 # Gemini call and retry sleeps never stall the event loop.
 @app.post("/api/analyze")
@@ -186,6 +216,11 @@ def analyze(
     lang: str = Form(default="en"),  # UI language: en / ru / kk
 ):
     lang = normalize_lang(lang)
+    # CSRF: a request that carries our session cookie spends that account's
+    # quota, so it must also carry the custom header a cross-site form can't send.
+    if has_session_cookie(request):
+        require_csrf(request, lang)
+    principal = current_principal(request)
     # One deadline for the whole request (queue wait + OCR + analysis); it stays
     # below the frontend's own timeout.
     deadline = time.monotonic() + REQUEST_BUDGET_SECONDS
@@ -227,7 +262,15 @@ def analyze(
     if not counted:
         _check_rate_limit(request, lang)
 
+    # --- Monthly plan quota (plans.py): reserve one unit before taking a queue
+    # slot, refund it below if the analysis fails, so only successes count.
+    try:
+        reservation = plans.reserve(principal)
+    except plans.QuotaExceeded as exc:
+        return _quota_response(exc, lang)
+
     # --- Steps 3-4: LLM call + validation, behind the concurrency queue ----
+    succeeded = False
     try:
         with analysis_queue.slot(deadline - time.monotonic()):  # one slot covers OCR + analysis
             if scanned:
@@ -238,6 +281,7 @@ def analyze(
                 logger.error("Request budget used up before the analysis could start")
                 raise AnalysisError(msg("ai_failed", lang), status=502)
             summary, flags = analyze_contract(full_text, lang, deadline=deadline)
+        succeeded = True
     except ExtractionError as exc:  # OCR found too little text
         raise HTTPException(400, msg(exc.key, lang, **exc.params)) from exc
     except Busy as exc:
@@ -247,6 +291,9 @@ def analyze(
     except AnalysisError as exc:
         headers = {"Retry-After": str(exc.retry_after)} if exc.retry_after else None
         raise HTTPException(exc.status, str(exc), headers=headers) from exc
+    finally:
+        if not succeeded:  # any failure (including unexpected ones): the unit goes back
+            plans.refund(reservation)
 
     # --- Step 5: hand the frontend everything it needs to render ----------
     return {
@@ -254,6 +301,7 @@ def analyze(
         "summary": summary.model_dump(),
         "flags": [f.model_dump() for f in flags],
         "ocr": scanned is not None,
+        "usage": plans.usage(principal),
     }
 
 
