@@ -280,9 +280,78 @@ class CompareExplainTests(unittest.TestCase):
                                    "1. PAYMENT. Pay within ninety (90) days.")["changes"][0]
         self.assertEqual(change["clause_ref"], {"number": "1", "title": "PAYMENT"})
         self.assertEqual(change["topic"], "payment")
-        self.assertIn({"key": "term_changed", "params": {"before": "30 days", "after": "90 days"}}, change["explain"])
+        # A longer payment period in a payment clause is direction-aware.
+        self.assertIn({"key": "payment_later", "params": {"before": "30 days", "after": "90 days"}}, change["explain"])
         self.assertIn({"key": "risk_up", "params": {"from": "None", "to": "Medium"}}, change["explain"])
+        self.assertEqual(change["risk_delta"], 2)  # not counted twice
         self.assertEqual(change["importance"], "medium")
+
+    def test_plain_term_change_outside_direction_topics(self):
+        change = compare_contracts("1. SERVICES. Deliver within 10 days.",
+                                   "1. SERVICES. Deliver within 20 days.")["changes"][0]
+        self.assertEqual(change["explain"], [{"key": "term_changed", "params": {"before": "10 days", "after": "20 days"}}])
+        self.assertEqual(change["risk_delta"], 0)
+
+
+class CompareDirectionTests(unittest.TestCase):
+    HIGH = " Acceptance is at Client's sole and absolute discretion."  # keeps the clause High either way
+
+    def test_later_payment_is_riskier_even_when_level_is_already_high(self):
+        result = compare_contracts("3. COMPENSATION. Client will pay within thirty (30) days." + self.HIGH,
+                                   "3. COMPENSATION. Client will pay within ninety (90) days." + self.HIGH)
+        change = result["changes"][0]
+        self.assertEqual((change["before_risk"], change["after_risk"]), ("High", "High"))
+        self.assertEqual(change["explain"], [{"key": "payment_later", "params": {"before": "30 days", "after": "90 days"}}])
+        self.assertEqual(change["risk_delta"], 2)
+        self.assertEqual(change["risk_change"], "Risk increased")
+        self.assertEqual(change["importance"], "high")  # riskier and the clause is High
+        self.assertEqual(result["verdict"], "Riskier")
+        self.assertEqual(result["conclusion"]["riskier"], 1)
+
+    def test_sooner_payment_is_safer(self):
+        result = compare_contracts("1. PAYMENT. Client pays within 45 days." + self.HIGH,
+                                   "1. PAYMENT. Client pays within 15 days." + self.HIGH)
+        change = result["changes"][0]
+        self.assertEqual(change["explain"][0]["key"], "payment_sooner")
+        self.assertEqual(change["risk_delta"], -2)
+        self.assertIn(change["importance"], ("medium", "high"))
+        self.assertEqual(result["verdict"], "Safer")
+        self.assertEqual(result["conclusion"]["safer"], 1)
+
+    def test_russian_payment_period(self):
+        change = compare_contracts("1. ОПЛАТА. Оплата в течение 30 дней.",
+                                   "1. ОПЛАТА. Оплата в течение 90 дней.")["changes"][0]
+        self.assertEqual(change["explain"][0], {"key": "payment_later", "params": {"before": "30 дней", "after": "90 дней"}})
+        self.assertEqual(change["risk_delta"], 2)
+
+    def test_longer_non_compete_is_riskier_and_shorter_is_safer(self):
+        longer = compare_contracts("9. NON-COMPETE. For one (1) year Contractor shall not compete.",
+                                   "9. NON-COMPETE. For two (2) years Contractor shall not compete.")["changes"][0]
+        self.assertEqual(longer["explain"][0], {"key": "restriction_longer", "params": {"before": "1 year", "after": "2 years"}})
+        self.assertEqual(longer["risk_delta"], 2)
+        shorter = compare_contracts("9. NON-COMPETE. For 24 months Contractor shall not compete.",
+                                    "9. NON-COMPETE. For 6 months Contractor shall not compete.")["changes"][0]
+        self.assertEqual(shorter["explain"][0]["key"], "restriction_shorter")
+        self.assertEqual(shorter["risk_delta"], -2)
+
+    def test_different_units_are_not_compared(self):
+        change = compare_contracts("1. PAYMENT. Pay within 2 months." + self.HIGH,
+                                   "1. PAYMENT. Pay within 30 days." + self.HIGH)["changes"][0]
+        self.assertEqual(change["explain"][0]["key"], "term_changed")
+        self.assertEqual(change["risk_delta"], 0)
+
+    def test_money_is_not_a_duration(self):
+        change = compare_contracts("1. PAYMENT. Fee of $6,000." + self.HIGH,
+                                   "1. PAYMENT. Fee of $9,000." + self.HIGH)["changes"][0]
+        self.assertEqual(change["explain"][0], {"key": "term_changed", "params": {"before": "$6,000", "after": "$9,000"}})
+        self.assertEqual(change["risk_delta"], 0)
+
+    def test_term_directions_helper(self):
+        from contract_compare import term_directions
+        self.assertEqual(term_directions("payment", [{"before": "—", "after": "90 days"}]), [])
+        self.assertEqual(term_directions("other", [{"before": "30 days", "after": "90 days"}]), [])
+        self.assertEqual(term_directions("payment", [{"before": "10 business days", "after": "20 days"}]), [])
+        self.assertEqual(term_directions("payment", [{"before": "1 week", "after": "3 weeks"}])[0]["key"], "payment_later")
 
     def test_risk_down_explanation(self):
         change = compare_contracts("1. RENEWAL. This agreement automatically renews each year.",
@@ -385,7 +454,10 @@ class CompareExplainTests(unittest.TestCase):
         self.assertTrue({"added", "removed", "modified", "moved", "unchanged", "noise"}.issubset(statuses))
         self.assertEqual(result["verdict"], "Riskier")
         keys = {item["key"] for c in result["changes"] for item in c["explain"]}
-        self.assertTrue({"protection_removed", "risky_clause_added", "term_changed", "moved", "wording_changed"} <= keys)
+        self.assertTrue({"protection_removed", "risky_clause_added", "payment_later", "moved", "wording_changed"} <= keys)
+        payment = next(c for c in result["changes"] if c["topic"] == "payment")
+        self.assertEqual(payment["risk_delta"], 2)  # 30 -> 90 days in an already-High clause
+        self.assertEqual(result["conclusion"]["riskier"], 2)
 
 
 class CompareApiTests(unittest.TestCase):

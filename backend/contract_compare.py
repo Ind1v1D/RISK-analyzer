@@ -298,6 +298,54 @@ def _key_terms(before: str, after: str) -> list[dict[str, str]]:
     return terms
 
 
+_DURATION = re.compile(r"^(\d[\d,]{0,15}(?:\.\d+)?)\s*(.+)$")
+_DURATION_UNITS = (
+    ("business_day", re.compile(r"^business\s?days?$", re.I)),
+    ("day", re.compile(r"^(?:days?|дн(?:ей|я|ь)|день|күн)$", re.I)),
+    ("week", re.compile(r"^(?:weeks?|недел[ьиюя]|апта)$", re.I)),
+    ("month", re.compile(r"^(?:months?|месяц(?:а|ев)?|ай)$", re.I)),
+    ("year", re.compile(r"^(?:years?|лет|года?|жыл)$", re.I)),
+    ("hour", re.compile(r"^(?:hours?|час(?:а|ов)?|сағат)$", re.I)),
+)
+# Direction-aware terms: for these topics a longer period is worse for the
+# user (paid later / restricted for longer) and a shorter one is better.
+_DURATION_KEYS = {
+    "payment": ("payment_later", "payment_sooner"),
+    "non_compete": ("restriction_longer", "restriction_shorter"),
+}
+_TERM_DELTA = 2  # same weight as a Medium risk
+
+
+def _duration(term: str) -> tuple[float, str] | None:
+    """'90 days' -> (90.0, 'day'); None for money, percentages and '—'."""
+    match = _DURATION.match(term.strip())
+    if not match:
+        return None
+    unit = next((name for name, pattern in _DURATION_UNITS if pattern.match(match.group(2).strip())), None)
+    if unit is None:
+        return None
+    return float(match.group(1).replace(",", "")), unit
+
+
+def term_directions(topic_name: str, terms: list[dict]) -> list[dict]:
+    """[{key, before, after, sign}] for duration changes whose direction matters.
+
+    Only like is compared with like: "30 days" vs "90 days", never days vs months.
+    """
+    keys = _DURATION_KEYS.get(topic_name)
+    if not keys:
+        return []
+    found = []
+    for term in terms:
+        old, new = _duration(term["before"]), _duration(term["after"])
+        if not old or not new or old[1] != new[1] or old[0] == new[0]:
+            continue
+        sign = 1 if new[0] > old[0] else -1
+        found.append({"key": keys[0] if sign > 0 else keys[1],
+                      "before": term["before"], "after": term["after"], "sign": sign})
+    return found
+
+
 def _word_diff(before: str, after: str, budget: list[int] | None = None) -> list[dict[str, str]]:
     """Word-level diff. `budget` is a one-item list shared by the whole request."""
     old_tokens = re.findall(r"\s+|[^\s]+", before)
@@ -486,8 +534,9 @@ def _level(level: str | None) -> str:
     return level or "None"
 
 
-def _explain(status, before, after, old_level, new_level, risk_change, terms, old_id, new_id):
+def _explain(status, before, after, old_level, new_level, risk_change, terms, old_id, new_id, directions=()):
     items: list[dict] = []
+    directed = {(d["before"], d["after"]): d["key"] for d in directions}
     protection_lost = risk_change == "Protection removed"
     if status == "moved":
         items.append({"key": "moved", "params": {"from_ref": old_id, "to_ref": new_id}})
@@ -511,7 +560,8 @@ def _explain(status, before, after, old_level, new_level, risk_change, terms, ol
         elif _PROTECTIVE.search(after) and not _PROTECTIVE.search(before):
             items.append({"key": "protection_added", "params": {}})
         for term in terms[:3]:
-            items.append({"key": "term_changed", "params": {"before": term["before"], "after": term["after"]}})
+            key = directed.get((term["before"], term["after"]), "term_changed")
+            items.append({"key": key, "params": {"before": term["before"], "after": term["after"]}})
         if old_level != new_level:
             key = "risk_up" if _WEIGHTS[new_level] > _WEIGHTS[old_level] else "risk_down"
             items.append({"key": key, "params": {"from": _level(old_level), "to": _level(new_level)}})
@@ -564,8 +614,17 @@ def compare_contracts(v1: str, v2: str) -> dict:
             delta, risk_change = 0, "No material risk change"
         else:
             delta, risk_change = _risk_delta(status, before, after, old_level, new_level)
-        total_delta += delta
         terms = _key_terms(before, after)
+        topic_name = topic(before, after)
+        directions = term_directions(topic_name, terms) if status == "modified" else []
+        if delta == 0 and directions:
+            # The risk level didn't move (e.g. the clause was already High),
+            # but paying later / a longer restriction is still worse for the user.
+            sign = sum(d["sign"] for d in directions)
+            if sign:
+                delta = _TERM_DELTA if sign > 0 else -_TERM_DELTA
+                risk_change = "Risk increased" if sign > 0 else "Risk decreased"
+        total_delta += delta
 
         # Where the clause sits in the new text. A removed clause is anchored
         # right after the nearest earlier clause that still exists.
@@ -580,7 +639,7 @@ def compare_contracts(v1: str, v2: str) -> dict:
         old_id = old[oi]["clause_id"] if oi is not None else ""
         new_id = new[ni]["clause_id"] if ni is not None else ""
         explain = [] if status in ("unchanged", "noise") else _explain(
-            status, before, after, old_level, new_level, risk_change, terms, old_id, new_id)
+            status, before, after, old_level, new_level, risk_change, terms, old_id, new_id, directions)
         changes.append({
             "status": status,
             "before_text": before,
@@ -593,7 +652,7 @@ def compare_contracts(v1: str, v2: str) -> dict:
             "word_diff": _word_diff(before, after, diff_budget),
             "similarity": _similarity(before, after) if before and after else 0.0,
             "clause_ref": clause_ref(after or before),
-            "topic": topic(before, after),
+            "topic": topic_name,
             "explain": explain,
             "importance": _importance(status, delta, risk_change, new_level, terms),
             "after_start": new[ni]["start"] if ni is not None else None,
