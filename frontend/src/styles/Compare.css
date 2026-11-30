@@ -98,8 +98,20 @@
 .cmp-verdict--noise { background: var(--risk-low-bg); color: var(--risk-low-fg); }
 .cmp-verdict--same { background: var(--accent-soft); color: var(--accent-text); }
 
+/* Custom bullets: a native marker drifts to the last line of a wrapped
+   button, so the dot is drawn on the li and the button stays inline. */
+.summary-card__block ul.cmp-bullets { padding-left: 0; list-style: none; }
+.cmp-bullets li { position: relative; padding-left: 18px; }
+.cmp-bullets li::before {
+  content: '•';
+  position: absolute;
+  left: 4px;
+  top: 0;
+  color: var(--ink-soft);
+}
 .cmp-bullets li + li { margin-top: 4px; }
 .cmp-link {
+  display: inline;
   padding: 0;
   border: 0;
   background: none;
@@ -242,6 +254,11 @@
   color: var(--risk-low-fg);
   font-size: 22px;
   font-weight: 700;
+}
+
+/* One column: show the change cards before the (long) contract text. */
+@media (max-width: 900px) {
+  .compare-result .cmp-panel { order: -1; }
 }
 
 @media (max-width: 720px) {
