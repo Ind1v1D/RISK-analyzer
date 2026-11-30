@@ -460,6 +460,108 @@ class CompareDirectionTests(unittest.TestCase):
         self.assertEqual(result["conclusion"]["riskier"], 2)
 
 
+SHORT_V1 = """11/30/26, 10:31 PM    ClauseCheck — Freelance agreement (draft)
+
+INDEPENDENT CONTRACTOR AGREEMENT
+
+1. SERVICES. Contractor will design and develop the Client's marketing website.
+
+2. TERM. Client may terminate this Agreement at any time, for any reason or no reason, upon written notice.
+
+3. COMPENSATION. Client will pay Contractor a total fee of $6,000, payable within thirty (30) days following Client's acceptance. Acceptance shall be determined by Client in Client's sole and absolute discretion.
+
+4. CONFIDENTIALITY. Contractor shall keep secret and confidential all information of Client.
+
+Page 1 of 2
+
+5. EXPENSES. Contractor shall bear all costs of performing the services.
+
+6. LIMITATION OF LIABILITY. Contractor's total liability under this Agreement shall not exceed the total fees actually paid to Contractor.
+
+7. ENTIRE AGREEMENT. This Agreement constitutes the entire agreement between the parties.
+"""
+
+SHORT_V2 = """11/30/26, 10:32 PM    ClauseCheck — Freelance agreement (draft)
+
+INDEPENDENT CONTRACTOR AGREEMENT
+
+1. SERVICES. Contractor will design and develop the Client's marketing website.
+
+2. EXPENSES. Contractor shall bear all costs of performing the services.
+
+3. TERM. Client may terminate this Agreement at any time, for any reason or no reason, upon written notice.
+
+4. COMPENSATION. Client will pay Contractor a total fee of $6,000, payable within ninety (90) days following Client's acceptance. Acceptance shall be determined by Client in Client's sole and absolute discretion.
+
+5. CONFIDENTIALITY. Contractor shall keep confidential all information that Client shares with Contractor.
+
+Page 1 of 3
+
+6. NON-COMPETE. For two (2) years following completion of the services, Contractor shall not perform website design services for any business located anywhere in the United States.
+
+7. ENTIRE AGREEMENT. This Agreement constitutes the entire agreement between the parties.
+"""
+
+
+class ComparePairingTests(unittest.TestCase):
+    def by_title(self, result):
+        return {c["clause_ref"]["title"]: c for c in result["changes"]}
+
+    def test_short_renumbered_contract_regression(self):
+        # Inserting EXPENSES as clause 2 renumbers everything after it. Equal
+        # numbers must not pair different clauses (old 3/4/6 vs new 3/4/6).
+        result = compare_contracts(SHORT_V1, SHORT_V2)
+        changes = self.by_title(result)
+        self.assertEqual(changes["COMPENSATION"]["status"], "modified")
+        self.assertEqual(changes["COMPENSATION"]["explain"],
+                         [{"key": "payment_later", "params": {"before": "30 days", "after": "90 days"}}])
+        self.assertEqual(changes["TERM"]["status"], "unchanged")
+        self.assertEqual(changes["EXPENSES"]["status"], "moved")
+        self.assertEqual(changes["EXPENSES"]["explain"][0]["params"], {"from_ref": "5", "to_ref": "2"})
+        self.assertEqual(changes["CONFIDENTIALITY"]["status"], "modified")
+        self.assertEqual(changes["CONFIDENTIALITY"]["explain"], [{"key": "wording_changed", "params": {}}])
+        self.assertEqual(changes["LIMITATION OF LIABILITY"]["status"], "removed")
+        self.assertEqual(changes["LIMITATION OF LIABILITY"]["explain"], [{"key": "protection_removed", "params": {}}])
+        self.assertEqual(changes["NON-COMPETE"]["status"], "added")
+        self.assertEqual(changes["NON-COMPETE"]["explain"],
+                         [{"key": "risky_clause_added", "params": {"level": "High"}}])
+        conclusion = result["conclusion"]
+        self.assertEqual(conclusion["counts"], {"added": 1, "removed": 1, "modified": 2, "moved": 1})
+        self.assertEqual(conclusion["noise_count"], 2)
+        self.assertEqual((conclusion["riskier"], conclusion["safer"], conclusion["protections_removed"]), (2, 0, 1))
+        self.assertEqual(result["verdict"], "Riskier")
+
+    def test_same_number_with_different_titles_is_not_paired(self):
+        result = compare_contracts("1. SERVICES. Design.\n2. LIABILITY. Liability shall not exceed $10,000.",
+                                   "1. SERVICES. Design.\n2. NON-COMPETE. A non-compete applies for 2 years.")
+        statuses = {c["clause_ref"]["title"]: c["status"] for c in result["changes"]}
+        self.assertEqual(statuses["LIABILITY"], "removed")
+        self.assertEqual(statuses["NON-COMPETE"], "added")
+
+    def test_same_title_pairs_across_numbers(self):
+        result = compare_contracts("1. A. One.\n2. PAYMENT. Pay within 30 days.",
+                                   "1. A. One.\n2. B. Two.\n3. PAYMENT. Pay in full within 30 days.")
+        payment = next(c for c in result["changes"] if c["clause_ref"]["title"] == "PAYMENT")
+        self.assertEqual(payment["status"], "modified")
+
+    def test_similar_titles_still_pair_by_number(self):
+        result = compare_contracts("2. PAYMENT. Pay on receipt.", "2. PAYMENT TERMS. Pay within 90 days after acceptance.")
+        self.assertEqual(result["summary"]["modified"], 1)
+
+    def test_renumbering_alone_is_unchanged(self):
+        result = compare_contracts("1. TERM. One year.\n2. PAYMENT. Pay $500.\n3. LAW. Delaware.",
+                                   "4. TERM. One year.\n5. PAYMENT. Pay $500.\n6. LAW. Delaware.")
+        self.assertEqual(result["verdict"], "No changes")
+        self.assertEqual(result["summary"]["unchanged"], 3)
+
+    def test_trailing_punctuation_is_stripped_from_key_terms(self):
+        change = compare_contracts("1. FEE. A fee of $6,000, payable within 30 days.",
+                                   "1. FEE. A fee of $9,000; payable within 45 days.")["changes"][0]
+        self.assertEqual(change["key_terms"], [{"before": "$6,000", "after": "$9,000"},
+                                               {"before": "30 days", "after": "45 days"}])
+        self.assertEqual(change["explain"][0]["params"], {"before": "$6,000", "after": "$9,000"})
+
+
 class CompareApiTests(unittest.TestCase):
     def setUp(self):
         # Compare shares the per-client limiter with /api/analyze; use a roomy one here.

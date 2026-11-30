@@ -282,8 +282,8 @@ def risk_level(text: str) -> str | None:
 
 
 def _amounts(text: str) -> list[str]:
-    # "ninety (90) days" -> "90 days"
-    return [" ".join(m.group(0).replace(")", " ").split()) for m in _AMOUNTS.finditer(text)]
+    # "ninety (90) days" -> "90 days"; "$6,000," -> "$6,000" (sentence punctuation)
+    return [" ".join(m.group(0).replace(")", " ").split()).rstrip(",.;:") for m in _AMOUNTS.finditer(text)]
 
 
 def _key_terms(before: str, after: str) -> list[dict[str, str]]:
@@ -373,8 +373,26 @@ def _word_diff(before: str, after: str, budget: list[int] | None = None) -> list
     return chunks
 
 
+TITLE_SIMILARITY = 0.6  # titles at least this similar may still be the same clause
+TITLE_OVERRIDE_RATIO = 0.8  # bodies this similar pair even when the titles differ
+
+
+def _clause_title(text: str) -> str:
+    """Normalised heading title ("compensation"), or "" when there is none."""
+    head = text[:200]
+    match = _NUMBERED.match(head)
+    return _normal(_heading(match.group(2) if match else head))
+
+
+def _titles_conflict(a: str, b: str) -> bool:
+    """Both clauses have a title and the titles are clearly different."""
+    if not a or not b or a == b:
+        return False
+    return SequenceMatcher(None, a, b).ratio() < TITLE_SIMILARITY  # titles are <= 60 chars
+
+
 def _pair_clauses(old: list[dict], new: list[dict]):
-    """Pair matching text first, then same headings / most similar clauses."""
+    """Pair identical text first, then moves, same titles, same numbers, most similar clauses."""
     pairs: list[tuple[int | None, int | None, str]] = []
     old_free = set(range(len(old)))
     new_free = set(range(len(new)))
@@ -397,12 +415,31 @@ def _pair_clauses(old: list[dict], new: list[dict]):
             old_free.remove(oi)
             new_free.remove(match)
 
-    # If clause numbers/labels agree, treat changed wording as a modification.
+    # Same heading title -> the same clause, reworded (e.g. "3. COMPENSATION"
+    # renumbered to "4. COMPENSATION"). Titles go before numbers: after an
+    # insertion, equal numbers usually point at different clauses.
+    old_titles = [_clause_title(c["text"]) for c in old]
+    new_titles = [_clause_title(c["text"]) for c in new]
+    by_title: dict[str, list[int]] = {}
+    for ni in sorted(new_free):
+        if new_titles[ni]:
+            by_title.setdefault(new_titles[ni], []).append(ni)
+    for oi in sorted(tuple(old_free)):
+        candidates_for_title = by_title.get(old_titles[oi]) if old_titles[oi] else None
+        if candidates_for_title:
+            ni = candidates_for_title.pop(0)  # same title twice: pair in order
+            pairs.append((oi, ni, "modified"))
+            old_free.remove(oi)
+            new_free.remove(ni)
+
+    # If clause numbers/labels agree, treat changed wording as a modification,
+    # unless both clauses have clearly different titles.
     for oi in sorted(tuple(old_free)):
         clause_id = old[oi]["clause_id"]
         if not clause_id:
             continue
-        ni = next((n for n in sorted(new_free) if new[n]["clause_id"] == clause_id), None)
+        ni = next((n for n in sorted(new_free) if new[n]["clause_id"] == clause_id
+                   and not _titles_conflict(old_titles[oi], new_titles[n])), None)
         if ni is not None:
             pairs.append((oi, ni, "modified"))
             old_free.remove(oi)
@@ -431,7 +468,9 @@ def _pair_clauses(old: list[dict], new: list[dict]):
                 continue
             budget -= len(a) * len(b)
             ratio = matcher.ratio()
-            if ratio >= SIMILARITY_THRESHOLD:
+            if ratio >= SIMILARITY_THRESHOLD and (
+                ratio >= TITLE_OVERRIDE_RATIO or not _titles_conflict(old_titles[oi], new_titles[ni])
+            ):
                 candidates.append((ratio, oi, ni))
         if budget <= 0:
             break
