@@ -594,10 +594,40 @@ class CompareObligationNoiseTests(unittest.TestCase):
         self.assertFalse(is_noise_pair("Төлем мерзімі 10:00", "Төлем мерзімі 12:00"))
 
     def test_dates_are_kept_in_lines_with_words(self):
-        # Same words, different date, no obligation word: still not noise.
-        self.assertFalse(is_noise_pair("Report 10:31 PM 15 December 2026", "Report 10:31 PM 15 January 2027"))
+        # A stand-alone date (no clock time next to it) is kept: not noise.
+        self.assertFalse(is_noise_pair("Draft of 15 December 2026, page 2", "Draft of 15 January 2027, page 2"))
+        self.assertFalse(is_noise_pair("Report 10:31 PM, deadline 15 December 2026",
+                                       "Report 10:31 PM, deadline 15 January 2027"))
+        # A dated file name without a timestamp in the line is kept too.
+        self.assertFalse(is_noise_pair("Report export_2026-11-30 page 2", "Report export_2026-12-01 page 2"))
         # A pure timestamp line may still ignore its date.
         self.assertTrue(is_noise_pair("30.11.2026, 22:30", "01.12.2026, 09:15"))
+
+    def test_print_headers_from_different_days_are_noise(self):
+        self.assertTrue(is_noise_pair(
+            "11/30/26, 10:31 PM ClauseCheck-report-2026-11-30", "12/01/26, 09:15 AM ClauseCheck-report-2026-12-01"))
+        self.assertTrue(is_noise_pair(
+            "Создан: 30 ноября 2026 г. в 22:30 Документ: Вставленный текст",
+            "Создан: 1 декабря 2026 г. в 09:15 Документ: Вставленный текст"))
+        self.assertTrue(is_noise_pair("Printed 2026-11-30T10:31 export_2026-11-30",
+                                      "Printed 2026-12-01T09:15 export_2026-12-01"))
+        self.assertTrue(is_noise_pair("Printed by Chrome 10:31 PM page 1 of 3", "Printed by Chrome 11:02 PM page 1 of 3"))
+        result = compare_contracts(
+            "11/30/26, 10:31 PM ClauseCheck-report-2026-11-30\n\n" + BODY,
+            "12/01/26, 09:15 AM ClauseCheck-report-2026-12-01\n\n" + BODY)
+        self.assertEqual(result["verdict"], "No changes")
+        self.assertEqual(result["conclusion"]["noise_count"], 1)
+
+    def test_effective_dates_with_a_time_are_real_changes(self):
+        self.assertFalse(is_noise_pair("Effective 15 December 2026 10:00 AM", "Effective 15 January 2027 10:00 AM"))
+        self.assertFalse(is_noise_pair("Вступает в силу 15 декабря 2026 г. в 10:00",
+                                       "Вступает в силу 15 января 2027 г. в 10:00"))
+        self.assertFalse(is_noise_pair("Күшіне енеді 15.12.2026 10:00", "Күшіне енеді 15.01.2027 10:00"))
+        old = "1. PAYMENT. Client pays the invoice.\nPayment is due by 5:00 PM on 15 December 2026\n2. TERM. One year."
+        new = old.replace("15 December 2026", "15 January 2027")
+        result = compare_contracts(old, new)
+        self.assertEqual(result["summary"]["modified"], 1)
+        self.assertEqual(result["conclusion"]["noise_count"], 0)
 
     def test_bare_page_marker_after_numbered_text_still_noise(self):
         self.assertTrue(is_noise_line("3 of 12"))
