@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
-import { FILTERS, changeLine, filterChanges, filterCounts, refLabel, riskDirection } from '../lib/compareText.js'
+import { FILTERS, changeLine, filterChanges, filterCounts, refLabel, riskDirection, termChip } from '../lib/compareText.js'
 
 /** The existing del/ins word diff. */
 function WordDiff({ parts }) {
@@ -25,8 +25,8 @@ function ChangeCard({ change, index, active, onSelect }) {
   const [open, setOpen] = useState(false)
   const direction = riskDirection(change)
   const ref = refLabel(change.clause_ref, t, lang)
-  const line = changeLine(change, t)
-  const terms = Array.isArray(change.key_terms) ? change.key_terms : []
+  const line = changeLine(change, t, lang)
+  const terms = (Array.isArray(change.key_terms) ? change.key_terms : []).map(termChip).filter(Boolean)
   const select = () => onSelect(index, 'panel')
 
   return (
@@ -52,9 +52,7 @@ function ChangeCard({ change, index, active, onSelect }) {
       {terms.length > 0 && (
         <div className="cmp-terms">
           {terms.map((term, i) => (
-            <span key={i}>
-              {term.before} → {term.after}
-            </span>
+            <span key={i}>{term}</span>
           ))}
         </div>
       )}

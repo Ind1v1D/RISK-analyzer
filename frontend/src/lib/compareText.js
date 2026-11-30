@@ -32,14 +32,46 @@ export function refLabel(ref, t, lang = 'en') {
   return t('compare.ref.numbered', { number, title }).trim()
 }
 
+const isBlankTerm = (value) => value == null || String(value).trim() === '' || String(value).trim() === '—'
+
+/**
+ * Key-term chip text. A pair with one empty side ("— → 2 years", from an
+ * added or removed clause or a new number) shows just the value.
+ */
+export function termChip(term) {
+  const before = isBlankTerm(term?.before) ? '' : String(term.before)
+  const after = isBlankTerm(term?.after) ? '' : String(term.after)
+  if (before && after) return `${before} → ${after}`
+  return after || before
+}
+
+/** "new clause…" -> "New clause…" (locale-aware for ru/kk). */
+export function capitalize(text, lang = 'en') {
+  const value = String(text || '')
+  return value ? value.charAt(0).toLocaleUpperCase(lang) + value.slice(1) : value
+}
+
 const levelLabel = (level, t) => t(`compare.level.${['High', 'Medium', 'Low'].includes(level) ? level.toLowerCase() : 'none'}`)
 
 /** One explain item {key, params} -> a translated phrase. */
 export function explainPhrase(item, t) {
   const params = item?.params || {}
   switch (item?.key) {
-    case 'term_changed':
-      return t('compare.explain.termChanged', { before: params.before ?? '—', after: params.after ?? '—' })
+    case 'term_changed': {
+      const before = isBlankTerm(params.before) ? '' : params.before
+      const after = isBlankTerm(params.after) ? '' : params.after
+      if (!before && after) return t('compare.explain.termAdded', { value: after })
+      if (before && !after) return t('compare.explain.termRemoved', { value: before })
+      return t('compare.explain.termChanged', { before: before || '—', after: after || '—' })
+    }
+    case 'payment_later':
+      return t('compare.explain.paymentLater', { before: params.before, after: params.after })
+    case 'payment_sooner':
+      return t('compare.explain.paymentSooner', { before: params.before, after: params.after })
+    case 'restriction_longer':
+      return t('compare.explain.restrictionLonger', { before: params.before, after: params.after })
+    case 'restriction_shorter':
+      return t('compare.explain.restrictionShorter', { before: params.before, after: params.after })
     case 'risk_up':
       return t('compare.explain.riskUp', { from: levelLabel(params.from, t), to: levelLabel(params.to, t) })
     case 'risk_down':
@@ -73,13 +105,13 @@ const RISK_KEYS = ['risk_up', 'risk_down']
  * One line: the main phrases, then the risk change in brackets, e.g.
  * "condition changed: 30 days → 90 days (risk higher: none → medium)".
  */
-export function changeLine(change, t) {
+export function changeLine(change, t, lang = 'en') {
   const items = Array.isArray(change?.explain) ? change.explain : []
   const main = items.filter((item) => !RISK_KEYS.includes(item.key)).map((item) => explainPhrase(item, t)).filter(Boolean)
   const risk = items.filter((item) => RISK_KEYS.includes(item.key)).map((item) => explainPhrase(item, t)).filter(Boolean)
   const head = main.join('; ')
-  if (!head) return risk.join('; ')
-  return risk.length ? `${head} (${risk.join('; ')})` : head
+  if (!head) return capitalize(risk.join('; '), lang)
+  return capitalize(risk.length ? `${head} (${risk.join('; ')})` : head, lang)
 }
 
 /** "Main changes" bullets: [{ index, text }] for the top highlights. */
@@ -92,7 +124,7 @@ export function highlightBullets(result, t, lang = 'en') {
     .map((index) => {
       const change = changes[index]
       const ref = refLabel(change.clause_ref, t, lang)
-      const line = changeLine(change, t)
+      const line = changeLine(change, t, lang)
       return { index, text: ref && line ? `${ref}: ${line}` : ref || line }
     })
 }

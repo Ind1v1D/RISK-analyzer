@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { translate } from '../i18n/translate.js'
 import {
   buildSegments,
+  capitalize,
   changeLine,
   filterChanges,
   filterCounts,
   highlightBullets,
   prettyTitle,
   refLabel,
+  termChip,
   verdictSentence,
 } from './compareText.js'
 
@@ -126,17 +128,17 @@ describe('highlightBullets', () => {
 
   it('builds plain-language bullets in English', () => {
     expect(highlightBullets(res, en, 'en').map((b) => b.text)).toEqual([
-      'Clause 11 · Limitation of liability: a protection for you (liability cap) was removed',
-      'Clause 10 · Non-compete: new clause with high risk',
-      'Clause 5 · Payment: condition changed: 30 days → 90 days (risk higher: none → medium)',
+      'Clause 11 · Limitation of liability: A protection for you (liability cap) was removed',
+      'Clause 10 · Non-compete: New clause with high risk',
+      'Clause 5 · Payment: Condition changed: 30 days → 90 days (risk higher: none → medium)',
     ])
   })
 
   it('builds plain-language bullets in Russian', () => {
     const bullets = highlightBullets(res, ru, 'ru')
     expect(bullets.map((b) => b.index)).toEqual([0, 1, 2])
-    expect(bullets[2].text).toBe('п. 5 Payment: условие изменено: 30 days → 90 days (риск выше: нет → средний)')
-    expect(bullets[1].text).toBe('п. 10 Non-compete: новый пункт, риск: высокий')
+    expect(bullets[2].text).toBe('п. 5 Payment: Условие изменено: 30 days → 90 days (риск выше: нет → средний)')
+    expect(bullets[1].text).toBe('п. 10 Non-compete: Новый пункт, риск: высокий')
   })
 
   it('skips missing or non-change highlights', () => {
@@ -159,7 +161,7 @@ describe('small helpers', () => {
 
   it('uses the moved fallback when clause numbers are unknown', () => {
     const moved = { status: 'moved', explain: [{ key: 'moved', params: { from_ref: '', to_ref: '' } }] }
-    expect(changeLine(moved, en)).toBe('moved to another place, text unchanged')
+    expect(changeLine(moved, en)).toBe('Moved to another place, text unchanged')
   })
 
   it('filters and counts changes', () => {
@@ -193,5 +195,37 @@ describe('buildSegments', () => {
       { status: 'removed', anchor: 3 },
     ]
     expect(buildSegments(text, changes).map((s) => s.type)).toEqual(['mark', 'removed'])
+  })
+})
+
+describe('explanation lines', () => {
+  it('capitalises the first letter of every one-line explanation', () => {
+    expect(capitalize('новый пункт', 'ru')).toBe('Новый пункт')
+    expect(capitalize('')).toBe('')
+    expect(changeLine(nonCompete, en)).toBe('New clause with high risk')
+    expect(changeLine(nonCompete, ru, 'ru')).toBe('Новый пункт, риск: высокий')
+    expect(changeLine(reworded, tr('kk'), 'kk')).toMatch(/^Т/)
+  })
+
+  it('explains direction-aware payment and restriction periods', () => {
+    const later = {
+      status: 'modified',
+      risk_delta: 2,
+      explain: [{ key: 'payment_later', params: { before: '30 дней', after: '90 дней' } }],
+    }
+    expect(changeLine(later, ru, 'ru')).toBe('Оплата позже: 30 дней → 90 дней — хуже для вас')
+    expect(changeLine(later, en)).toBe('Payment later: 30 дней → 90 дней — worse for you')
+    const shorter = { status: 'modified', explain: [{ key: 'restriction_shorter', params: { before: '2 years', after: '1 year' } }] }
+    expect(changeLine(shorter, en)).toBe('Restriction is shorter: 2 years → 1 year — better for you')
+  })
+
+  it('never shows a dash pair for a term that only exists on one side', () => {
+    expect(termChip({ before: '—', after: '2 years' })).toBe('2 years')
+    expect(termChip({ before: '$500', after: '—' })).toBe('$500')
+    expect(termChip({ before: '30 days', after: '90 days' })).toBe('30 days → 90 days')
+    const added = { status: 'modified', explain: [{ key: 'term_changed', params: { before: '—', after: '2 years' } }] }
+    expect(changeLine(added, en)).toBe('New condition: 2 years')
+    const removed = { status: 'modified', explain: [{ key: 'term_changed', params: { before: '2 years', after: '—' } }] }
+    expect(changeLine(removed, ru, 'ru')).toBe('Условие удалено: 2 years')
   })
 })
