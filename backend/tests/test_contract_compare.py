@@ -8,7 +8,16 @@ from unittest import mock
 from docx import Document
 from fastapi.testclient import TestClient
 
-from contract_compare import compare_contracts, risk_level, split_clauses
+from contract_compare import (
+    clause_ref,
+    compare_contracts,
+    is_header_like,
+    is_noise_line,
+    is_noise_pair,
+    risk_level,
+    split_clauses,
+    topic,
+)
 import compare_router
 from limits import AnalysisQueue, RateLimiter
 from main import app
@@ -153,6 +162,230 @@ class CompareLogicTests(unittest.TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertIn("<script>", response.json()["changes"][0]["after_text"])
+
+
+PRINT_HEADER_1 = "11/30/26, 10:31 PM ClauseCheck-report-2026-11-30"
+PRINT_HEADER_2 = "11/30/26, 10:32 PM ClauseCheck-report-2026-11-30"
+RU_STAMP_1 = "Создан: 30 ноября 2026 г. в 22:30 Документ: Вставленный текст"
+RU_STAMP_2 = "Создан: 30 ноября 2026 г. в 22:32 Документ: Вставленный текст"
+BODY = "1. PAYMENT. Client will pay within 30 days.\n\n2. TERM. One year."
+
+
+class CompareNoiseTests(unittest.TestCase):
+    def test_real_print_headers_are_noise_pairs(self):
+        self.assertTrue(is_noise_pair(PRINT_HEADER_1, PRINT_HEADER_2))
+        self.assertTrue(is_noise_pair(RU_STAMP_1, RU_STAMP_2))
+
+    def test_page_markers_and_urls_are_noise_lines(self):
+        for line in ("Page 1 of 3", "page 2", "Стр. 1 из 3", "Страница 2 из 5", "1/3", "- 4 -", "2 бет",
+                     "https://clausecheck.app/report", "www.example.com", "30.11.2026, 22:30"):
+            self.assertTrue(is_noise_line(line), line)
+        self.assertTrue(is_noise_pair("Page 1 of 3", "Page 2 of 3"))
+        self.assertTrue(is_noise_pair("Стр. 1 из 3", "Стр. 2 из 4"))
+
+    def test_digits_with_contract_meaning_are_not_noise(self):
+        self.assertFalse(is_noise_pair("Payment within 30 days", "Payment within 90 days"))
+        self.assertFalse(is_noise_pair("Fee: $6,000", "Fee: $9,000"))
+        self.assertFalse(is_noise_pair("Late fee 5% at 10:00", "Late fee 9% at 10:00"))
+        self.assertFalse(is_noise_pair("Оплата в течение 30 дней", "Оплата в течение 90 дней"))
+        # A date alone in a contract line may be a deadline: not noise.
+        self.assertFalse(is_noise_pair("Effective date: 1 January 2026", "Effective date: 1 March 2026"))
+        # Sentences are never treated as headers.
+        self.assertFalse(is_header_like("Payment is due by 30.11.2026 at 10:00."))
+        self.assertFalse(is_noise_line("Payment is due within 30 days."))
+
+    def test_changed_print_headers_are_excluded_from_counts_and_verdict(self):
+        old = f"{PRINT_HEADER_1}\n{RU_STAMP_1}\n\n{BODY}"
+        new = f"{PRINT_HEADER_2}\n{RU_STAMP_2}\n\n{BODY}"
+        result = compare_contracts(old, new)
+        self.assertEqual(result["verdict"], "No changes")
+        self.assertEqual(result["summary"]["modified"], 0)
+        self.assertEqual(result["conclusion"]["noise_count"], 2)
+        self.assertEqual(result["conclusion"]["counts"], {"added": 0, "removed": 0, "modified": 0, "moved": 0})
+        self.assertEqual(result["conclusion"]["highlights"], [])
+        noise = [c for c in result["changes"] if c["status"] == "noise"]
+        self.assertEqual(len(noise), 2)
+        self.assertTrue(all(c["risk_delta"] == 0 and c["explain"] == [] for c in noise))
+
+    def test_page_marker_inside_a_clause_does_not_modify_the_clause(self):
+        old = "1. PAYMENT. Client will pay\nPage 1 of 2\nwithin 30 days.\n2. TERM. One year."
+        new = "1. PAYMENT. Client will pay\nPage 1 of 3\nwithin 30 days.\n2. TERM. One year."
+        result = compare_contracts(old, new)
+        self.assertEqual(result["verdict"], "No changes")
+        self.assertEqual(result["summary"]["unchanged"], 2)
+        self.assertEqual(result["summary"]["noise"], 1)
+
+    def test_added_page_marker_is_noise_but_real_change_still_counts(self):
+        old = BODY
+        new = BODY.replace("30 days", "90 days") + "\n\nPage 2 of 2"
+        result = compare_contracts(old, new)
+        self.assertEqual(result["conclusion"]["noise_count"], 1)
+        self.assertEqual(result["conclusion"]["counts"]["added"], 0)
+        self.assertEqual(result["conclusion"]["counts"]["modified"], 1)
+        self.assertEqual(result["verdict"], "Riskier")
+
+    def test_money_change_in_short_line_is_a_real_change(self):
+        result = compare_contracts("Total fee: $6,000", "Total fee: $9,000")
+        self.assertEqual(result["summary"]["modified"], 1)
+        self.assertEqual(result["conclusion"]["noise_count"], 0)
+
+    def test_only_noise_differs(self):
+        result = compare_contracts(f"{PRINT_HEADER_1}\n\n{BODY}\n\nPage 1 of 2",
+                                   f"{PRINT_HEADER_2}\n\n{BODY}\n\nPage 1 of 3")
+        self.assertEqual(result["verdict"], "No changes")
+        self.assertEqual(result["conclusion"]["noise_count"], 2)
+        self.assertEqual(result["conclusion"]["topics_changed"], [])
+
+    def test_identical_documents(self):
+        result = compare_contracts(BODY, BODY)
+        self.assertEqual(result["verdict"], "No changes")
+        self.assertEqual(result["conclusion"]["noise_count"], 0)
+        self.assertEqual(result["conclusion"]["unchanged"], 2)
+        self.assertEqual(result["conclusion"]["highlights"], [])
+
+
+class CompareExplainTests(unittest.TestCase):
+    def test_clause_ref_number_title_and_fallback(self):
+        self.assertEqual(clause_ref("5. PAYMENT. Client pays."), {"number": "5", "title": "PAYMENT"})
+        self.assertEqual(clause_ref("5. Payment terms: net 30."), {"number": "5", "title": "Payment terms"})
+        self.assertEqual(clause_ref("1. ОПЛАТА. Оплата в течение 30 дней."), {"number": "1", "title": "ОПЛАТА"})
+        self.assertEqual(
+            clause_ref("The client will pay the contractor for all accepted work within a month."),
+            {"number": "", "title": "The client will pay the contractor for all…"},
+        )
+
+    def test_topics(self):
+        cases = {
+            "1. PAYMENT. Pay within 30 days.": "payment",
+            "2. TERMINATION. Either party may end this agreement.": "termination",
+            "3. LIABILITY. Liability shall not exceed $10,000.": "liability",
+            "4. NON-COMPETE. Contractor agrees to a non-compete.": "non_compete",
+            "5. INTELLECTUAL PROPERTY. All work belongs to Client.": "ip",
+            "6. CONFIDENTIALITY. Keep secrets.": "confidentiality",
+            "7. RENEWAL. This agreement automatically renews.": "renewal",
+            "8. LATE FEES. A late fee of 2% applies.": "fees",
+            "9. REVISIONS. Two rounds of revisions.": "revisions",
+            "10. GOVERNING LAW. Laws of Delaware apply.": "governing_law",
+            "11. NOTICES. Notices are sent by email.": "other",
+            "1. ОПЛАТА. Оплата в течение 30 дней.": "payment",
+        }
+        for text, expected in cases.items():
+            self.assertEqual(topic("", text), expected, text)
+
+    def test_title_wins_over_body_for_topic(self):
+        self.assertEqual(topic("", "4. CANCELLATION. Contractor waives all fees and payment."), "termination")
+
+    def test_term_changed_explanation(self):
+        change = compare_contracts("1. PAYMENT. Pay within thirty (30) days.",
+                                   "1. PAYMENT. Pay within ninety (90) days.")["changes"][0]
+        self.assertEqual(change["clause_ref"], {"number": "1", "title": "PAYMENT"})
+        self.assertEqual(change["topic"], "payment")
+        self.assertIn({"key": "term_changed", "params": {"before": "30 days", "after": "90 days"}}, change["explain"])
+        self.assertIn({"key": "risk_up", "params": {"from": "None", "to": "Medium"}}, change["explain"])
+        self.assertEqual(change["importance"], "medium")
+
+    def test_risk_down_explanation(self):
+        change = compare_contracts("1. RENEWAL. This agreement automatically renews each year.",
+                                   "1. RENEWAL. This agreement renews only by written agreement.")["changes"][0]
+        self.assertIn({"key": "risk_down", "params": {"from": "Medium", "to": "None"}}, change["explain"])
+
+    def test_risky_clause_added_and_removed(self):
+        added = compare_contracts("1. SERVICES. Design.", "1. SERVICES. Design.\n2. NON-COMPETE. A non-compete applies.")
+        item = next(c for c in added["changes"] if c["status"] == "added")
+        self.assertEqual(item["explain"], [{"key": "risky_clause_added", "params": {"level": "High"}}])
+        self.assertEqual(item["importance"], "high")
+        removed = compare_contracts("1. SERVICES. Design.\n2. NON-COMPETE. A non-compete applies.", "1. SERVICES. Design.")
+        item = next(c for c in removed["changes"] if c["status"] == "removed")
+        self.assertEqual(item["explain"], [{"key": "risky_clause_removed", "params": {"level": "High"}}])
+        self.assertEqual(removed["verdict"], "Safer")
+
+    def test_plain_clause_added(self):
+        result = compare_contracts("1. SERVICES. Design.", "1. SERVICES. Design.\n2. NOTICES. Notices go by email.")
+        item = next(c for c in result["changes"] if c["status"] == "added")
+        self.assertEqual(item["explain"], [{"key": "clause_added", "params": {}}])
+        self.assertEqual(item["importance"], "medium")
+
+    def test_protection_removed(self):
+        result = compare_contracts("1. LIABILITY. Liability shall not exceed $10,000.\n2. TERM. One year.",
+                                   "1. TERM. One year.")
+        item = next(c for c in result["changes"] if c["status"] == "removed")
+        self.assertEqual(item["explain"], [{"key": "protection_removed", "params": {}}])
+        self.assertEqual(item["importance"], "high")
+        self.assertEqual(result["conclusion"]["protections_removed"], 1)
+
+    def test_protection_removed_by_rewording(self):
+        result = compare_contracts("1. LIABILITY. Liability shall not exceed $10,000.",
+                                   "1. LIABILITY. Contractor is responsible for all losses.")
+        change = result["changes"][0]
+        self.assertEqual(change["risk_change"], "Protection removed")
+        self.assertEqual(change["explain"][0], {"key": "protection_removed", "params": {}})
+        self.assertEqual(result["verdict"], "Riskier")
+
+    def test_wording_changed_fallback(self):
+        change = compare_contracts("1. SERVICES. Contractor designs the site.",
+                                   "1. SERVICES. Contractor designs and builds the site.")["changes"][0]
+        self.assertEqual(change["explain"], [{"key": "wording_changed", "params": {}}])
+        self.assertEqual(change["importance"], "low")
+
+    def test_moved_explanation(self):
+        result = compare_contracts("1. SERVICES. Design a website.\n2. PAYMENT. Pay $500.",
+                                   "1. PAYMENT. Pay $500.\n2. SERVICES. Design a website.")
+        moved = next(c for c in result["changes"] if c["status"] == "moved")
+        self.assertEqual(moved["explain"][0]["key"], "moved")
+        params = moved["explain"][0]["params"]
+        self.assertEqual(set(params), {"from_ref", "to_ref"})
+        self.assertNotEqual(params["from_ref"], params["to_ref"])
+
+    def test_changes_sorted_by_importance_then_document_order(self):
+        old = ("1. SERVICES. Contractor designs the site.\n"
+               "2. PAYMENT. Pay within 30 days.\n"
+               "3. LIABILITY. Liability shall not exceed $10,000.\n"
+               "4. TERM. One year.")
+        new = ("1. SERVICES. Contractor designs and builds the site.\n"
+               "2. PAYMENT. Pay within 90 days.\n"
+               "3. TERM. One year.\n"
+               "4. NON-COMPETE. A non-compete applies.")
+        result = compare_contracts(old, new)
+        real = [c for c in result["changes"] if c["status"] not in ("unchanged", "noise")]
+        self.assertEqual([c["importance"] for c in real], ["high", "high", "medium", "low"])
+        # Within "high", document order: the removed cap (after clause 2) before the new clause 4.
+        self.assertEqual([c["status"] for c in real[:2]], ["removed", "added"])
+        self.assertLess(real[0]["order"], real[1]["order"])
+        self.assertEqual(result["changes"][:len(real)], real)  # real changes first
+        self.assertEqual(result["conclusion"]["highlights"], [0, 1, 2])
+
+    def test_conclusion_fields(self):
+        old = "1. PAYMENT. Pay within 30 days.\n2. LIABILITY. Liability shall not exceed $10,000.\n3. TERM. One year."
+        new = "1. PAYMENT. Pay within 90 days.\n2. TERM. One year.\n3. RENEWAL. This agreement renews automatically."
+        conclusion = compare_contracts(old, new)["conclusion"]
+        self.assertEqual(conclusion["verdict"], "Riskier")
+        self.assertEqual(conclusion["counts"], {"added": 1, "removed": 1, "modified": 1, "moved": 0})
+        self.assertEqual(conclusion["noise_count"], 0)
+        self.assertEqual(conclusion["protections_removed"], 1)
+        self.assertEqual(conclusion["riskier"], 1)  # the 90-day term; the new renewal clause is not flagged
+        self.assertEqual(sorted(conclusion["topics_changed"]), ["liability", "payment", "renewal"])
+        self.assertEqual(len(conclusion["highlights"]), 3)
+
+    def test_positions_point_into_new_text(self):
+        old = "1. SERVICES. Design.\n2. LIABILITY. Liability shall not exceed $10,000.\n3. TERM. One year."
+        new = "1. SERVICES. Design and build.\n2. TERM. One year."
+        result = compare_contracts(old, new)
+        modified = next(c for c in result["changes"] if c["status"] == "modified")
+        self.assertEqual(result["new_text"][modified["after_start"]:modified["after_end"]], modified["after_text"])
+        removed = next(c for c in result["changes"] if c["status"] == "removed")
+        self.assertIsNone(removed["after_start"])
+        self.assertEqual(removed["anchor"], modified["after_end"])  # where the cap used to be
+
+    def test_sample_files_show_every_status(self):
+        from pathlib import Path
+        samples = Path(__file__).resolve().parents[2] / "samples"
+        result = compare_contracts((samples / "compare-v1.txt").read_text(encoding="utf-8"),
+                                   (samples / "compare-v2.txt").read_text(encoding="utf-8"))
+        statuses = {c["status"] for c in result["changes"]}
+        self.assertTrue({"added", "removed", "modified", "moved", "unchanged", "noise"}.issubset(statuses))
+        self.assertEqual(result["verdict"], "Riskier")
+        keys = {item["key"] for c in result["changes"] for item in c["explain"]}
+        self.assertTrue({"protection_removed", "risky_clause_added", "term_changed", "moved", "wording_changed"} <= keys)
 
 
 class CompareApiTests(unittest.TestCase):

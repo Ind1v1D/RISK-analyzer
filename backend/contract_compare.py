@@ -2,7 +2,14 @@
 
 The comparison is intentionally deterministic and keeps the original text in
 the response. It highlights changed clauses and common commercial terms; it is
-not a legal opinion.
+not a legal opinion. Everything here is plain Python (no AI call), so it is
+free, instant and keeps working when the Gemini API is down.
+
+Besides the raw diff, every change carries structured, translatable data for
+the UI: `clause_ref` (number + title), `topic`, `explain` (a list of
+{key, params}), `importance` and the position of the clause in the new text.
+Formatting noise (print headers/footers with timestamps, page markers, bare
+URLs) is classified as status "noise" and excluded from counts and the verdict.
 """
 
 from __future__ import annotations
@@ -22,9 +29,18 @@ DIFF_BUDGET = 20_000_000  # sum of len(old_tokens) * len(new_tokens) over all wo
 SIMILARITY_THRESHOLD = 0.38
 DISCLAIMER = "Automated rule-based comparison — not legal advice."
 _NUMBERED = re.compile(r"^\s*(\d+(?:\.\d+)*\.?)[)\s]+(.*)$")
+
+# Contract-meaning numbers: durations, percentages and money. A difference in
+# one of these is always a real change, never formatting noise.
+_UNITS = (
+    r"(?:%|percent|per\s?cent|(?:business\s)?days?|weeks?|months?|years?|hours?"
+    r"|kzt|usd|eur|rub|tenge|dollars?|euros?"
+    r"|дн(?:ей|я|ь)|день|недел[ьиюя]|месяц(?:а|ев)?|лет|года?|час(?:а|ов)?|тенге|руб(?:\.|лей|ля|ль)?"
+    r"|күн|апта|ай|жыл|сағат|теңге)"
+)
 _AMOUNTS = re.compile(
-    r"(?i)(?:\b\d[\d,]{0,15}(?:\.\d+)?\s{0,5}(?:%|percent|days?|years?|months?)"
-    r"|\$\s?\d[\d,]{0,15}(?:\.\d+)?|\b\d[\d,]{0,15}(?:\.\d+)?\s{0,5}(?:kzt|usd|eur)\b)"
+    r"(?i)(?:[$€£₸₽]\s?\d[\d,]{0,15}(?:\.\d+)?"
+    r"|\b\d[\d,]{0,15}(?:\.\d+)?\)?\s{0,5}" + _UNITS + r"(?!\w))"
 )
 _HIGH = (
     re.compile(r"\bnon[- ]compete\b", re.I),
@@ -50,6 +66,72 @@ _PROTECTIVE = re.compile(
     re.I,
 )
 
+# --------------------------------------------------------------------------
+# Formatting noise: print headers/footers, page markers, bare URLs.
+#
+# These regexes only ever run on lines/clauses of at most NOISE_MAX_CHARS
+# characters, so their cost is bounded no matter how large the document is.
+# --------------------------------------------------------------------------
+NOISE_MAX_CHARS = 160
+_MAX_HEADER_WORDS = 8  # words left after removing dates/times/page markers/URLs
+_MONTHS = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
+    r"|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?"
+    r"|январ[яь]|феврал[яь]|марта?|апрел[яь]|ма[йя]|июн[яь]|июл[яь]|августа?|сентябр[яь]"
+    r"|октябр[яь]|ноябр[яь]|декабр[яь]|янв|фев|апр|авг|сент?|окт|нояб?|дек"
+    r"|қаңтар|ақпан|наурыз|сәуір|мамыр|маусым|шілде|тамыз|қыркүйек|қазан|қараша|желтоқсан)\.?"
+)
+_YEAR_SUFFIX = r"(?:\s{0,3}(?:г\.|года|гг\.|ж\.|жыл(?:ғы)?)(?!\w))?"
+_TIME = r"\b\d{1,2}:\d{2}(?::\d{2})?(?:\s{0,2}(?:[ap]\.?\s?m\.?)(?!\w))?"
+_DATE_NUMERIC = r"\b\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\b" + _YEAR_SUFFIX
+_DATE_NAMED = (
+    r"\b\d{1,2}\s{0,3}" + _MONTHS + r"(?!\w)(?:,?\s{0,3}\d{4}\b)?" + _YEAR_SUFFIX
+    + r"|(?<!\w)" + _MONTHS + r"(?!\w)\s{0,3}\d{1,2}\b(?:,?\s{0,3}\d{4}\b)?"
+)
+_PAGE = (
+    r"(?<!\w)(?:page|p\.|pg\.|стр\.?|страница|бет)\s{0,3}\d{1,4}(?:\s{0,3}(?:of|из|/)\s{0,3}\d{1,4})?\b"
+    r"|\b\d{1,4}\s{0,2}-?\s{0,2}бет\b"
+)
+_URL = r"(?:https?://|www\.)\S+"
+_FRACTION = r"\b\d{1,4}\s{0,2}/\s{0,2}\d{1,4}\b"
+_NOISE_TOKENS = re.compile(
+    "|".join((_URL, _PAGE, _DATE_NAMED, _DATE_NUMERIC, _TIME, _FRACTION)), re.I
+)
+_HAS_TIME = re.compile(_TIME, re.I)
+_HAS_PAGE = re.compile(_PAGE + "|" + _URL, re.I)
+_BARE_PAGE = re.compile(r"[-–—\s]*(?:\d{1,4}|\d{1,4}\s{0,3}(?:/|of|из)\s{0,3}\d{1,4})[-–—\s]*", re.I)
+_WORD = re.compile(r"[^\W\d_]+")  # letters only
+
+# --------------------------------------------------------------------------
+# Topics and clause titles
+# --------------------------------------------------------------------------
+# Checked in order; the clause title wins over the body. Several entries reuse
+# the risk regexes above (non-compete, automatic renewal, liability caps).
+_TOPICS = (
+    ("non_compete", (_HIGH[0], re.compile(r"non-?competition|неконкур|не\s(?:вправе\s)?конкурир|бәсекелес", re.I))),
+    ("ip", (re.compile(
+        r"intellectual\s{1,5}property|copyright|work\s{1,5}product|\blicen[cs]e|интеллектуальн|авторск|"
+        r"исключительн\w{0,4}\s{1,5}прав|зияткерлік|авторлық", re.I),)),
+    ("confidentiality", (re.compile(
+        r"confidential|non-?disclosure|\bnda\b|конфиденциальн|коммерческ\w{0,4}\s{1,5}тайн|құпия", re.I),)),
+    ("liability", (_PROTECTIVE, re.compile(
+        r"liabilit|indemnif|damages|ответственност|возмещ|убытк|жауапкершілік|залал", re.I))),
+    ("renewal", (_MEDIUM[2], re.compile(r"\brenew|пролонг|продлен|ұзарт", re.I))),
+    ("termination", (re.compile(
+        r"terminat|cancel|расторж|прекращ|бұзу|тоқтат", re.I),)),
+    ("fees", (_HIGH[1], re.compile(
+        r"late\s{1,5}fee|penalt|interest\s{1,5}(?:rate|of|at)|expenses?|\bcosts?\b|неустойк|штраф|пен[яи]\b|расход|"
+        r"айыппұл|өсімпұл|шығын", re.I))),
+    ("payment", (re.compile(
+        r"\bpay|invoice|compensation|оплат|плат[её]ж|вознагражд|\bсч[её]т|төле|ақы", re.I),)),
+    ("revisions", (re.compile(r"revision|правк|доработ|түзет", re.I),)),
+    ("governing_law", (re.compile(
+        r"governing\s{1,5}law|jurisdiction|arbitration|disputes?\b|применим\w{0,4}\s{1,5}прав|подсудн|арбитраж|"
+        r"\bспор|қолданылатын\s{1,5}құқық|\bдау", re.I),)),
+)
+_TOPIC_BODY_CHARS = 2_000
+_HEADING = re.compile(r"\s*([^.:;!?]{1,60}?)\s*(?:([.:])(?:\s|$)|$)")
+
 
 class TooManyClauses(ValueError):
     """One side of the comparison has more than MAX_CLAUSES clauses."""
@@ -64,41 +146,130 @@ def _body_signature(text: str) -> str:
     return _normal(text)
 
 
-def split_clauses(text: str) -> list[dict[str, str]]:
-    """Split numbered clauses, or fall back to non-empty paragraphs."""
-    text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
+def _prepare(text: str) -> str:
+    """Normalised newlines, stripped. Idempotent; clause offsets refer to this text."""
+    return text.replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+# ------------------------------- noise ------------------------------------
+
+def _residual_words(text: str) -> list[str]:
+    """Words left once dates, times, page markers, URLs and numbers are removed."""
+    return _WORD.findall(_NOISE_TOKENS.sub(" ", text))
+
+
+def is_noise_line(text: str) -> bool:
+    """A short line that is only a page marker, a bare URL or a date/time stamp."""
+    text = text.strip()
+    if not text or len(text) > NOISE_MAX_CHARS:
+        return False
+    if _BARE_PAGE.fullmatch(text) or re.fullmatch(_URL, text, re.I):
+        return True
+    return bool(_NOISE_TOKENS.search(text)) and not _residual_words(text)
+
+
+def is_header_like(text: str) -> bool:
+    """Short line that looks like a print header/footer rather than contract text.
+
+    Either pure noise (see is_noise_line), or a line with a clock time, page
+    marker or URL that is not a sentence (no closing period) and has only a
+    few other words, e.g. "11/30/26, 10:31 PM ClauseCheck-report-2026-11-30".
+    A date alone is not enough: dates in contract lines are often deadlines.
+    """
+    text = text.strip()
+    if not text or len(text) > NOISE_MAX_CHARS:
+        return False
+    if is_noise_line(text):
+        return True
+    if text.endswith((".", ";")):
+        return False
+    if not (_HAS_TIME.search(text) or _HAS_PAGE.search(text)):
+        return False
+    return len(_residual_words(text)) <= _MAX_HEADER_WORDS
+
+
+def _noise_signature(text: str) -> str:
+    text = _NOISE_TOKENS.sub(" ", text.casefold())
+    text = re.sub(r"\d+", "#", text)
+    return " ".join(re.sub(r"[\W_]+", " ", text).split())
+
+
+def is_noise_pair(before: str, after: str) -> bool:
+    """Two short header-like lines that differ only in dates/times/page numbers.
+
+    Digits in contract-meaning context (days, %, currency) are never noise.
+    """
+    if not (is_header_like(before) and is_header_like(after)):
+        return False
+    if _key_terms(before, after):
+        return False
+    return _noise_signature(before) == _noise_signature(after)
+
+
+def _is_noise_change(status: str, before: str, after: str) -> bool:
+    if status in ("added", "removed"):
+        return is_noise_line(before or after)
+    if status in ("modified", "moved"):
+        return is_noise_pair(before, after)
+    return False
+
+
+# ------------------------------ splitting ---------------------------------
+
+def split_clauses(text: str) -> list[dict]:
+    """Split numbered clauses, or fall back to non-empty paragraphs.
+
+    Each clause has `clause_id`, `text` and `start`/`end` offsets into
+    `_prepare(text)`. Header-like lines (print headers, page markers) become
+    clauses of their own instead of being glued into the clause they
+    interrupt, so a changed timestamp can't turn a real clause into "modified".
+    """
+    text = _prepare(text)
     if not text:
         return []
 
-    clauses: list[dict[str, str]] = []
-    current: list[str] = []
+    clauses: list[dict] = []
+    current: list[tuple[int, int, str]] = []  # (start, end, cleaned line)
     current_id = ""
     saw_numbered = False
+
+    def flush(clause_id: str) -> None:
+        if current:
+            clauses.append({
+                "clause_id": clause_id,
+                "text": " ".join(part for _, _, part in current).strip(),
+                "start": current[0][0],
+                "end": current[-1][1],
+            })
+
+    position = 0
     for line in text.split("\n"):
+        line_start = position
+        position += len(line) + 1
         cleaned = line.strip()
+        start = line_start + (len(line) - len(line.lstrip()))
+        end = start + len(cleaned)
+        if cleaned and len(cleaned) <= NOISE_MAX_CHARS and is_header_like(cleaned):
+            clauses.append({"clause_id": "", "text": cleaned, "start": start, "end": end})
+            continue
         match = _NUMBERED.match(cleaned)
         if match:
             saw_numbered = True
-            if current:
-                clauses.append({"clause_id": current_id, "text": " ".join(current).strip()})
+            flush(current_id)
             current_id = match.group(1).rstrip(".")
-            current = [cleaned]
-        elif saw_numbered:
-            if cleaned:
-                current.append(cleaned)
+            current = [(start, end, cleaned)]
         elif cleaned:
-            current.append(cleaned)
-        elif current:
-            clauses.append({"clause_id": "", "text": " ".join(current).strip()})
+            current.append((start, end, cleaned))
+        elif current and not saw_numbered:
+            flush("")
             current = []
 
-    if current:
-        clauses.append({"clause_id": current_id, "text": " ".join(current).strip()})
-
-    if not saw_numbered:
-        return [c for c in clauses if c["text"]]
+    flush(current_id)
+    clauses.sort(key=lambda c: c["start"])
     return [c for c in clauses if c["text"]]
 
+
+# ------------------------------ risk & terms ------------------------------
 
 def risk_level(text: str) -> str | None:
     if any(pattern.search(text) for pattern in _HIGH):
@@ -110,9 +281,14 @@ def risk_level(text: str) -> str | None:
     return None
 
 
+def _amounts(text: str) -> list[str]:
+    # "ninety (90) days" -> "90 days"
+    return [" ".join(m.group(0).replace(")", " ").split()) for m in _AMOUNTS.finditer(text)]
+
+
 def _key_terms(before: str, after: str) -> list[dict[str, str]]:
-    left = [m.group(0).strip() for m in _AMOUNTS.finditer(before)]
-    right = [m.group(0).strip() for m in _AMOUNTS.finditer(after)]
+    left = _amounts(before)
+    right = _amounts(after)
     terms = []
     for index in range(max(len(left), len(right))):
         old = left[index] if index < len(left) else "—"
@@ -226,11 +402,19 @@ def _pair_clauses(old: list[dict], new: list[dict]):
 _WEIGHTS = {None: 0, "Low": 1, "Medium": 2, "High": 5}
 
 
+def _protection_lost(status: str, before: str, after: str) -> bool:
+    """A liability cap / limitation that the new version no longer has."""
+    if status == "removed":
+        return bool(_PROTECTIVE.search(before))
+    if status == "modified":
+        return bool(_PROTECTIVE.search(before)) and not _PROTECTIVE.search(after)
+    return False
+
+
 def _risk_delta(status: str, before: str, after: str, old_level, new_level):
-    weights = {None: 0, "Low": 1, "Medium": 2, "High": 5}
-    protection_removed = status == "removed" and bool(_PROTECTIVE.search(before))
-    if protection_removed:
-        return 5, "Protection removed"
+    weights = _WEIGHTS
+    if _protection_lost(status, before, after):
+        return max(5, weights[new_level] - weights[old_level]), "Protection removed"
     delta = weights[new_level] - weights[old_level]
     if status == "added":
         delta = weights[new_level]
@@ -246,25 +430,157 @@ def _similarity(before: str, after: str) -> float:
     return round(matcher.ratio(), 3)
 
 
+# ------------------------- plain-language metadata ------------------------
+
+def _heading(rest: str) -> str:
+    """'PAYMENT. Client shall…' -> 'PAYMENT'; '' when there is no clear heading."""
+    match = _HEADING.match(rest)
+    if not match:
+        return ""
+    candidate = match.group(1).strip()
+    if not any(ch.isalpha() for ch in candidate):
+        return ""
+    words = candidate.split()
+    if candidate.upper() == candidate:
+        return candidate  # "PAYMENT", "LIMITATION OF LIABILITY"
+    if len(words) <= 5 and all(w[0].isupper() for w in words if len(w) > 3 and w[0].isalpha()):
+        return candidate  # "Payment Terms"
+    if match.group(2) == ":" and len(words) <= 4:
+        return candidate  # "Payment terms: …"
+    return ""
+
+
+def clause_ref(text: str) -> dict[str, str]:
+    """{number, title} of a clause; title falls back to the first ~8 words."""
+    head = text[:200]
+    match = _NUMBERED.match(head)
+    number, rest = (match.group(1).rstrip("."), match.group(2)) if match else ("", head)
+    title = _heading(rest)
+    if not title:
+        words = rest.split()
+        title = " ".join(words[:8]) + ("…" if len(words) > 8 else "")
+    return {"number": number, "title": title}
+
+
+def _topic_of(text: str) -> str | None:
+    if not text:
+        return None
+    head = text[:200]
+    match = _NUMBERED.match(head)
+    title = _heading(match.group(2) if match else head)
+    for part in (title, text[:_TOPIC_BODY_CHARS]):
+        if not part:
+            continue
+        for topic, patterns in _TOPICS:
+            if any(pattern.search(part) for pattern in patterns):
+                return topic
+    return None
+
+
+def topic(before: str, after: str) -> str:
+    """One of the _TOPICS keys, or "other"."""
+    return _topic_of(after) or _topic_of(before) or "other"
+
+
+def _level(level: str | None) -> str:
+    return level or "None"
+
+
+def _explain(status, before, after, old_level, new_level, risk_change, terms, old_id, new_id):
+    items: list[dict] = []
+    protection_lost = risk_change == "Protection removed"
+    if status == "moved":
+        items.append({"key": "moved", "params": {"from_ref": old_id, "to_ref": new_id}})
+    elif status == "added":
+        if new_level:
+            items.append({"key": "risky_clause_added", "params": {"level": new_level}})
+        else:
+            items.append({"key": "clause_added", "params": {}})
+        if _PROTECTIVE.search(after):
+            items.append({"key": "protection_added", "params": {}})
+    elif status == "removed":
+        if protection_lost:
+            items.append({"key": "protection_removed", "params": {}})
+        elif old_level:
+            items.append({"key": "risky_clause_removed", "params": {"level": old_level}})
+        else:
+            items.append({"key": "clause_removed", "params": {}})
+    elif status == "modified":
+        if protection_lost:
+            items.append({"key": "protection_removed", "params": {}})
+        elif _PROTECTIVE.search(after) and not _PROTECTIVE.search(before):
+            items.append({"key": "protection_added", "params": {}})
+        for term in terms[:3]:
+            items.append({"key": "term_changed", "params": {"before": term["before"], "after": term["after"]}})
+        if old_level != new_level:
+            key = "risk_up" if _WEIGHTS[new_level] > _WEIGHTS[old_level] else "risk_down"
+            items.append({"key": key, "params": {"from": _level(old_level), "to": _level(new_level)}})
+        if not items:
+            items.append({"key": "wording_changed", "params": {}})
+    return items
+
+
+def _importance(status: str, delta: int, risk_change: str, new_level, terms) -> str:
+    if status in ("unchanged", "noise"):
+        return "low"
+    if risk_change == "Protection removed" or abs(delta) >= 3 or (delta > 0 and new_level == "High"):
+        return "high"
+    if delta != 0 or terms or status in ("added", "removed"):
+        return "medium"
+    return "low"  # moved, or wording only
+
+
+_IMPORTANCE_RANK = {"high": 0, "medium": 1, "low": 2}
+_REAL = ("added", "removed", "modified", "moved")
+
+
 def compare_contracts(v1: str, v2: str) -> dict:
     if not v1 or not v1.strip() or not v2 or not v2.strip():
         raise ValueError("Both contract versions are required.")
+    new_text = _prepare(v2)
     old = split_clauses(v1)
-    new = split_clauses(v2)
+    new = split_clauses(new_text)
     if len(old) > MAX_CLAUSES or len(new) > MAX_CLAUSES:
         raise TooManyClauses(f"More than {MAX_CLAUSES} clauses in one version.")
     old_levels = [risk_level(c["text"]) for c in old]  # computed once per clause
     new_levels = [risk_level(c["text"]) for c in new]
+    pairs = _pair_clauses(old, new)
+    # Anchors for removed clauses ignore moved clauses: their new position says
+    # nothing about where the removed text used to be.
+    old_to_new = {oi: ni for oi, ni, status in pairs
+                  if oi is not None and ni is not None and status != "moved"}
+
     diff_budget = [DIFF_BUDGET]
     changes = []
     total_delta = 0
-    for oi, ni, status in _pair_clauses(old, new):
+    for oi, ni, status in pairs:
         before = old[oi]["text"] if oi is not None else ""
         after = new[ni]["text"] if ni is not None else ""
         old_level = old_levels[oi] if oi is not None else None
         new_level = new_levels[ni] if ni is not None else None
-        delta, risk_change = _risk_delta(status, before, after, old_level, new_level)
+        if status != "unchanged" and _is_noise_change(status, before, after):
+            status = "noise"
+        if status == "noise":
+            delta, risk_change = 0, "No material risk change"
+        else:
+            delta, risk_change = _risk_delta(status, before, after, old_level, new_level)
         total_delta += delta
+        terms = _key_terms(before, after)
+
+        # Where the clause sits in the new text. A removed clause is anchored
+        # right after the nearest earlier clause that still exists.
+        anchor = None
+        if ni is not None:
+            position = (ni, 0, 0)
+        else:
+            prev = next((old_to_new[j] for j in range(oi - 1, -1, -1) if j in old_to_new), None)
+            anchor = new[prev]["end"] if prev is not None else 0
+            position = (prev if prev is not None else -1, 1, oi)
+
+        old_id = old[oi]["clause_id"] if oi is not None else ""
+        new_id = new[ni]["clause_id"] if ni is not None else ""
+        explain = [] if status in ("unchanged", "noise") else _explain(
+            status, before, after, old_level, new_level, risk_change, terms, old_id, new_id)
         changes.append({
             "status": status,
             "before_text": before,
@@ -273,14 +589,32 @@ def compare_contracts(v1: str, v2: str) -> dict:
             "after_risk": new_level,
             "risk_change": risk_change,
             "risk_delta": delta,
-            "key_terms": _key_terms(before, after),
+            "key_terms": terms,
             "word_diff": _word_diff(before, after, diff_budget),
             "similarity": _similarity(before, after) if before and after else 0.0,
+            "clause_ref": clause_ref(after or before),
+            "topic": topic(before, after),
+            "explain": explain,
+            "importance": _importance(status, delta, risk_change, new_level, terms),
+            "after_start": new[ni]["start"] if ni is not None else None,
+            "after_end": new[ni]["end"] if ni is not None else None,
+            "anchor": anchor,
+            "_position": position,
         })
+
+    # Document order first, then: real changes by importance, unchanged, noise.
+    changes.sort(key=lambda c: c["_position"])
+    for order, change in enumerate(changes):
+        change["order"] = order
+        del change["_position"]
+    group = {"unchanged": 1, "noise": 2}
+    changes.sort(key=lambda c: (group.get(c["status"], 0), _IMPORTANCE_RANK[c["importance"]], c["order"]))
 
     counts = {key: sum(1 for item in changes if item["status"] == key)
               for key in ("added", "removed", "modified", "moved", "unchanged")}
-    if not any(counts[k] for k in ("added", "removed", "modified", "moved")):
+    noise_count = sum(1 for item in changes if item["status"] == "noise")
+    real = [item for item in changes if item["status"] in _REAL]
+    if not real:
         verdict = "No changes"
     elif total_delta > 0:
         verdict = "Riskier"
@@ -288,12 +622,30 @@ def compare_contracts(v1: str, v2: str) -> dict:
         verdict = "Safer"
     else:
         verdict = "No material risk change"
+    topics_changed = []
+    for item in real:
+        if item["topic"] not in topics_changed:
+            topics_changed.append(item["topic"])
+    protections_removed = sum(1 for item in real if item["risk_change"] == "Protection removed")
+    conclusion = {
+        "verdict": verdict,
+        "highlights": list(range(min(3, len(real)))),  # real changes come first, most important first
+        "counts": {key: counts[key] for key in _REAL},
+        "unchanged": counts["unchanged"],
+        "noise_count": noise_count,
+        "topics_changed": topics_changed,
+        "riskier": sum(1 for item in real if item["risk_delta"] > 0 and item["risk_change"] != "Protection removed"),
+        "safer": sum(1 for item in real if item["risk_delta"] < 0),
+        "protections_removed": protections_removed,
+    }
     return {
         "verdict": verdict,
         "risk_score_before": sum(_WEIGHTS[level] for level in old_levels),
         "risk_score_after": sum(_WEIGHTS[level] for level in new_levels),
         "risk_delta": total_delta,
-        "summary": counts,
+        "summary": {**counts, "noise": noise_count},
+        "conclusion": conclusion,
         "changes": changes,
+        "new_text": new_text,
         "disclaimer": DISCLAIMER,
     }
