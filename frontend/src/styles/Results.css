@@ -380,3 +380,56 @@ mark.mark {
     width: 100%;
   }
 }
+
+/* ---------------- Plan-locked features (S4-05: Business only) ---------------- */
+
+.locked-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: var(--surface-alt);
+  border: 1px dashed var(--accent-border);
+  border-radius: 20px;
+  padding: 16px clamp(16px, 3vw, 24px);
+}
+
+.locked-card__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-family: Montserrat, Inter, sans-serif;
+  font-weight: 500;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+
+.locked-card__text p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+  line-height: 1.5;
+}
+
+.btn-secondary--locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-style: dashed;
+  color: var(--ink-soft);
+  opacity: 0.8;
+}
+
+.btn-secondary--locked:hover {
+  opacity: 1;
+  color: var(--accent-text);
+}
+
+.results__locked-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-align: right;
+}

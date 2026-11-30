@@ -47,7 +47,8 @@ def ok_analysis(monkeypatch):
 
 @pytest.fixture
 def client():
-    return TestClient(main.app)
+    # Same CSRF header the frontend's api.js sends on every request.
+    return TestClient(main.app, headers={"X-Requested-With": "ClauseCheck"})
 
 
 def test_health_returns_ok(client):
@@ -72,8 +73,12 @@ def test_pasted_text_analysis_returns_full_contract_shape(client, ok_analysis):
     r = client.post("/api/analyze", data={"text": CONTRACT, "lang": "en"})
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"full_text", "summary", "flags", "ocr"}
+    assert set(body) == {"full_text", "summary", "flags", "ocr", "usage", "features"}
+    # PLANS_ENABLED=0 (conftest): every feature is allowed, as before S4-05.
+    assert body["features"] == {"summary": True, "pdf_report": True}
     assert body["ocr"] is False
+    # PLANS_ENABLED=0 in these tests (conftest): usage is reported but has no limit.
+    assert body["usage"]["plan"] == "free" and body["usage"]["limit"] is None
     assert body["full_text"] == CONTRACT.strip()
     assert body["summary"] == {
         "contract_type": "Freelance services agreement",

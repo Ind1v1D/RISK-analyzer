@@ -12,6 +12,7 @@ from contract_compare import compare_contracts, risk_level, split_clauses
 import compare_router
 from limits import AnalysisQueue, RateLimiter
 from main import app
+from messages import msg
 
 client = TestClient(app)
 
@@ -145,6 +146,8 @@ class CompareLogicTests(unittest.TestCase):
     def test_empty_file_upload_fields_are_rejected(self):
         response = client.post("/api/compare/files")
         self.assertEqual(response.status_code, 422)
+        # FastAPI's validation list is replaced by one translated string (S4-05 review).
+        self.assertEqual(response.json(), {"detail": msg("invalid_request", "en")})
 
     def test_html_like_clause_content_is_returned_as_plain_data(self):
         response = client.post("/api/compare", json={

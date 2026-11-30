@@ -3,6 +3,7 @@ import HighlightedText from './HighlightedText.jsx'
 import FlagPanel from './FlagPanel.jsx'
 import SummaryCard from './SummaryCard.jsx'
 import { locateFlags } from '../lib/spans.js'
+import { canUse } from '../lib/usage.js'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import '../styles/Results.css'
 
@@ -26,8 +27,40 @@ function printReport() {
  * two columns, highlighted contract on the left, flag-by-flag explanations on
  * the right, scroll-linked in both directions.
  */
-export default function Results({ result, onReset }) {
+const LockIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="2" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+)
+
+/** Shown in the summary's place when the plan of this analysis doesn't include it. */
+function LockedSummary({ upgraded, onSeePlans }) {
   const { t } = useI18n()
+  return (
+    <section className="locked-card" aria-labelledby="locked-summary-title">
+      <div className="locked-card__text">
+        <h2 id="locked-summary-title" className="locked-card__title">
+          <LockIcon /> {t('summary.title')}
+        </h2>
+        <p>{upgraded ? t('locked.analyzeAgain') : t('locked.summary')}</p>
+      </div>
+      {!upgraded && (
+        <button className="btn-secondary" onClick={onSeePlans}>
+          {t('quota.seePlans')}
+        </button>
+      )}
+    </section>
+  )
+}
+
+export default function Results({ result, onReset, account, onSeePlans }) {
+  const { t } = useI18n()
+  // Features of the plan this analysis ran on (the server already left out what isn't included).
+  const summaryAllowed = canUse('summary', result)
+  const pdfAllowed = canUse('pdf_report', result)
+  // Strict for the account: only a loaded state that includes the feature means "plan changed".
+  const accountHas = (feature) => account?.features?.[feature] === true
   const { full_text: fullText, flags } = result
   const [activeIndex, setActiveIndex] = useState(null)
 
@@ -66,9 +99,21 @@ export default function Results({ result, onReset }) {
           </div>
         </div>
         <div className="results__actions">
-          <button className="btn-secondary" onClick={printReport}>
-            {t('results.download')}
-          </button>
+          {pdfAllowed ? (
+            <button className="btn-secondary" onClick={printReport}>
+              {t('results.download')}
+            </button>
+          ) : (
+            // Looks disabled but stays clickable: it opens the plans instead.
+            <button
+              className="btn-secondary btn-secondary--locked"
+              onClick={onSeePlans}
+              title={accountHas('pdf_report') ? t('locked.pdfAgain') : t('locked.pdf')}
+              aria-describedby="pdf-locked-hint"
+            >
+              <LockIcon /> {t('results.download')}
+            </button>
+          )}
           <button className="btn-primary" onClick={onReset}>
             {t('results.again')}
           </button>
@@ -87,7 +132,17 @@ export default function Results({ result, onReset }) {
         </div>
       )}
 
-      <SummaryCard summary={result.summary} />
+      {!pdfAllowed && (
+        <p className="results__locked-hint" id="pdf-locked-hint">
+          {accountHas('pdf_report') ? t('locked.pdfAgain') : t('locked.pdf')}
+        </p>
+      )}
+
+      {summaryAllowed ? (
+        <SummaryCard summary={result.summary} />
+      ) : (
+        <LockedSummary upgraded={accountHas('summary')} onSeePlans={onSeePlans} />
+      )}
 
       <div className="results__grid">
         <section className="doc-panel">
