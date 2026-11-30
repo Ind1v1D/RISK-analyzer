@@ -81,7 +81,7 @@ Why our first workaround failed: we chose `gemini-2.5-flash` from memory, withou
 | Step | Change | Code change? | Status |
 |---|---|---|---|
 | Workaround | Render → Environment: `GEMINI_MODEL=gemini-3.5-flash-lite`, `GEMINI_TIMEOUT_SECONDS=40` | No | Verified locally with the real API (section 4). **On Render: ☐ verified on ____ by ____** |
-| Permanent fix (S4-06) | Default model `gemini-3.5-flash-lite`. The primary model may use only part of the time budget. Ordered fallback chain (`GEMINI_FALLBACK_MODELS`) that skips models answering 404. Every failed attempt is logged with its real cause. Call timeout 40 s | Yes, PR to `main` with tests (Gemini mocked) | In review |
+| Permanent fix (S4-06) | Default model `gemini-3.5-flash-lite`. The primary model may use only part of the time budget. Ordered fallback chain (`GEMINI_FALLBACK_MODELS`, default `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, `gemini-3-flash-preview`); models answering 404 are skipped for 10 minutes. Extra models are discovered only after the configured ones fail; discovery is time-limited (≤ 5 s) and cached for 10 minutes. Every failed attempt is logged with its real cause. Call timeout 40 s | Yes, PR to `main` with tests (Gemini mocked) | In review |
 
 ### Real-API check of the S4-06 code (30.11.2026, developer laptop, team key)
 
