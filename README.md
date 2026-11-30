@@ -368,6 +368,21 @@ or `anchor` for a removed clause). Real changes come first, by importance and th
 clock time, page markers such as "Page 1 of 3" / "Стр. 1 из 3", bare URLs) is excluded from the
 counts and the verdict; numbers with contract meaning (days, %, money) are never treated as noise.
 
+Noise rules in short:
+- A short line (at most 160 characters) that is *only* a page marker, a bare URL or a date/time
+  stamp is noise, and so is a pair of such lines.
+- A pair of short header-like lines (a clock time, page marker or URL, no closing period, at most
+  8 other words) is noise only if they differ just in clock times, page numbers, URLs or fractions.
+  Dates are kept: "…on 15 December 2026" vs "…15 January 2027" is a real change.
+- Never noise: the first line of a numbered clause ("4. FEES. … on page 3"), and any line with an
+  obligation word (EN *due, pay, deliver, deadline, by, until, no later*; RU *срок, оплат, постав,
+  не позднее, до*; KK *мерзім, төле, жеткіз*), so "due by 5:00 PM" → "6:00 PM" is reported.
+
+Known limits: an *unnumbered* wrapped line that has no obligation word and ends without a period,
+but contains a page cross-reference or clock time (e.g. "Fees are listed in Schedule B on page 3"
+on its own line), can still be taken for a page footer and ignored. A line with a clock time that
+contains none of the obligation words above is treated the same way.
+
 **Response of `/api/analyze`**
 
 ```json

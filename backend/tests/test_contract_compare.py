@@ -562,6 +562,75 @@ class ComparePairingTests(unittest.TestCase):
         self.assertEqual(change["explain"][0]["params"], {"before": "$6,000", "after": "$9,000"})
 
 
+class CompareObligationNoiseTests(unittest.TestCase):
+    """Review S4-07: real obligation changes must never be hidden as noise."""
+
+    BASE = "1. PAYMENT. Client pays the invoice.\n{line}\n2. TERM. This agreement lasts one year."
+
+    def assert_real_change(self, old, new):
+        result = compare_contracts(old, new)
+        self.assertEqual(result["conclusion"]["noise_count"], 0)
+        self.assertEqual(result["summary"]["modified"], 1)
+        self.assertNotEqual(result["verdict"], "No changes")
+
+    def test_deadline_date_change_with_time_is_real(self):
+        self.assert_real_change(self.BASE.format(line="Payment is due by 5:00 PM on 15 December 2026"),
+                                self.BASE.format(line="Payment is due by 5:00 PM on 15 January 2027"))
+
+    def test_numeric_delivery_date_with_time_is_real(self):
+        self.assert_real_change("1. DELIVERY\nGoods delivered by 10:00 on 01.12.2026\n2. TERM. One year.",
+                                "1. DELIVERY\nGoods delivered by 10:00 on 01.03.2027\n2. TERM. One year.")
+
+    def test_page_reference_in_numbered_clause_first_line_is_real(self):
+        old = "4. FEES. Fees are listed in Schedule B on page 3\nand are payable monthly."
+        new = "4. FEES. Fees are listed in Schedule B on page 7\nand are payable monthly."
+        self.assertEqual(len(split_clauses(old)), 1)  # the numbered line is not pulled out
+        self.assert_real_change(old, new)
+
+    def test_time_only_obligation_change_is_real(self):
+        self.assert_real_change(self.BASE.format(line="Payment is due by 5:00 PM"),
+                                self.BASE.format(line="Payment is due by 6:00 PM"))
+        self.assertFalse(is_noise_pair("Оплата не позднее 18:00", "Оплата не позднее 19:00"))
+        self.assertFalse(is_noise_pair("Төлем мерзімі 10:00", "Төлем мерзімі 12:00"))
+
+    def test_dates_are_kept_in_lines_with_words(self):
+        # Same words, different date, no obligation word: still not noise.
+        self.assertFalse(is_noise_pair("Report 10:31 PM 15 December 2026", "Report 10:31 PM 15 January 2027"))
+        # A pure timestamp line may still ignore its date.
+        self.assertTrue(is_noise_pair("30.11.2026, 22:30", "01.12.2026, 09:15"))
+
+    def test_bare_page_marker_after_numbered_text_still_noise(self):
+        self.assertTrue(is_noise_line("3 of 12"))
+        self.assertTrue(is_header_like("3 of 12"))
+        self.assertFalse(is_header_like("4. FEES. Fees are listed on page 3"))
+
+    def test_original_real_headers_are_still_noise(self):
+        self.assertTrue(is_noise_pair(PRINT_HEADER_1, PRINT_HEADER_2))
+        self.assertTrue(is_noise_pair(RU_STAMP_1, RU_STAMP_2))
+        self.assertTrue(is_noise_pair("Page 1 of 3", "Page 2 of 3"))
+        self.assertTrue(is_noise_pair("Стр. 1 из 3", "Стр. 2 из 4"))
+
+
+class ComparePairingBoundTests(unittest.TestCase):
+    def test_many_clauses_with_the_same_number_and_different_titles_are_fast(self):
+        import random
+
+        rng = random.Random(7)
+
+        def doc():
+            letters = "abcdefghijklmnopqrstuvwxyz"
+            return "\n".join(
+                "1. " + "".join(rng.choice(letters) for _ in range(12)).upper() + ". body text here"
+                for _ in range(1000)
+            )
+
+        started = time.perf_counter()
+        result = compare_contracts(doc(), doc())
+        self.assertLess(time.perf_counter() - started, 3)
+        self.assertEqual(len(result["changes"]), result["summary"]["modified"] * 1 + sum(
+            result["summary"][k] for k in ("added", "removed", "moved", "unchanged", "noise")))
+
+
 class CompareApiTests(unittest.TestCase):
     def setUp(self):
         # Compare shares the per-client limiter with /api/analyze; use a roomy one here.

@@ -97,6 +97,16 @@ _FRACTION = r"\b\d{1,4}\s{0,2}/\s{0,2}\d{1,4}\b"
 _NOISE_TOKENS = re.compile(
     "|".join((_URL, _PAGE, _DATE_NAMED, _DATE_NUMERIC, _TIME, _FRACTION)), re.I
 )
+# For lines that still contain words: dates are kept (they may be deadlines);
+# only clock times, page markers, URLs and fractions are ignored.
+_SOFT_NOISE_TOKENS = re.compile(
+    "|".join((_URL, _PAGE, "(?P<date>" + _DATE_NAMED + "|" + _DATE_NUMERIC + ")", _TIME, _FRACTION)), re.I
+)
+_STARTS_WITH_DATE = re.compile(r"\s*(?:" + _DATE_NAMED + "|" + _DATE_NUMERIC + ")", re.I)
+# Words that make a line an obligation (a deadline), never a print header.
+_OBLIGATION_WORDS = {"due", "by", "until", "до"}
+_OBLIGATION_STEMS = ("pay", "deliver", "deadline", "срок", "оплат", "постав", "мерзім", "төле", "жеткіз")
+_OBLIGATION_PHRASE = re.compile(r"\bno\s+later\b|\bне\s+позднее\b", re.I)
 _HAS_TIME = re.compile(_TIME, re.I)
 _HAS_PAGE = re.compile(_PAGE + "|" + _URL, re.I)
 _BARE_PAGE = re.compile(r"[-–—\s]*(?:\d{1,4}|\d{1,4}\s{0,3}(?:/|of|из)\s{0,3}\d{1,4})[-–—\s]*", re.I)
@@ -168,6 +178,21 @@ def is_noise_line(text: str) -> bool:
     return bool(_NOISE_TOKENS.search(text)) and not _residual_words(text)
 
 
+def _has_obligation(text: str) -> bool:
+    """Contains a deadline/obligation word (due, pay, deliver, by, until, срок, до, мерзім…)."""
+    if _OBLIGATION_PHRASE.search(text):
+        return True
+    for word in _WORD.findall(text.casefold()):
+        if word in _OBLIGATION_WORDS or word.startswith(_OBLIGATION_STEMS):
+            return True
+    return False
+
+
+def _starts_numbered_clause(text: str) -> bool:
+    """'4. FEES. …' yes; '30 ноября 2026 г. …' / '30.11.2026 22:30' no (a date, not a clause number)."""
+    return bool(_NUMBERED.match(text)) and not _STARTS_WITH_DATE.match(text)
+
+
 def is_header_like(text: str) -> bool:
     """Short line that looks like a print header/footer rather than contract text.
 
@@ -175,13 +200,15 @@ def is_header_like(text: str) -> bool:
     marker or URL that is not a sentence (no closing period) and has only a
     few other words, e.g. "11/30/26, 10:31 PM ClauseCheck-report-2026-11-30".
     A date alone is not enough: dates in contract lines are often deadlines.
+    Never header-like: the first line of a numbered clause ("4. FEES. … page 3"),
+    or a line with an obligation word ("Payment is due by 5:00 PM …").
     """
     text = text.strip()
     if not text or len(text) > NOISE_MAX_CHARS:
         return False
     if is_noise_line(text):
         return True
-    if text.endswith((".", ";")):
+    if text.endswith((".", ";")) or _starts_numbered_clause(text) or _has_obligation(text):
         return False
     if not (_HAS_TIME.search(text) or _HAS_PAGE.search(text)):
         return False
@@ -189,9 +216,27 @@ def is_header_like(text: str) -> bool:
 
 
 def _noise_signature(text: str) -> str:
-    text = _NOISE_TOKENS.sub(" ", text.casefold())
-    text = re.sub(r"\d+", "#", text)
-    return " ".join(re.sub(r"[\W_]+", " ", text).split())
+    """What must stay equal for two lines to count as the same header.
+
+    Pure-noise lines ignore everything (dates included). Lines with real words
+    keep their dates verbatim and ignore only times, page markers, URLs and
+    fractions, so "due on 15 December" vs "15 January" is never noise.
+    """
+    text = text.casefold()
+    if not _residual_words(text):
+        text = _NOISE_TOKENS.sub(" ", text)
+        return " ".join(re.sub(r"[\W_]+", " ", re.sub(r"\d+", "#", text)).split())
+    dates: list[str] = []
+
+    def keep_dates(match: re.Match) -> str:
+        if match.group("date"):
+            dates.append(" ".join(match.group(0).split()))
+            return " § "
+        return " "
+
+    text = _SOFT_NOISE_TOKENS.sub(keep_dates, text)
+    text = " ".join(re.sub(r"[\W_]+", " ", re.sub(r"\d+", "#", text)).split())
+    return text + " | " + " | ".join(dates)
 
 
 def is_noise_pair(before: str, after: str) -> bool:
@@ -201,7 +246,7 @@ def is_noise_pair(before: str, after: str) -> bool:
     """
     if not (is_header_like(before) and is_header_like(after)):
         return False
-    if _key_terms(before, after):
+    if _key_terms(before, after) or _has_obligation(before) or _has_obligation(after):
         return False
     return _noise_signature(before) == _noise_signature(after)
 
@@ -375,6 +420,7 @@ def _word_diff(before: str, after: str, budget: list[int] | None = None) -> list
 
 TITLE_SIMILARITY = 0.6  # titles at least this similar may still be the same clause
 TITLE_OVERRIDE_RATIO = 0.8  # bodies this similar pair even when the titles differ
+MAX_NUMBER_CANDIDATES = 5  # title checks per clause in the same-number pass
 
 
 def _clause_title(text: str) -> str:
@@ -388,7 +434,10 @@ def _titles_conflict(a: str, b: str) -> bool:
     """Both clauses have a title and the titles are clearly different."""
     if not a or not b or a == b:
         return False
-    return SequenceMatcher(None, a, b).ratio() < TITLE_SIMILARITY  # titles are <= 60 chars
+    matcher = SequenceMatcher(None, a, b)  # titles are <= 60 chars
+    if matcher.real_quick_ratio() < TITLE_SIMILARITY or matcher.quick_ratio() < TITLE_SIMILARITY:
+        return True  # cheap upper bounds already rule it out
+    return matcher.ratio() < TITLE_SIMILARITY
 
 
 def _pair_clauses(old: list[dict], new: list[dict]):
@@ -407,10 +456,13 @@ def _pair_clauses(old: list[dict], new: list[dict]):
             pairs.append((oi, ni, "unchanged"))
             old_free.discard(oi)
             new_free.discard(ni)
+    by_signature: dict[str, list[int]] = {}
+    for ni in sorted(new_free):
+        by_signature.setdefault(new_signatures[ni], []).append(ni)
     for oi in sorted(tuple(old_free)):
-        signature = old_signatures[oi]
-        match = next((ni for ni in sorted(new_free) if new_signatures[ni] == signature), None)
-        if match is not None:
+        same_text = by_signature.get(old_signatures[oi])
+        if same_text:
+            match = same_text.pop(0)  # first free one, in document order
             pairs.append((oi, match, "moved"))
             old_free.remove(oi)
             new_free.remove(match)
@@ -433,14 +485,21 @@ def _pair_clauses(old: list[dict], new: list[dict]):
             new_free.remove(ni)
 
     # If clause numbers/labels agree, treat changed wording as a modification,
-    # unless both clauses have clearly different titles.
+    # unless both clauses have clearly different titles. Indexed by number and
+    # capped at MAX_NUMBER_CANDIDATES title checks per clause, so a document
+    # where every clause is "1." stays linear.
+    by_id: dict[str, list[int]] = {}
+    for ni in sorted(new_free):
+        if new[ni]["clause_id"]:
+            by_id.setdefault(new[ni]["clause_id"], []).append(ni)
     for oi in sorted(tuple(old_free)):
-        clause_id = old[oi]["clause_id"]
-        if not clause_id:
+        same_number = by_id.get(old[oi]["clause_id"]) if old[oi]["clause_id"] else None
+        if not same_number:
             continue
-        ni = next((n for n in sorted(new_free) if new[n]["clause_id"] == clause_id
-                   and not _titles_conflict(old_titles[oi], new_titles[n])), None)
+        ni = next((n for n in same_number[:MAX_NUMBER_CANDIDATES]
+                   if not _titles_conflict(old_titles[oi], new_titles[n])), None)
         if ni is not None:
+            same_number.remove(ni)
             pairs.append((oi, ni, "modified"))
             old_free.remove(oi)
             new_free.remove(ni)
@@ -468,6 +527,8 @@ def _pair_clauses(old: list[dict], new: list[dict]):
                 continue
             budget -= len(a) * len(b)
             ratio = matcher.ratio()
+            # The title check runs only after a budget-charged ratio(), so it
+            # adds at most one short (<= 60 chars) comparison per charged pair.
             if ratio >= SIMILARITY_THRESHOLD and (
                 ratio >= TITLE_OVERRIDE_RATIO or not _titles_conflict(old_titles[oi], new_titles[ni])
             ):
