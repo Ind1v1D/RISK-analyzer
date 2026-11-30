@@ -113,7 +113,7 @@ const en = {
   'how.title': 'How it works',
   'how.step1.title': 'Upload or paste.',
   'how.step1.body':
-    'PDF, DOCX, or plain text. Your document is processed in memory for this session only — it is never stored. A scanned PDF is sent to Gemini as a file so its text can be read (OCR), and is not stored either.',
+    'PDF, DOCX, or plain text. Your document is processed in memory for this session only — it is never stored. A scanned PDF is sent to Gemini as a file so its text can be read (OCR); ClauseCheck does not store it.',
   'how.step2.title': 'AI first pass.',
   'how.step2.body':
     'Gemini reviews the contract for clauses that are risky, unclear, or unusually unfavorable, and classifies each by risk level.',
@@ -254,7 +254,7 @@ const ru = {
   'how.title': 'Как это работает',
   'how.step1.title': 'Загрузите или вставьте.',
   'how.step1.body':
-    'PDF, DOCX или обычный текст. Документ обрабатывается только в памяти в рамках этой сессии и нигде не сохраняется. Скан PDF отправляется в Gemini как файл для распознавания текста (OCR) и также не сохраняется.',
+    'PDF, DOCX или обычный текст. Документ обрабатывается только в памяти в рамках этой сессии и нигде не сохраняется. Скан PDF отправляется в Gemini как файл для распознавания текста (OCR); ClauseCheck его не сохраняет.',
   'how.step2.title': 'Первичный анализ ИИ.',
   'how.step2.body':
     'Gemini проверяет договор на рискованные, неясные или необычно невыгодные пункты и определяет уровень риска для каждого.',
@@ -388,7 +388,7 @@ const kk = {
   'how.title': 'Қалай жұмыс істейді',
   'how.step1.title': 'Жүктеңіз немесе қойыңыз.',
   'how.step1.body':
-    'PDF, DOCX немесе қарапайым мәтін. Құжат осы сеанс барысында тек жадта өңделеді және еш жерде сақталмайды. Сканерленген PDF мәтінді тану (OCR) үшін Gemini-ге файл ретінде жіберіледі және ол да сақталмайды.',
+    'PDF, DOCX немесе қарапайым мәтін. Құжат осы сеанс барысында тек жадта өңделеді және еш жерде сақталмайды. Сканерленген PDF мәтінді тану (OCR) үшін Gemini-ге файл ретінде жіберіледі; ClauseCheck оны сақтамайды.',
   'how.step2.title': 'ЖИ-дің алғашқы талдауы.',
   'how.step2.body':
     'Gemini шартты тәуекелді, түсініксіз немесе әдеттен тыс тиімсіз тармақтарға тексеріп, әрқайсысына тәуекел деңгейін береді.',

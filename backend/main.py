@@ -10,6 +10,7 @@ concurrency-queue slot as the analysis.
 import json
 import logging
 import os
+import time
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -17,11 +18,12 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from analysis import AnalysisError, analyze_contract
+from analysis import MIN_ATTEMPT_SECONDS, AnalysisError, analyze_contract
 from extraction import ExtractionError, ScannedPdf, extract_text, finish_text, prepare_pasted_text
 from limits import (
     MAX_CHARS,
     MAX_FILE_BYTES,
+    REQUEST_BUDGET_SECONDS,
     Busy,
     RateLimitExceeded,
     analysis_queue,
@@ -184,6 +186,9 @@ def analyze(
     lang: str = Form(default="en"),  # UI language: en / ru / kk
 ):
     lang = normalize_lang(lang)
+    # One deadline for the whole request (queue wait + OCR + analysis); it stays
+    # below the frontend's own timeout.
+    deadline = time.monotonic() + REQUEST_BUDGET_SECONDS
 
     # --- Step 1: get plain text from either the upload or the paste --------
     # Counting policy (see limits.py): uploads are rate-limited BEFORE parsing
@@ -224,12 +229,15 @@ def analyze(
 
     # --- Steps 3-4: LLM call + validation, behind the concurrency queue ----
     try:
-        with analysis_queue:  # one slot covers OCR (if needed) and the analysis
+        with analysis_queue.slot(deadline - time.monotonic()):  # one slot covers OCR + analysis
             if scanned:
                 # OCR output is capped at MAX_CHARS, so no 413 check is needed after it.
-                full_text = finish_text(ocr_pdf(content, lang, pages=scanned.pages))
+                full_text = finish_text(ocr_pdf(content, lang, pages=scanned.pages, deadline=deadline))
                 content = b""  # the PDF is no longer needed
-            summary, flags = analyze_contract(full_text, lang)
+            if deadline - time.monotonic() < MIN_ATTEMPT_SECONDS:
+                logger.error("Request budget used up before the analysis could start")
+                raise AnalysisError(msg("ai_failed", lang), status=502)
+            summary, flags = analyze_contract(full_text, lang, deadline=deadline)
     except ExtractionError as exc:  # OCR found too little text
         raise HTTPException(400, msg(exc.key, lang, **exc.params)) from exc
     except Busy as exc:

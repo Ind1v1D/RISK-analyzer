@@ -73,10 +73,13 @@ def _page_count(content: bytes) -> int:
         raise ExtractionError("pdf_unreadable", error=exc.__class__.__name__) from exc
 
 
-def ocr_pdf(content: bytes, lang: str = "en", pages: int | None = None) -> str:
+def ocr_pdf(
+    content: bytes, lang: str = "en", pages: int | None = None, deadline: float | None = None
+) -> str:
     """Return the text Gemini reads from a scanned PDF ("" if nothing readable).
 
-    `pages` may be passed when the caller already knows it. Raises
+    `pages` may be passed when the caller already knows it; `deadline` is the
+    caller's overall request deadline (time.monotonic value). Raises
     ExtractionError (too many pages) or AnalysisError (503 no key, 429 quota,
     502 other failure) with texts in `lang`.
     """
@@ -84,7 +87,8 @@ def ocr_pdf(content: bytes, lang: str = "en", pages: int | None = None) -> str:
 
     client = make_client(lang)
     part = types.Part.from_bytes(data=content, mime_type="application/pdf")
-    deadline = time.monotonic() + OCR_DEADLINE_SECONDS
+    own = time.monotonic() + OCR_DEADLINE_SECONDS
+    deadline = own if deadline is None else min(own, deadline)
 
     response, last_exc = _generate(client, MODEL, part, deadline)
     if response is None and last_exc is not None and _is_fallback_worthy(last_exc):
@@ -101,8 +105,34 @@ def ocr_pdf(content: bytes, lang: str = "en", pages: int | None = None) -> str:
             ) from last_exc
         raise AnalysisError(msg("ai_failed", lang), status=502) from last_exc
 
+    _check_finish_reason(response, lang)
     text = (getattr(response, "text", None) or "").strip()
-    return text[:MAX_CHARS]
+    if len(text) > MAX_CHARS:
+        logger.warning("OCR output truncated from %d to %d characters", len(text), MAX_CHARS)
+        text = text[:MAX_CHARS]
+    return text
+
+
+def _check_finish_reason(response, lang: str) -> None:
+    """Log why generation stopped; blocked outputs become a 502, not a fake "no text"."""
+    candidates = getattr(response, "candidates", None) or []
+    reason = getattr(candidates[0], "finish_reason", None) if candidates else None
+    name = getattr(reason, "name", reason)
+    name = str(name).rsplit(".", 1)[-1] if name is not None else None
+    logger.info("OCR finish_reason: %s", name)
+    if not candidates:
+        block = getattr(getattr(response, "prompt_feedback", None), "block_reason", None)
+        if block:
+            logger.error("OCR prompt blocked: %s", getattr(block, "name", block))
+            raise AnalysisError(msg("ai_failed", lang), status=502)
+        return
+    if name in (None, "STOP", "FINISH_REASON_UNSPECIFIED"):
+        return
+    if name == "MAX_TOKENS":
+        logger.warning("OCR output hit the token limit; keeping the partial text")
+        return
+    logger.error("OCR stopped with finish_reason %s", name)
+    raise AnalysisError(msg("ai_failed", lang), status=502)
 
 
 def _generate(client, model: str, part, deadline: float):

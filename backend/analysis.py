@@ -81,10 +81,17 @@ def make_client(lang: str = "en"):
     )
 
 
-def analyze_contract(full_text: str, lang: str = "en") -> tuple[ContractSummary, list[ClauseFlag]]:
-    """Return (summary, validated flags); texts/errors are in `lang` (en/ru/kk)."""
+def analyze_contract(
+    full_text: str, lang: str = "en", deadline: float | None = None
+) -> tuple[ContractSummary, list[ClauseFlag]]:
+    """Return (summary, validated flags); texts/errors are in `lang` (en/ru/kk).
+
+    `deadline` (time.monotonic value) is the caller's overall request deadline;
+    the effective one is the earlier of it and ANALYSIS_DEADLINE_SECONDS.
+    """
     client = make_client(lang)
-    deadline = time.monotonic() + ANALYSIS_DEADLINE_SECONDS
+    own = time.monotonic() + ANALYSIS_DEADLINE_SECONDS
+    deadline = own if deadline is None else min(own, deadline)
 
     response, last_exc = _generate(client, MODEL, full_text, lang, deadline)
 

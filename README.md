@@ -254,6 +254,7 @@ All backend settings live in `backend/.env` (copy `backend/.env.example`).
 | `OCR_ENABLED`             | `1`                                            | `0` = no OCR; scanned PDFs get the "no text found" error |
 | `OCR_MAX_PAGES`           | `20`                                           | Longest scanned PDF (in pages) that is sent to OCR |
 | `GEMINI_TIMEOUT_SECONDS`  | `60`                                           | Timeout of a single Gemini call |
+| `REQUEST_BUDGET_SECONDS`  | `140`                                          | One shared deadline for queue wait + OCR + analysis of a request; must stay below the frontend's 150 s timeout |
 | `ANALYSIS_DEADLINE_SECONDS` | `110`                                        | Total time budget for all attempts plus the fallback model (stays under the frontend's 150 s timeout) |
 | `TRUST_PROXY`             | `0`                                            | `1` = read the client IP from `X-Forwarded-For` (only behind a trusted proxy) |
 | `TRUSTED_PROXY_HOPS`      | `1`                                            | Which `X-Forwarded-For` entry, counted from the end, is the real client (1 = the last, added by your proxy) |

@@ -7,6 +7,8 @@ scanned PDFs (Gemini), which runs inside the same queue slot. Both endpoints are
 and the event loop stays free.
 """
 
+import time
+
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
@@ -16,6 +18,7 @@ from extraction import ExtractionError, ScannedPdf, extract_text, finish_text
 from limits import (
     MAX_CHARS,
     MAX_FILE_BYTES,
+    REQUEST_BUDGET_SECONDS,
     Busy,
     RateLimitExceeded,
     analysis_queue,
@@ -53,16 +56,18 @@ def _validate(v1: str, v2: str, lang: str) -> None:
         raise HTTPException(413, msg("compare_too_long", lang, limit=MAX_CHARS))
 
 
-def _run_compare(v1: str, v2: str, lang: str, prepare=None):
+def _run_compare(v1: str, v2: str, lang: str, prepare=None, deadline: float | None = None):
     """The CPU-bound part, behind the shared concurrency queue.
 
-    `prepare()` (optional) runs inside the slot first and returns the final
-    (v1, v2); used to OCR scanned files with a single queue acquisition.
+    `prepare(deadline)` (optional) runs inside the slot first and returns the
+    final (v1, v2); used to OCR scanned files with a single queue acquisition.
+    `deadline` is the request's shared time.monotonic deadline.
     """
+    wait = None if deadline is None else deadline - time.monotonic()
     try:
-        with analysis_queue:
+        with analysis_queue.slot(wait):
             if prepare:
-                v1, v2 = prepare()
+                v1, v2 = prepare(deadline)
             return compare_contracts(v1, v2)
     except Busy as exc:
         raise HTTPException(
@@ -134,6 +139,7 @@ def compare_files(
 ):
     """Compare two uploaded files. Both uploads are read and discarded in memory."""
     lang = normalize_lang(lang)
+    deadline = time.monotonic() + REQUEST_BUDGET_SECONDS  # shared by queue wait and OCR
     _check_extension(v1, lang)
     _check_extension(v2, lang)
     _check_rate_limit(request, lang)  # before parsing, which is the expensive part
@@ -145,11 +151,11 @@ def compare_files(
         _validate(versions[0].text, versions[1].text, lang)
         return {**_run_compare(versions[0].text, versions[1].text, lang), "ocr": False}
 
-    def prepare() -> tuple[str, str]:
+    def prepare(deadline: float | None) -> tuple[str, str]:
         # Inside the queue slot: OCR each scanned file (OCR output is capped at MAX_CHARS).
         for version in scanned:
-            version.text = finish_text(ocr_pdf(version.content, lang, pages=version.scan.pages))
+            version.text = finish_text(ocr_pdf(version.content, lang, pages=version.scan.pages, deadline=deadline))
             version.content = b""  # drop the PDF as soon as it is read
         return versions[0].text, versions[1].text
 
-    return {**_run_compare("", "", lang, prepare), "ocr": True}
+    return {**_run_compare("", "", lang, prepare, deadline), "ocr": True}

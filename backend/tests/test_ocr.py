@@ -1,6 +1,7 @@
 """S4-03: OCR of scanned PDFs. Gemini is always mocked."""
 
 from io import BytesIO
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -75,11 +76,11 @@ def mocks(monkeypatch):
     """Mock OCR and analysis; records the call order."""
     calls = []
 
-    def fake_ocr(content, lang="en", pages=None):
+    def fake_ocr(content, lang="en", pages=None, deadline=None):
         calls.append(("ocr", lang))
         return OCR_TEXT
 
-    def fake_analyze(text, lang="en"):
+    def fake_analyze(text, lang="en", deadline=None):
         calls.append(("analyze", text))
         return SUMMARY, FLAGS
 
@@ -126,9 +127,9 @@ def test_ocr_and_analysis_share_one_queue_slot(client, mocks, monkeypatch):
     entered = []
 
     class CountingQueue(AnalysisQueue):
-        def __enter__(self):
+        def slot(self, timeout=None):
             entered.append(1)
-            return super().__enter__()
+            return super().slot(timeout)
 
     monkeypatch.setattr(main, "analysis_queue", CountingQueue(1, 0.1))
     assert upload(client, blank_pdf()).status_code == 200
@@ -207,10 +208,19 @@ class FakeModels:
         self.calls.append(kwargs)
         if isinstance(self.result, Exception):
             raise self.result
+        if isinstance(self.result, SimpleNamespace):
+            return self.result
         return SimpleNamespace(text=self.result)
 
     def list(self):
         return []
+
+
+def resp(text="some text", finish=None, block=None):
+    cands = [SimpleNamespace(finish_reason=finish)] if finish is not None else []
+    return SimpleNamespace(
+        text=text, candidates=cands, prompt_feedback=SimpleNamespace(block_reason=block)
+    )
 
 
 def fake_client(monkeypatch, result):
@@ -259,3 +269,122 @@ def test_ocr_pdf_missing_key_is_the_analyze_error(monkeypatch):
     with pytest.raises(AnalysisError) as err:
         ocr.ocr_pdf(blank_pdf())
     assert err.value.status == 503 and str(err.value) == msg("missing_api_key", "en")
+
+
+@pytest.mark.parametrize("reason", ["RECITATION", "SAFETY", "BLOCKLIST", "OTHER"])
+def test_ocr_blocked_finish_reason_maps_to_502(monkeypatch, reason):
+    fake_client(monkeypatch, resp("", finish=SimpleNamespace(name=reason)))
+    with pytest.raises(AnalysisError) as err:
+        ocr.ocr_pdf(blank_pdf(), "ru")
+    assert err.value.status == 502 and str(err.value) == msg("ai_failed", "ru")
+
+
+def test_ocr_blocked_prompt_maps_to_502(monkeypatch):
+    fake_client(monkeypatch, resp("", block=SimpleNamespace(name="SAFETY")))
+    with pytest.raises(AnalysisError) as err:
+        ocr.ocr_pdf(blank_pdf())
+    assert err.value.status == 502
+
+
+def test_ocr_stop_reason_is_fine_and_logged(monkeypatch, caplog):
+    fake_client(monkeypatch, resp("fine", finish="STOP"))
+    with caplog.at_level(logging.INFO, logger="clausecheck.ocr"):
+        assert ocr.ocr_pdf(blank_pdf()) == "fine"
+    assert "STOP" in caplog.text
+
+
+def test_ocr_max_tokens_keeps_partial_text_with_warning(monkeypatch, caplog):
+    fake_client(monkeypatch, resp("partial", finish=SimpleNamespace(name="MAX_TOKENS")))
+    with caplog.at_level(logging.WARNING, logger="clausecheck.ocr"):
+        assert ocr.ocr_pdf(blank_pdf()) == "partial"
+    assert "token limit" in caplog.text
+
+
+def test_ocr_truncation_is_logged(monkeypatch, caplog):
+    fake_client(monkeypatch, resp("x" * (ocr.MAX_CHARS + 5), finish="STOP"))
+    with caplog.at_level(logging.WARNING, logger="clausecheck.ocr"):
+        assert len(ocr.ocr_pdf(blank_pdf())) == ocr.MAX_CHARS
+    assert "truncated" in caplog.text
+
+
+def test_ocr_deadline_is_capped_by_request_deadline(monkeypatch):
+    models = fake_client(monkeypatch, resp("ok", finish="STOP"))
+    monkeypatch.setattr(ocr.time, "monotonic", lambda: 1000.0)
+    ocr.ocr_pdf(blank_pdf(), deadline=1000.0 + 20)
+    timeout_ms = models.calls[0]["config"].http_options.timeout
+    assert timeout_ms <= 20_000
+
+
+# --- shared request deadline --------------------------------------------------
+
+class Clock:
+    def __init__(self):
+        self.now = 1000.0
+
+    def monotonic(self):
+        return self.now
+
+
+def test_one_deadline_is_passed_to_ocr_and_analysis(client, monkeypatch):
+    clock = Clock()
+    monkeypatch.setattr(main, "time", clock)
+    seen = {}
+
+    def fake_ocr(content, lang="en", pages=None, deadline=None):
+        seen["ocr"] = deadline
+        clock.now += 30
+        return OCR_TEXT
+
+    def fake_analyze(text, lang="en", deadline=None):
+        seen["analyze"] = deadline
+        return SUMMARY, FLAGS
+
+    monkeypatch.setattr(main, "ocr_pdf", fake_ocr)
+    monkeypatch.setattr(main, "analyze_contract", fake_analyze)
+    assert upload(client, blank_pdf()).status_code == 200
+    request_deadline = 1000.0 + main.REQUEST_BUDGET_SECONDS
+    assert seen["ocr"] == seen["analyze"] == request_deadline
+    assert main.REQUEST_BUDGET_SECONDS < 150
+
+
+def test_analysis_is_not_started_when_budget_is_used_up(client, monkeypatch):
+    clock = Clock()
+    monkeypatch.setattr(main, "time", clock)
+
+    def slow_ocr(content, lang="en", pages=None, deadline=None):
+        clock.now += main.REQUEST_BUDGET_SECONDS - 2  # leaves 2 s: not enough
+        return OCR_TEXT
+
+    monkeypatch.setattr(main, "ocr_pdf", slow_ocr)
+    monkeypatch.setattr(main, "analyze_contract", lambda *a, **k: pytest.fail("must not start"))
+    r = upload(client, blank_pdf(), lang="ru")
+    assert r.status_code == 502 and r.json()["detail"] == msg("ai_failed", "ru")
+
+
+def test_analyze_contract_deadline_is_min_of_own_and_request(monkeypatch):
+    import analysis
+
+    seen = []
+    monkeypatch.setattr(analysis, "make_client", lambda lang="en": object())
+    monkeypatch.setattr(analysis, "_generate", lambda c, m, t, l, d: seen.append(d) or (None, ValueError("x")))
+    monkeypatch.setattr(analysis.time, "monotonic", lambda: 1000.0)
+    with pytest.raises(AnalysisError):
+        analysis.analyze_contract("text", "en", deadline=1000.0 + 15)
+    assert seen == [1015.0]
+
+
+def test_compare_files_shares_one_deadline_with_ocr(client, monkeypatch):
+    clock = Clock()
+    monkeypatch.setattr(compare_router, "time", clock)
+    seen = []
+
+    def fake_ocr(content, lang="en", pages=None, deadline=None):
+        seen.append(deadline)
+        return OCR_TEXT
+
+    monkeypatch.setattr(compare_router, "ocr_pdf", fake_ocr)
+    r = client.post("/api/compare/files", files={
+        "v1": ("a.txt", TXT, "text/plain"), "v2": ("b.pdf", blank_pdf(), "application/pdf"),
+    })
+    assert r.status_code == 200
+    assert seen == [1000.0 + compare_router.REQUEST_BUDGET_SECONDS]
