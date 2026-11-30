@@ -83,6 +83,18 @@ Why our first workaround failed: we chose `gemini-2.5-flash` from memory, withou
 | Workaround | Render → Environment: `GEMINI_MODEL=gemini-3.5-flash-lite`, `GEMINI_TIMEOUT_SECONDS=40` | No | Verified locally with the real API (section 4). **On Render: ☐ verified on ____ by ____** |
 | Permanent fix (S4-06) | Default model `gemini-3.5-flash-lite`. The primary model may use only part of the time budget. Ordered fallback chain (`GEMINI_FALLBACK_MODELS`) that skips models answering 404. Every failed attempt is logged with its real cause. Call timeout 40 s | Yes, PR to `main` with tests (Gemini mocked) | In review |
 
+### Real-API check of the S4-06 code (30.11.2026, developer laptop, team key)
+
+Full analysis of `samples/freelance-agreement.txt` (EN) through the new fallback chain. The broken models were forced in as the primary model on purpose:
+
+| Scenario | Primary model | What happened (from the new per-attempt logs) | Result |
+|---|---|---|---|
+| A: default | `gemini-3.5-flash-lite` | No failed attempts | ✅ 4.2 s, 8 flags |
+| B: primary overloaded | `gemini-3.6-flash` | 4 attempts → `503 UNAVAILABLE` ("high demand"), each logged → fallback `gemini-3.1-flash-lite` | ✅ 31.4 s, 7 flags |
+| C: primary retired | `gemini-2.5-flash` | 1 attempt → `404 NOT_FOUND`, no retry → fallback `gemini-3.1-flash-lite` → `503` → next fallback | ✅ 8.2 s, 7 flags |
+
+Before S4-06, scenarios B and C ended in HTTP 502 with the log line `Gemini request failed: NoneType: None`.
+
 ## 7. Verification checklist (fill in after the Render deploy)
 
 | Test | Expected | Result |
