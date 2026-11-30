@@ -1,13 +1,16 @@
 """FastAPI app — HTTP entry point for the analysis pipeline.
 
 POST /api/analyze  accepts an uploaded file (PDF/DOCX/TXT) or pasted text and
-returns { full_text, summary, flags }. Nothing is stored: the upload lives in
+returns { full_text, summary, flags, ocr }. Nothing is stored: the upload lives in
 memory for the duration of the request only (MVP constraint — no persistence).
+Scanned (image-only) PDFs are read by Gemini OCR first (ocr.py), inside the same
+concurrency-queue slot as the analysis.
 """
 
 import json
 import logging
 import os
+import time
 from pathlib import Path
 from urllib.parse import parse_qs
 
@@ -15,16 +18,25 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
-from analysis import AnalysisError, analyze_contract
-from extraction import ExtractionError, extract_text, prepare_pasted_text
-from limits import Busy, RateLimitExceeded, analysis_queue, client_id, rate_limiter
+from analysis import MIN_ATTEMPT_SECONDS, AnalysisError, analyze_contract
+from extraction import ExtractionError, ScannedPdf, extract_text, finish_text, prepare_pasted_text
+from limits import (
+    MAX_CHARS,
+    MAX_FILE_BYTES,
+    REQUEST_BUDGET_SECONDS,
+    Busy,
+    RateLimitExceeded,
+    analysis_queue,
+    client_id,
+    rate_limiter,
+)
 from messages import msg, normalize_lang
+from compare_router import router as compare_router
+from ocr import check_page_limit, ocr_enabled, ocr_pdf
 from prompts import MAX_FLAGS
 
 logger = logging.getLogger("clausecheck")
 
-MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
-MAX_CHARS = 200_000  # generous single-call limit (~50k tokens)
 BODY_OVERHEAD_BYTES = 512 * 1024  # multipart framing + the other form fields
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -36,9 +48,12 @@ ALLOWED_ORIGINS = [
     o.strip() for o in os.getenv("ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",") if o.strip()
 ]
 
+# POST endpoints that accept uploads and get the early body-size check.
+GUARDED_PATHS = {"/api/analyze", "/api/compare", "/api/compare/files"}
+
 
 class BodySizeLimitMiddleware:
-    """Reject oversized POST /api/analyze bodies before they are buffered.
+    """Reject oversized upload POST bodies (analyze, compare/files) before they are buffered.
 
     Checks Content-Length up front, and also counts bytes of chunked/streamed
     bodies, answering 413 (translated, lang from the query string) as soon as
@@ -49,14 +64,17 @@ class BodySizeLimitMiddleware:
         self.app = app
 
     @staticmethod
-    def limit() -> int:
-        return MAX_FILE_BYTES + BODY_OVERHEAD_BYTES
+    def limit(path: str = "/api/analyze") -> int:
+        if path == "/api/compare":  # JSON with two texts (worst case 4 bytes/char in UTF-8 or escapes)
+            return 2 * MAX_CHARS * 4 + BODY_OVERHEAD_BYTES
+        files = 2 if path == "/api/compare/files" else 1  # compare uploads two files
+        return files * MAX_FILE_BYTES + BODY_OVERHEAD_BYTES
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] != "/api/analyze":
+        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] not in GUARDED_PATHS:
             return await self.app(scope, receive, send)
 
-        limit = self.limit()
+        limit = self.limit(scope["path"])
         headers = {k.lower(): v for k, v in scope["headers"]}
         try:
             declared = int(headers.get(b"content-length", b"0"))
@@ -92,7 +110,11 @@ class BodySizeLimitMiddleware:
     async def _reject(scope, send):
         query = parse_qs(scope.get("query_string", b"").decode("latin-1"))
         lang = normalize_lang((query.get("lang") or ["en"])[0])
-        body = json.dumps({"detail": msg("file_too_large", lang)}).encode("utf-8")
+        if scope["path"] == "/api/compare":
+            text = msg("compare_too_long", lang, limit=MAX_CHARS)
+        else:
+            text = msg("file_too_large", lang)
+        body = json.dumps({"detail": text}).encode("utf-8")
         await send({
             "type": "http.response.start",
             "status": 413,
@@ -106,6 +128,7 @@ class BodySizeLimitMiddleware:
 
 
 app = FastAPI(title="Contract Risk Analysis Assistant", version="0.2.0")
+app.include_router(compare_router)
 
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(
@@ -163,12 +186,17 @@ def analyze(
     lang: str = Form(default="en"),  # UI language: en / ru / kk
 ):
     lang = normalize_lang(lang)
+    # One deadline for the whole request (queue wait + OCR + analysis); it stays
+    # below the frontend's own timeout.
+    deadline = time.monotonic() + REQUEST_BUDGET_SECONDS
 
     # --- Step 1: get plain text from either the upload or the paste --------
     # Counting policy (see limits.py): uploads are rate-limited BEFORE parsing
     # because parsing is the expensive part; pasted text is counted only once
     # it has passed validation.
     counted = False
+    scanned: ScannedPdf | None = None  # image-only PDF waiting for OCR
+    content = b""
     try:
         if file is not None and file.filename:
             _check_rate_limit(request, lang)
@@ -177,7 +205,13 @@ def analyze(
             content = file.file.read(MAX_FILE_BYTES + 1)
             if len(content) > MAX_FILE_BYTES:
                 raise HTTPException(413, msg("file_too_large", lang))
-            full_text = extract_text(file.filename, content)
+            try:
+                full_text = extract_text(file.filename, content)
+            except ScannedPdf as exc:
+                if not ocr_enabled():
+                    raise
+                check_page_limit(exc.pages)  # fail fast, before taking a queue slot
+                scanned, full_text = exc, ""
         elif text and text.strip():
             full_text = prepare_pasted_text(text)
         else:
@@ -185,7 +219,7 @@ def analyze(
     except ExtractionError as exc:
         raise HTTPException(400, msg(exc.key, lang, **exc.params)) from exc
 
-    if len(full_text) > MAX_CHARS:
+    if not scanned and len(full_text) > MAX_CHARS:
         raise HTTPException(
             413, msg("too_long", lang, length=len(full_text), limit=MAX_CHARS)
         )
@@ -195,8 +229,17 @@ def analyze(
 
     # --- Steps 3-4: LLM call + validation, behind the concurrency queue ----
     try:
-        with analysis_queue:
-            summary, flags = analyze_contract(full_text, lang)
+        with analysis_queue.slot(deadline - time.monotonic()):  # one slot covers OCR + analysis
+            if scanned:
+                # OCR output is capped at MAX_CHARS, so no 413 check is needed after it.
+                full_text = finish_text(ocr_pdf(content, lang, pages=scanned.pages, deadline=deadline))
+                content = b""  # the PDF is no longer needed
+            if deadline - time.monotonic() < MIN_ATTEMPT_SECONDS:
+                logger.error("Request budget used up before the analysis could start")
+                raise AnalysisError(msg("ai_failed", lang), status=502)
+            summary, flags = analyze_contract(full_text, lang, deadline=deadline)
+    except ExtractionError as exc:  # OCR found too little text
+        raise HTTPException(400, msg(exc.key, lang, **exc.params)) from exc
     except Busy as exc:
         raise HTTPException(
             503, msg("server_busy", lang), headers={"Retry-After": "30"}
@@ -210,6 +253,7 @@ def analyze(
         "full_text": full_text,
         "summary": summary.model_dump(),
         "flags": [f.model_dump() for f in flags],
+        "ocr": scanned is not None,
     }
 
 

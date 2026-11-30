@@ -69,18 +69,29 @@ class AnalysisError(Exception):
         self.retry_after = retry_after
 
 
-def analyze_contract(full_text: str, lang: str = "en") -> tuple[ContractSummary, list[ClauseFlag]]:
-    """Return (summary, validated flags); texts/errors are in `lang` (en/ru/kk)."""
+def make_client(lang: str = "en"):
+    """Gemini client with the per-call timeout; 503 AnalysisError when no API key is set."""
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         logger.error("GEMINI_API_KEY is not set: add it to backend/.env or the host's environment")
         raise AnalysisError(msg("missing_api_key", lang), status=503)
-
-    client = genai.Client(
+    return genai.Client(
         api_key=api_key,
         http_options=types.HttpOptions(timeout=int(GEMINI_TIMEOUT_SECONDS * 1000)),  # ms
     )
-    deadline = time.monotonic() + ANALYSIS_DEADLINE_SECONDS
+
+
+def analyze_contract(
+    full_text: str, lang: str = "en", deadline: float | None = None
+) -> tuple[ContractSummary, list[ClauseFlag]]:
+    """Return (summary, validated flags); texts/errors are in `lang` (en/ru/kk).
+
+    `deadline` (time.monotonic value) is the caller's overall request deadline;
+    the effective one is the earlier of it and ANALYSIS_DEADLINE_SECONDS.
+    """
+    client = make_client(lang)
+    own = time.monotonic() + ANALYSIS_DEADLINE_SECONDS
+    deadline = own if deadline is None else min(own, deadline)
 
     response, last_exc = _generate(client, MODEL, full_text, lang, deadline)
 

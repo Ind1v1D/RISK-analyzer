@@ -37,7 +37,7 @@ def fresh_limits(monkeypatch):
 def ok_analysis(monkeypatch):
     calls = []
 
-    def fake(text, lang="en"):
+    def fake(text, lang="en", deadline=None):
         calls.append((text, lang))
         return SUMMARY, FLAGS
 
@@ -72,7 +72,8 @@ def test_pasted_text_analysis_returns_full_contract_shape(client, ok_analysis):
     r = client.post("/api/analyze", data={"text": CONTRACT, "lang": "en"})
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"full_text", "summary", "flags"}
+    assert set(body) == {"full_text", "summary", "flags", "ocr"}
+    assert body["ocr"] is False
     assert body["full_text"] == CONTRACT.strip()
     assert body["summary"] == {
         "contract_type": "Freelance services agreement",
@@ -160,7 +161,7 @@ def test_validation_failures_do_not_count_against_rate_limit(client, ok_analysis
 
 
 def test_ai_quota_error_returns_429_with_retry_after(client, monkeypatch):
-    def boom(text, lang="en"):
+    def boom(text, lang="en", deadline=None):
         raise AnalysisError(msg("ai_quota", lang), status=429, retry_after=60)
 
     monkeypatch.setattr(main, "analyze_contract", boom)
@@ -171,7 +172,7 @@ def test_ai_quota_error_returns_429_with_retry_after(client, monkeypatch):
 
 
 def test_ai_failure_returns_502_with_generic_message(client, monkeypatch):
-    def boom(text, lang="en"):
+    def boom(text, lang="en", deadline=None):
         raise AnalysisError(msg("ai_failed", lang))
 
     monkeypatch.setattr(main, "analyze_contract", boom)
@@ -191,7 +192,7 @@ def _slow_analysis(monkeypatch):
     release = threading.Event()
     started = threading.Event()
 
-    def slow(text, lang="en"):
+    def slow(text, lang="en", deadline=None):
         started.set()
         release.wait(5)
         return SUMMARY, FLAGS
@@ -274,7 +275,7 @@ def test_upload_is_rate_limited_before_parsing(client, monkeypatch):
     monkeypatch.setattr(main, "rate_limiter", RateLimiter(1, 1000))
     parsed = []
     monkeypatch.setattr(main, "extract_text", lambda name, content: parsed.append(name) or CONTRACT)
-    monkeypatch.setattr(main, "analyze_contract", lambda t, l="en": (SUMMARY, FLAGS))
+    monkeypatch.setattr(main, "analyze_contract", lambda t, l="en", deadline=None: (SUMMARY, FLAGS))
     files = {"file": ("c.txt", b"data", "text/plain")}
     assert client.post("/api/analyze", files=files).status_code == 200
     r = client.post("/api/analyze", files=files)

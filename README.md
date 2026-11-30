@@ -12,7 +12,7 @@ and can be downloaded as a PDF report.
 ![Vite](https://img.shields.io/badge/Vite-646CFF?logo=vite&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Google-Gemini-4285F4?logo=google&logoColor=white)
 ![Tests](https://img.shields.io/badge/tests-pytest%20%2B%20vitest-brightgreen)
-![Status](https://img.shields.io/badge/status-MVP%20·%20Sprint%203-orange)
+![Status](https://img.shields.io/badge/status-MVP%20·%20Sprint%204-orange)
 
 > [!WARNING]
 > **This tool does not provide legal advice and does not replace a licensed attorney.**
@@ -24,6 +24,7 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
 ## Table of contents
 
 - [Features](#features)
+- [What's new in Sprint 4](#whats-new-in-sprint-4)
 - [What's new in Sprint 3](#whats-new-in-sprint-3)
 - [Tech stack](#tech-stack)
 - [Quick start](#quick-start)
@@ -48,6 +49,9 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
 - 📄 **Upload or paste**: drag-and-drop or file picker (PDF, DOCX, TXT/MD), or plain-text paste.
   PDF text is cleaned up: hyphenated words are rejoined, line breaks inside sentences are removed,
   and page numbers and repeated headers or footers are dropped.
+- 🔍 **OCR for scanned PDFs**: an image-only PDF (up to 20 pages) is read by Gemini, then analysed as
+  usual. The results show a notice to check quotes against the original. Can be switched off with
+  `OCR_ENABLED=0`.
 - 🧾 **Contract summary**: contract type, parties, a 2–3 sentence overview and up to 6 key terms
   (payment, duration, termination, liability, IP, and so on).
 - 🤖 **AI risk analysis**: Gemini flags risky, unclear or unusually one-sided clauses and rates each
@@ -58,6 +62,9 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
   expanded to their full text.
 - 📥 **PDF report**: **Download PDF report** builds a print-ready report (summary, risk counts,
   every flag with its quote and explanation, disclaimer) and opens the browser's *Save as PDF* dialog.
+- 🔎 **Version comparison**: compare two pasted versions or two PDF/DOCX/TXT/MD files. See added,
+  removed, modified and moved clauses, changed key terms, risk changes and an overall verdict.
+  The comparison is rule-based and makes no AI call, except OCR of scanned PDFs (see above). Nothing is stored.
 - 🛡️ **Disclaimers**: a clear AI disclaimer at the top of the results, a privacy note before
   upload, and a persistent disclaimer on every screen.
 - 🌍 **Three interface languages**: English, Русский, Қазақша. The AI's summary, explanations and
@@ -67,8 +74,14 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
   when the Gemini quota runs out.
 - 🔒 **No persistence**: documents are processed in memory for the duration of the request only.
 
-**Out of scope (intentionally):** accounts/auth, version comparison, editing/redlining,
-document storage, automated decisions.
+**Out of scope (intentionally):** accounts/auth, editing/redlining, document storage,
+automated decisions.
+
+## What's new in Sprint 4
+
+| Card  | Item | What changed |
+| ----- | ---- | ------------ |
+| S4-03 | OCR for scanned PDFs | A PDF with no text layer is sent to Gemini for text recognition (`backend/ocr.py`), at most `OCR_MAX_PAGES` pages (default 20, otherwise a clear error). The OCR step and the analysis share one queue slot. `/api/analyze` and `/api/compare/files` return `ocr: true/false`, and the UI shows a "check quotes against the original" notice. `OCR_ENABLED=0` restores the old "no text found" behaviour. |
 
 ## What's new in Sprint 3
 
@@ -208,6 +221,19 @@ npm run dev
 
 Open <http://localhost:5173>. The Vite dev server proxies `/api` to the backend.
 
+### Run backend regression tests
+
+With the dev dependencies installed (`pip install -r backend/requirements-dev.txt`), run from the
+repository root:
+
+```bash
+backend/.venv/Scripts/python.exe -m pytest backend/tests -q   # Windows; on Linux/macOS: backend/.venv/bin/python
+```
+
+Gemini is mocked, so no API key or network is needed. The suite covers analysis ordering and
+retries, extraction, limits, messages, the HTTP API and the version comparison (including its
+work bounds).
+
 **Health check:** <http://localhost:8000/api/health> should return `{"status":"ok"}`.
 
 ---
@@ -225,7 +251,10 @@ All backend settings live in `backend/.env` (copy `backend/.env.example`).
 | `RATE_LIMIT_PER_DAY`      | `50`                                           | Analyses per client per day (`0` = off) |
 | `MAX_CONCURRENT_ANALYSES` | `2`                                            | Gemini calls running at once; extra requests wait in the queue |
 | `QUEUE_TIMEOUT_SECONDS`   | `30`                                           | How long a request may wait for a slot before HTTP 503 |
+| `OCR_ENABLED`             | `1`                                            | `0` = no OCR; scanned PDFs get the "no text found" error |
+| `OCR_MAX_PAGES`           | `20`                                           | Longest scanned PDF (in pages) that is sent to OCR |
 | `GEMINI_TIMEOUT_SECONDS`  | `60`                                           | Timeout of a single Gemini call |
+| `REQUEST_BUDGET_SECONDS`  | `140`                                          | One shared deadline for queue wait + OCR + analysis of a request; must stay below the frontend's 150 s timeout |
 | `ANALYSIS_DEADLINE_SECONDS` | `110`                                        | Total time budget for all attempts plus the fallback model (stays under the frontend's 150 s timeout) |
 | `TRUST_PROXY`             | `0`                                            | `1` = read the client IP from `X-Forwarded-For` (only behind a trusted proxy) |
 | `TRUSTED_PROXY_HOPS`      | `1`                                            | Which `X-Forwarded-For` entry, counted from the end, is the real client (1 = the last, added by your proxy) |
@@ -251,6 +280,9 @@ single-service deployment.
 5. Use **☀️/🌙** to switch the theme and **⚙️ Settings** to change the interface language.
 6. No contract at hand? Click **See Example Analysis** to run the bundled sample
    (`samples/freelance-agreement.txt`, a freelance agreement with planted risky clauses).
+7. Choose **Compare versions** in the navigation to paste two versions or upload both files.
+   Review the changed clauses, key terms, and the rule-based risk verdict. Uploaded files
+   are processed in memory and discarded after the request (uploads over 1 MB may be briefly spooled to a temp file that is deleted on close).
 
 ---
 
@@ -263,10 +295,12 @@ upload/paste → extract + clean → limits  → Gemini call      → validate +
 ```
 
 1. **Upload**: `POST /api/analyze` receives a multipart file *or* pasted text (`backend/main.py`).
-   Uploads are read up to 10 MB; text is limited to 200k characters. Nothing is written to disk.
+   Uploads are read up to 10 MB; text is limited to 200k characters. Nothing is stored; the server keeps no copy of your documents (framework upload buffering may briefly spool files over 1 MB to a temporary file that is deleted on close).
 2. **Extract and clean**: `pypdf` / `python-docx` / direct decode (`backend/extraction.py`).
    PDF pages are cleaned up: hyphen joins, rejoined lines, page numbers and repeated headers or
-   footers removed. Scanned, empty, or password-protected documents get a clear error.
+   footers removed. A scanned PDF (no text layer) goes to Gemini OCR (`backend/ocr.py`, inside the
+   same queue slot as the analysis) when `OCR_ENABLED=1` and it has at most `OCR_MAX_PAGES` pages.
+   Empty or password-protected documents get a clear error.
 3. **Limits**: the client's minute/day quota is checked and the request takes a slot in the
    analysis queue (`backend/limits.py`).
 4. **LLM call**: the text is sent to Gemini with a system prompt (`backend/prompts.py`). The prompt
@@ -286,6 +320,7 @@ upload/paste → extract + clean → limits  → Gemini call      → validate +
 | Situation                                   | HTTP | What the user sees |
 | ------------------------------------------- | ---- | ------------------ |
 | No input, text under 50 characters, unreadable/unsupported/encrypted file | 400 | Translated explanation |
+| Scanned PDF with more than `OCR_MAX_PAGES` pages | 400 | "Too many pages for text recognition" (translated) |
 | File over 10 MB or text over 200,000 characters | 413 | Translated explanation (oversized bodies are cut off before they are fully received) |
 | More than `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_DAY` analyses | 429 + `Retry-After` | "Too many requests" + "try again in N s" |
 | Gemini quota exhausted (no backoff; one fallback attempt) | 429 + `Retry-After` | "AI quota reached, try later" |
@@ -306,10 +341,17 @@ bypass the limit. Limits and the queue are in memory per server process, so run 
 
 | Method | Route          | Body / query                                   | Response |
 | ------ | -------------- | ---------------------------------------------- | -------- |
-| `POST` | `/api/analyze` | multipart: `file` (PDF/DOCX/TXT/MD) **or** `text`; optional `lang` (`en` \| `ru` \| `kk`) | `{ full_text, summary, flags }` |
+| `POST` | `/api/analyze` | multipart: `file` (PDF/DOCX/TXT/MD) **or** `text`; optional `lang` (`en` \| `ru` \| `kk`) | `{ full_text, summary, flags, ocr }` |
 | `GET`  | `/api/sample`  | optional `?lang=en\|ru\|kk`                    | `{ text }` (demo contract) |
 | `GET`  | `/api/config`  | none                                           | `{ max_file_mb, max_chars, max_flags }` |
 | `GET`  | `/api/health`  | none                                           | `{ status: "ok" }` |
+| `POST` | `/api/compare` | JSON: `{ "v1": "...", "v2": "..." }`; optional `?lang=` | `{ verdict, summary, changes, disclaimer }` |
+| `POST` | `/api/compare/files` | multipart: `v1`, `v2` (PDF/DOCX/TXT/MD); optional `?lang=` | `{ verdict, summary, changes, disclaimer, ocr }` |
+
+Both compare routes share the per-client rate limit and the concurrency queue of `/api/analyze`
+(429 / 503 with `Retry-After`), accept up to 10 MB and 200,000 characters per version and at most
+1,000 clauses per version. Comparison makes no AI call, except OCR of scanned PDFs in
+`/api/compare/files`, which uses Gemini.
 
 **Response of `/api/analyze`**
 
@@ -343,7 +385,7 @@ curl -X POST http://localhost:8000/api/analyze \
 ## Testing
 
 ```bash
-# Backend: 172 regression tests (Gemini is mocked, no API quota used)
+# Backend: 237 regression tests (Gemini is mocked, no API quota used)
 cd backend
 pip install -r requirements-dev.txt
 python -m pytest -q
@@ -391,7 +433,10 @@ RISK-analyzer/
 ├── backend/
 │   ├── main.py          # FastAPI app, routes, status codes, static frontend serving
 │   ├── extraction.py    # PDF/DOCX/TXT → clean text (incl. PDF layout cleanup)
+│   ├── ocr.py           # Gemini OCR for scanned (image-only) PDFs
 │   ├── limits.py        # per-client rate limiter + analysis queue
+│   ├── contract_compare.py # clause alignment, key terms, diffs, risk verdict (rule-based)
+│   ├── compare_router.py # POST /api/compare and /api/compare/files
 │   ├── analysis.py      # Gemini call, retries/fallback, validation, ordering
 │   ├── prompts.py       # system prompt, risk rubric, JSON schema (summary + flags), MAX_FLAGS
 │   ├── messages.py      # user-facing messages in en / ru / kk
@@ -407,9 +452,9 @@ RISK-analyzer/
 │       ├── i18n/        # translations (en / ru / kk) + I18nContext
 │       ├── theme/       # ThemeContext (light / dark)
 │       ├── lib/spans.js # locate excerpts for highlighting (+ spans.test.js)
-│       ├── components/  # Navbar, Hero, InputCard, LoadingState, Results, SummaryCard,
+│       ├── components/  # Navbar, Hero, InputCard, Compare, LoadingState, Results, SummaryCard,
 │       │                # HighlightedText, FlagPanel, PrintReport, modals, Disclaimer
-│       └── styles/      # global.css, Hero.css, Results.css, Print.css
+│       └── styles/      # global.css, Hero.css, Results.css, Print.css, Compare.css
 ├── samples/             # demo contract with planted risky clauses
 └── README.md
 ```
@@ -438,6 +483,8 @@ RISK-analyzer/
 
 ClauseCheck itself stores nothing: documents live in memory for the request only, and the PDF report
 is generated in your browser. However, **the contract text is sent to the Google Gemini API**.
+Scanned (image-only) PDFs are sent to Gemini **as a file** so it can read the text (OCR); they are
+not stored or written to disk by ClauseCheck.
 On the **free tier, Google may use submitted content to improve its products**. Use a paid key
 (billing enabled) before analysing real client documents, and don't upload confidential contracts
 until you have reviewed Google's API terms.
@@ -451,7 +498,7 @@ until you have reviewed Google's API terms.
 | "Too many requests" (429)                 | Wait for the time shown, or raise `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_DAY` for local testing. |
 | "AI quota reached" (429)                  | The Gemini free-tier quota is used up; wait or switch to a paid key. |
 | "Server is busy" (503)                    | Too many analyses at once; retry, or raise `MAX_CONCURRENT_ANALYSES`. |
-| "No text found" for a PDF                 | The PDF is probably a scan (images only). OCR is not supported yet. Paste the text instead. |
+| "No text found" for a PDF                 | The PDF is probably a scan and OCR is off (`OCR_ENABLED=0`) or the text could not be read. Paste the text instead. Scans over `OCR_MAX_PAGES` pages get a separate "too many pages" message. |
 | Password-protected PDF error              | Remove the password (re-save the PDF) and upload again. |
 | PowerShell blocks `activate`              | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, then activate again. |
 | Some flags have no inline highlight       | The model paraphrased the excerpt; the explanation is still in the side panel. |
@@ -473,7 +520,6 @@ until you have reviewed Google's API terms.
 **Possible next steps**
 
 - [ ] Chunking for long documents
-- [ ] OCR for scanned PDFs
 - [ ] Shared rate limits (Redis) for multi-instance deployments
 - [ ] Multi-language contract support beyond the three UI languages
 - [ ] Markdown/DOCX export of the analysis

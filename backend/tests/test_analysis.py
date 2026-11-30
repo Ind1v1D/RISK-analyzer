@@ -304,3 +304,23 @@ def test_missing_api_key_message_is_generic_and_hint_is_logged(monkeypatch, capl
             analysis.analyze_contract("text", "en")
     assert ".env" not in str(err.value)
     assert "GEMINI_API_KEY" in caplog.text
+
+
+# ---- model call determinism (from CR-01 branch, IMP-2) ---------------------------
+
+def test_model_call_uses_zero_temperature_and_fixed_seed():
+    captured = {}
+
+    class CapturingModels:
+        def generate_content(self, **kwargs):
+            captured.update(kwargs)
+            return SimpleNamespace(text='{"flags": []}', parsed=None)
+
+    client = SimpleNamespace(models=CapturingModels())
+    response, error = analysis._generate(client, "test-model", "Sample contract")
+
+    assert error is None
+    assert response is not None
+    assert captured["config"].temperature == analysis.TEMPERATURE == 0.0
+    assert captured["config"].seed == analysis.SEED
+    assert isinstance(captured["config"].seed, int)
