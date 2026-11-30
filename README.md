@@ -52,8 +52,8 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
 - 🔍 **OCR for scanned PDFs**: an image-only PDF (up to 20 pages) is read by Gemini, then analysed as
   usual. The results show a notice to check quotes against the original. Can be switched off with
   `OCR_ENABLED=0`.
-- 🧾 **Contract summary**: contract type, parties, a 2–3 sentence overview and up to 6 key terms
-  (payment, duration, termination, liability, IP, and so on).
+- 🧾 **Contract summary** (Business plan): contract type, parties, a 2–3 sentence overview and up
+  to 6 key terms (payment, duration, termination, liability, IP, and so on).
 - 🤖 **AI risk analysis**: Gemini flags risky, unclear or unusually one-sided clauses and rates each
   one **High / Medium / Low** against a calibrated rubric, judged from the signer's point of view.
   Explanations are hedged and use everyday language. At most 12 flags are returned, most serious first.
@@ -75,8 +75,8 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
 - 👤 **Accounts and plans (freemium)**: sign up with email + password, see your plan and a
   "3 / 10 analyses this month" meter in the navbar, and switch plans in a **demo checkout** (no
   payment is taken, there are no card fields). Free: 1 analysis/month, Basic (2,990 KZT): 10,
-  Business (9,990 KZT): 40. Guests get the Free quota. Comparing versions and the bundled example
-  are never counted.
+  Business (9,990 KZT): 40 plus the contract summary and the PDF report. Guests get the Free plan.
+  Comparing versions and the bundled example are never counted.
 - 🔒 **Documents are never stored**: they are processed in memory for the duration of the request
   only. The only data kept is the account (email + password hash), sessions and monthly counters.
 
@@ -370,7 +370,25 @@ bypass the limit. Limits and the queue are in memory per server process, so run 
 | Basic    | 2,990 KZT/month  | 10 |
 | Business | 9,990 KZT/month  | 40 |
 
-- The numbers live in one dict, `PLANS` in `backend/plans.py`; the UI reads them from `GET /api/plans`.
+**Features per plan** (business case, SIS 6–7):
+
+| Feature                                          | Free | Basic | Business |
+| ------------------------------------------------ | :--: | :---: | :------: |
+| Risky clauses, explanations, risk levels         | ✓    | ✓     | ✓        |
+| Highlighting in the contract text                | ✓    | ✓     | ✓        |
+| Contract summary (US6)                           | –    | –     | ✓        |
+| PDF report download (US7)                        | –    | –     | ✓        |
+| Version comparison (not counted)                 | ✓    | ✓     | ✓        |
+
+- The numbers and the feature map live in one dict, `PLANS` in `backend/plans.py`; the UI reads
+  them from `GET /api/plans` and `GET /api/account` (`features: { summary, pdf_report }`).
+- The summary is enforced **on the server**: for Free, Basic and guests `/api/analyze` returns
+  `"summary": null` plus `"features": {"summary": false, "pdf_report": false}`, and the UI shows a
+  locked card with **See plans**. The PDF report is built in the browser from the analysis, so its
+  lock is a UI gate (button locked, print view not rendered); the summary it would contain is never
+  sent. After an upgrade, the next analysis includes both (the current result says "analyze again").
+  The bundled example follows the caller's plan like any other analysis.
+- With `PLANS_ENABLED=0` every feature is allowed (the behaviour before S4-05).
 - A month is a calendar month in UTC (`YYYY-MM`). Signed-in users are counted per account, guests
   per client IP (the same key as the rate limiter) on the Free quota.
 - **Only successful analyses count.** The quota is checked *after* input validation and the rate
@@ -383,6 +401,24 @@ bypass the limit. Limits and the queue are in memory per server process, so run 
 - Upgrading or downgrading keeps this month's counter: after using 1 analysis on Free, Basic
   allows 9 more this month.
 - The per-minute/per-day rate limits above still apply on every plan.
+
+### Demo script (plans)
+
+Needs `DEMO_ACCOUNTS=1`, `DEMO_PASSWORD` and `DEMO_CHECKOUT=1` (preset in `render.yaml` except the
+password). Demo accounts keep their monthly usage until the service restarts, so redeploy/restart
+before the presentation.
+
+1. As a guest, note "Free plan: 1 analysis per month" under the input. Analyze a contract, then try
+   a second one: **402** with "See plans" / "Sign in".
+2. Sign in as `free@demo.clausecheck`. Run **See Example Analysis** (free of quota): the flags are
+   there, but the summary is a **locked card** ("available on the Business plan") and
+   **Download PDF report** is locked.
+3. Click **See plans**: three cards, "Demo checkout — no payment is taken", Business lists
+   "Contract summary" and "PDF report download". Choose **Switch to Business (demo, no payment)**.
+   The locked card now says "analyze again", and the meter shows the Business limit (40).
+4. Analyze again: the **contract summary** appears and **Download PDF report** works.
+5. Optional: `basic@demo.clausecheck` shows 10 per month without the summary;
+   `business@demo.clausecheck` has everything from the start.
 
 ---
 
@@ -443,9 +479,12 @@ Both compare routes share the per-client rate limit and the concurrency queue of
     { "clause_text": "…verbatim excerpt…", "risk_level": "High", "explanation": "…" }
   ],
   "ocr": false,
-  "usage": { "plan": "basic", "used": 3, "limit": 10, "period": "2026-12" }
+  "usage": { "plan": "business", "used": 3, "limit": 40, "period": "2026-12" },
+  "features": { "summary": true, "pdf_report": true }
 }
 ```
+
+`summary` is `null` unless the caller's plan includes it (Business, or `PLANS_ENABLED=0`); `features` says which plan features this analysis had.
 
 Errors return `{ "detail": "..." }`, translated into the requested `lang` (see [Limits and quotas](#limits-and-quotas)).
 
@@ -462,7 +501,7 @@ curl -X POST http://localhost:8000/api/analyze \
 ## Testing
 
 ```bash
-# Backend: 336 regression tests (Gemini is mocked, no API quota used)
+# Backend: 344 regression tests (Gemini is mocked, no API quota used)
 cd backend
 pip install -r requirements-dev.txt
 python -m pytest -q
@@ -623,7 +662,9 @@ until you have reviewed Google's API terms.
 - Compare OCR (scanned files in `/api/compare/files`) uses Gemini but is outside the analysis quota.
 - The bundled example calls Gemini without using the quota; caching its result is future work.
 - Guests are counted per IP; IPv6 guests are not grouped by /64, and people behind one shared IP share one Free analysis.
-- The checkout is a demo (`DEMO_CHECKOUT=1`): plans change without payment, and plan features are not gated yet (only the monthly limit differs).
+- The checkout is a demo (`DEMO_CHECKOUT=1`): plans change without payment.
+- Free/Basic analyses still ask Gemini for the summary and the server drops it, so those calls pay for summary tokens that are never shown (a summary-free prompt variant is future work).
+- The PDF report is generated in the browser, so its Business-only lock is a UI gate; the summary in it is server-enforced.
 - The PDF cleanup is heuristic: multi-column layouts and complex tables may still come out imperfect.
 - The PDF report uses the browser's print dialog (*Save as PDF*) rather than a direct file download.
 - Highlights require the model to reproduce clause text verbatim; unmatched flags appear only in the panel.
