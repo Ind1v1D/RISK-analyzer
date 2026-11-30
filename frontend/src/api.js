@@ -76,3 +76,23 @@ export function analyzeContract({ file = null, text = '', lang = 'en', signal = 
 export function fetchSample(lang = 'en', signal = null) {
   return request(`/api/sample?lang=${encodeURIComponent(lang)}`, {}, signal)
 }
+
+/** Compare two pasted versions or two uploaded files (same error handling as analyze). */
+export function compareContracts({ v1 = '', v2 = '', files = null, lang = 'en', signal = null }) {
+  const query = `?lang=${encodeURIComponent(lang)}`
+  if (files?.[0] && files?.[1]) {
+    const form = new FormData()
+    form.append('v1', files[0])
+    form.append('v2', files[1])
+    return request(`/api/compare/files${query}`, { method: 'POST', body: form }, signal)
+  }
+  return request(
+    `/api/compare${query}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ v1, v2 }),
+    },
+    signal,
+  )
+}
