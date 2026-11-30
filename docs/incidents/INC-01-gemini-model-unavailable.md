@@ -91,7 +91,7 @@ Full analysis of `samples/freelance-agreement.txt` (EN) through the new fallback
 |---|---|---|---|
 | A: default | `gemini-3.5-flash-lite` | No failed attempts | ✅ 4.2 s, 8 flags |
 | B: primary overloaded | `gemini-3.6-flash` | 4 attempts → `503 UNAVAILABLE` ("high demand"), each logged → fallback `gemini-3.1-flash-lite` | ✅ 31.4 s, 7 flags |
-| C: primary retired | `gemini-2.5-flash` | 1 attempt → `404 NOT_FOUND`, no retry → fallback `gemini-3.1-flash-lite` → `503` → next fallback | ✅ 8.2 s, 7 flags |
+| C: primary retired | `gemini-2.5-flash` | 1 attempt → `404 NOT_FOUND`, no retry → fallback `gemini-3.1-flash-lite` → `503` (a fallback gets one retry) → answer | ✅ 8.2 s, 7 flags |
 
 Before S4-06, scenarios B and C ended in HTTP 502 with the log line `Gemini request failed: NoneType: None`.
 
