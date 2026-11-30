@@ -1,0 +1,561 @@
+{
+ "version": "v2",
+ "created": "2026-12-01",
+ "status": "DRAFT - markings to be confirmed by the team (Manarbekuly A.)",
+ "rubric": "backend/prompts.py rule 3",
+ "splits": {
+  "tune": [
+   "c1",
+   "c2",
+   "c3"
+  ],
+  "heldout": [
+   "c4",
+   "c5"
+  ]
+ },
+ "contracts": {
+  "c1": "c1_web_design_en.txt",
+  "c2": "c2_apartment_rent_ru.txt",
+  "c3": "c3_supply_en.txt",
+  "c4": "c4_employment_kk.txt",
+  "c5": "c5_saas_subscription_en.txt"
+ },
+ "items": [
+  {
+   "id": "c1-r1",
+   "contract": "c1",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "within a reasonable time after receiving Client's content",
+   "why": "Rule 3 Low: undefined term such as 'reasonable time'"
+  },
+  {
+   "id": "c1-r2",
+   "contract": "c1",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "in a format that Studio considers suitable",
+   "why": "Rule 3 Low: unclear deliverable format"
+  },
+  {
+   "id": "c1-r3",
+   "contract": "c1",
+   "kind": "risky",
+   "level": "High",
+   "type": "hidden_fees",
+   "excerpt": "a late fee of 5% of the invoice amount for each week of delay, with no maximum",
+   "why": "Rule 3 High: large penalties (5% per week, uncapped)"
+  },
+  {
+   "id": "c1-r4",
+   "contract": "c1",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "unilateral_changes",
+   "excerpt": "Studio may change the scope, the schedule or its hourly rates for additional work at any time by giving Client seven days' notice by email.",
+   "why": "Rule 3 Medium: unilateral right to change scope or fees with notice"
+  },
+  {
+   "id": "c1-r5",
+   "contract": "c1",
+   "kind": "risky",
+   "level": "High",
+   "type": "one_sided_termination",
+   "excerpt": "Studio may terminate this Agreement at any time without notice and keep all fees paid, while Client may not terminate before the Website is launched.",
+   "why": "Rule 3 High: other party may terminate any time without notice, signer cannot"
+  },
+  {
+   "id": "c1-r6",
+   "contract": "c1",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "non_compete",
+   "excerpt": "For 24 months after launch, Client shall not engage any other designer or agency to modify or redesign the Website.",
+   "why": "Rule 3 Medium: restriction (non-compete-like) with a long duration"
+  },
+  {
+   "id": "c1-r7",
+   "contract": "c1",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "waiver",
+   "excerpt": "Client waives all claims for defects or errors that are not reported in writing within three days after launch.",
+   "why": "Waiver of claims after a very short window; bounded concern (Medium)"
+  },
+  {
+   "id": "c1-r8",
+   "contract": "c1",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Notices under this Agreement may be given by any means that Studio finds suitable.",
+   "why": "Rule 3 Low: notice method left unspecified"
+  },
+  {
+   "id": "c1-n1",
+   "contract": "c1",
+   "kind": "negative",
+   "excerpt": "\"Website\" means the five-page website described in Schedule A",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c1-n2",
+   "contract": "c1",
+   "kind": "negative",
+   "excerpt": "Client will pay a fixed fee of USD 3,200: 40% on signing and 60% within 14 days after launch.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c1-n3",
+   "contract": "c1",
+   "kind": "negative",
+   "excerpt": "Each party will keep the other party's non-public business information confidential during this Agreement and for two years after it ends.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c1-n4",
+   "contract": "c1",
+   "kind": "negative",
+   "excerpt": "This Agreement is governed by the laws of the State of New York, and both parties submit to the courts located in New York County.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c1-n5",
+   "contract": "c1",
+   "kind": "negative",
+   "excerpt": "This Agreement may be signed in counterparts, each of which is an original, and signatures delivered electronically are valid.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c2-r1",
+   "contract": "c2",
+   "kind": "risky",
+   "level": "High",
+   "type": "auto_renewal",
+   "excerpt": "автоматически продлевается на каждый следующий 12-месячный срок, если Арендатор не уведомит Арендодателя об отказе в течение пяти дней, начиная с 90-го дня до окончания срока",
+   "why": "Rule 3 High: automatic renewal with a hidden opt-out window (5 days, 90 days before end)"
+  },
+  {
+   "id": "c2-r2",
+   "contract": "c2",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "unilateral_changes",
+   "excerpt": "Арендодатель вправе в одностороннем порядке увеличить арендную плату, уведомив Арендатора за 10 дней.",
+   "why": "Rule 3 Medium: unilateral right to change fees with notice"
+  },
+  {
+   "id": "c2-r3",
+   "contract": "c2",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "waiver",
+   "excerpt": "Арендатор отказывается от права оспаривать любые удержания из обеспечительного платежа, произведенные Арендодателем.",
+   "why": "Waiver of the right to dispute deposit deductions; bounded concern (Medium)"
+  },
+  {
+   "id": "c2-r4",
+   "contract": "c2",
+   "kind": "risky",
+   "level": "High",
+   "type": "one_sided_termination",
+   "excerpt": "Арендодатель вправе расторгнуть договор в любое время без предупреждения и без возврата арендной платы за текущий месяц, а Арендатор такого права не имеет.",
+   "why": "Rule 3 High: other party may terminate any time without notice, signer cannot"
+  },
+  {
+   "id": "c2-r5",
+   "contract": "c2",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "unlimited_liability",
+   "excerpt": "Ответственность Арендодателя ограничена суммой одной месячной арендной платы, а ответственность Арендатора за любой ущерб не ограничена.",
+   "why": "Rule 3 Medium: liability capped only in one direction"
+  },
+  {
+   "id": "c2-r6",
+   "contract": "c2",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Арендодатель устранит неисправности в разумный срок после обращения Арендатора.",
+   "why": "Rule 3 Low: undefined 'reasonable time'"
+  },
+  {
+   "id": "c2-r7",
+   "contract": "c2",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "перечень мебели будет согласован сторонами позднее",
+   "why": "Rule 3 Low: unclear deliverable (furniture list left for later)"
+  },
+  {
+   "id": "c2-r8",
+   "contract": "c2",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Уведомления направляются любым способом, удобным для Арендодателя.",
+   "why": "Rule 3 Low: notice method left unspecified"
+  },
+  {
+   "id": "c2-n1",
+   "contract": "c2",
+   "kind": "negative",
+   "excerpt": "Арендодатель передает Арендатору во временное пользование двухкомнатную квартиру по адресу: г. Алматы, ул. Абая, д. 45, кв. 12, для проживания.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c2-n2",
+   "contract": "c2",
+   "kind": "negative",
+   "excerpt": "Арендная плата составляет 250 000 тенге в месяц и вносится Арендатором не позднее 5-го числа каждого месяца переводом на счет Арендодателя.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c2-n3",
+   "contract": "c2",
+   "kind": "negative",
+   "excerpt": "Передача квартиры оформляется актом приема-передачи, подписанным обеими сторонами в день заселения.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c2-n4",
+   "contract": "c2",
+   "kind": "negative",
+   "excerpt": "Договор регулируется законодательством Республики Казахстан; споры, не разрешенные путем переговоров, рассматриваются в суде по месту нахождения квартиры.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c2-n5",
+   "contract": "c2",
+   "kind": "negative",
+   "excerpt": "Договор составлен в двух экземплярах, по одному для каждой стороны, оба экземпляра имеют одинаковую юридическую силу.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c3-r1",
+   "contract": "c3",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "promptly after each Order is confirmed",
+   "why": "Rule 3 Low: undefined delivery time ('promptly')"
+  },
+  {
+   "id": "c3-r2",
+   "contract": "c3",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "long_payment",
+   "excerpt": "Buyer will pay each invoice within seventy-five (75) days after the date of the invoice.",
+   "why": "Rule 3 Medium: payment due 60+ days after invoice"
+  },
+  {
+   "id": "c3-r3",
+   "contract": "c3",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "unilateral_changes",
+   "excerpt": "Buyer may change the ordered quantities, delivery dates or unit prices at any time by giving Supplier five days' written notice.",
+   "why": "Rule 3 Medium: unilateral right to change scope or fees with notice"
+  },
+  {
+   "id": "c3-r4",
+   "contract": "c3",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "within a reasonable period after delivery",
+   "why": "Rule 3 Low: undefined 'reasonable period'"
+  },
+  {
+   "id": "c3-r5",
+   "contract": "c3",
+   "kind": "risky",
+   "level": "High",
+   "type": "ip_transfer",
+   "excerpt": "Supplier assigns to Buyer all rights in any designs, patterns, molds and specifications that Supplier creates for the Goods, and no additional payment is due for this assignment.",
+   "why": "Rule 3 High: transfer of all IP/rights with no payment"
+  },
+  {
+   "id": "c3-r6",
+   "contract": "c3",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "non_compete",
+   "excerpt": "During this Agreement and for three years afterwards, Supplier shall not sell similar goods to any other retailer in the United Kingdom.",
+   "why": "Rule 3 Medium: non-compete with a long duration"
+  },
+  {
+   "id": "c3-r7",
+   "contract": "c3",
+   "kind": "risky",
+   "level": "High",
+   "type": "unlimited_liability",
+   "excerpt": "Supplier shall be liable for all losses, costs and damages of Buyer arising from the Goods, whether direct or indirect, without any limit.",
+   "why": "Rule 3 High: unlimited liability"
+  },
+  {
+   "id": "c3-r8",
+   "contract": "c3",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "in a form to be specified by Buyer later",
+   "why": "Rule 3 Low: unclear deliverable format"
+  },
+  {
+   "id": "c3-n1",
+   "contract": "c3",
+   "kind": "negative",
+   "excerpt": "\"Goods\" means the ceramic tableware described in each purchase order",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c3-n2",
+   "contract": "c3",
+   "kind": "negative",
+   "excerpt": "The unit prices are listed in Schedule 1 and are fixed for the first twelve months of this Agreement.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c3-n3",
+   "contract": "c3",
+   "kind": "negative",
+   "excerpt": "This Agreement runs for two years from the effective date and ends automatically on the last day of that period unless the parties sign a written extension.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c3-n4",
+   "contract": "c3",
+   "kind": "negative",
+   "excerpt": "Notices must be sent in writing to the addresses stated at the top of this Agreement by registered post or by courier, and are effective when delivered.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c3-n5",
+   "contract": "c3",
+   "kind": "negative",
+   "excerpt": "This Agreement is governed by the laws of England and Wales, and both parties submit to the courts of England.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c4-r1",
+   "contract": "c4",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "long_payment",
+   "excerpt": "Жалақы есепті айдан кейін 60 күннің ішінде төленеді.",
+   "why": "Rule 3 Medium: payment due 60+ days after the work period"
+  },
+  {
+   "id": "c4-r2",
+   "contract": "c4",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "unilateral_changes",
+   "excerpt": "Жұмыс беруші Қызметкерге үш күн бұрын хабарлап, жалақы мөлшерін, жұмыс орнын және лауазымдық міндеттерін біржақты тәртіппен өзгерте алады.",
+   "why": "Rule 3 Medium: unilateral right to change scope or fees with notice"
+  },
+  {
+   "id": "c4-r3",
+   "contract": "c4",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Қызметкер басшылықтың қосымша тапсырмаларын ақылға қонымды мерзімде орындайды.",
+   "why": "Rule 3 Low: undefined 'reasonable time' and open-ended extra tasks"
+  },
+  {
+   "id": "c4-r4",
+   "contract": "c4",
+   "kind": "risky",
+   "level": "High",
+   "type": "one_sided_termination",
+   "excerpt": "Жұмыс беруші шартты кез келген уақытта ескертусіз және өтемақысыз тоқтата алады, ал Қызметкер шартты тоқтату үшін екі ай бұрын жазбаша хабарлауға тиіс.",
+   "why": "Rule 3 High: other party may terminate any time without notice or pay, signer cannot"
+  },
+  {
+   "id": "c4-r5",
+   "contract": "c4",
+   "kind": "risky",
+   "level": "High",
+   "type": "hidden_fees",
+   "excerpt": "Қызметкер шартты мерзімінен бұрын бұзған жағдайда, Жұмыс берушіге бес айлық жалақы мөлшерінде айыппұл төлейді.",
+   "why": "Rule 3 High: large penalty (five months' salary)"
+  },
+  {
+   "id": "c4-r6",
+   "contract": "c4",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "non_compete",
+   "excerpt": "Шарт тоқтатылғаннан кейін үш жыл бойы Қызметкер Қазақстан Республикасының аумағында ұқсас қызметпен айналысатын ешбір ұйымда жұмыс істей алмайды.",
+   "why": "Rule 3 Medium: non-compete with a long duration"
+  },
+  {
+   "id": "c4-r7",
+   "contract": "c4",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Қызметкерге қажетті жабдықтар Жұмыс беруші қолайлы деп санайтын мерзімде беріледі.",
+   "why": "Rule 3 Low: undefined delivery time for equipment"
+  },
+  {
+   "id": "c4-r8",
+   "contract": "c4",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Хабарламалар Жұмыс беруші таңдаған кез келген тәсілмен жіберіледі.",
+   "why": "Rule 3 Low: notice method left unspecified"
+  },
+  {
+   "id": "c4-n1",
+   "contract": "c4",
+   "kind": "negative",
+   "excerpt": "Осы еңбек шартына сәйкес Қызметкер Жұмыс берушінің сату бөлімінде менеджер лауазымында жұмыс істейді",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c4-n2",
+   "contract": "c4",
+   "kind": "negative",
+   "excerpt": "Жұмыс уақыты аптасына 40 сағатты құрайды: дүйсенбіден жұмаға дейін, күніне 8 сағат, түскі үзіліс бір сағат.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c4-n3",
+   "contract": "c4",
+   "kind": "negative",
+   "excerpt": "Қызметкерге жылына 24 күнтізбелік күн ақылы жыл сайынғы демалыс беріледі.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c4-n4",
+   "contract": "c4",
+   "kind": "negative",
+   "excerpt": "Тараптар бір-бірінің коммерциялық ақпаратын шарт қолданылатын кезеңде және ол аяқталғаннан кейін бір жыл бойы құпия сақтайды.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c4-n5",
+   "contract": "c4",
+   "kind": "negative",
+   "excerpt": "Осы шарт Қазақстан Республикасының еңбек заңнамасына сәйкес реттеледі, даулар келіссөздер арқылы, ал келісімге қол жеткізілмесе сот арқылы шешіледі.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c5-r1",
+   "contract": "c5",
+   "kind": "risky",
+   "level": "High",
+   "type": "auto_renewal",
+   "excerpt": "renews automatically for successive twelve-month terms unless Customer cancels through the account settings page between 30 and 25 days before the renewal date",
+   "why": "Rule 3 High: automatic renewal with a hidden opt-out window (5 days)"
+  },
+  {
+   "id": "c5-r2",
+   "contract": "c5",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "unilateral_changes",
+   "excerpt": "Provider may increase the fees or change the features of the Service at any time by sending Customer an email fourteen days in advance.",
+   "why": "Rule 3 Medium: unilateral right to change scope or fees with notice"
+  },
+  {
+   "id": "c5-r3",
+   "contract": "c5",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "waiver",
+   "excerpt": "Customer waives any right to a refund or to claim compensation for downtime, data loss or interruption of the Service.",
+   "why": "Waiver of refund and compensation rights; bounded concern (Medium)"
+  },
+  {
+   "id": "c5-r4",
+   "contract": "c5",
+   "kind": "risky",
+   "level": "High",
+   "type": "ip_transfer",
+   "excerpt": "Customer assigns to Provider all rights in Customer Data and in any reports or outputs generated from it, and Provider owes no payment for this assignment.",
+   "why": "Rule 3 High: transfer of all IP/rights with no payment"
+  },
+  {
+   "id": "c5-r5",
+   "contract": "c5",
+   "kind": "risky",
+   "level": "Medium",
+   "type": "unlimited_liability",
+   "excerpt": "Provider's total liability is limited to the fees paid in the last month, while Customer is liable for all damages arising from its use of the Service without limit.",
+   "why": "Rule 3 Medium: liability capped only in one direction"
+  },
+  {
+   "id": "c5-r6",
+   "contract": "c5",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Provider will respond to support requests within a reasonable time.",
+   "why": "Rule 3 Low: undefined 'reasonable time'"
+  },
+  {
+   "id": "c5-r7",
+   "contract": "c5",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Provider will use commercially reasonable efforts to keep the Service available.",
+   "why": "Rule 3 Low: undefined availability commitment"
+  },
+  {
+   "id": "c5-r8",
+   "contract": "c5",
+   "kind": "risky",
+   "level": "Low",
+   "type": "vague_terms",
+   "excerpt": "Notices to Customer will be given in the way Provider decides",
+   "why": "Rule 3 Low: notice method left unspecified"
+  },
+  {
+   "id": "c5-n1",
+   "contract": "c5",
+   "kind": "negative",
+   "excerpt": "\"Service\" means the CloudLedger online accounting software",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c5-n2",
+   "contract": "c5",
+   "kind": "negative",
+   "excerpt": "Customer will pay USD 99 per month, invoiced monthly in advance and payable within 30 days of the invoice date.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c5-n3",
+   "contract": "c5",
+   "kind": "negative",
+   "excerpt": "Each party will keep the other party's confidential information secret during this Agreement and for two years after it ends, except where disclosure is required by law.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c5-n4",
+   "contract": "c5",
+   "kind": "negative",
+   "excerpt": "This Agreement is governed by the laws of the State of California, and disputes will be heard by the courts of San Francisco County.",
+   "why": "fair boilerplate"
+  },
+  {
+   "id": "c5-n5",
+   "contract": "c5",
+   "kind": "negative",
+   "excerpt": "This Agreement may be signed electronically and in counterparts, and each counterpart is an original.",
+   "why": "fair boilerplate"
+  }
+ ]
+}
