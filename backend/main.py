@@ -19,6 +19,7 @@ from analysis import AnalysisError, analyze_contract
 from extraction import ExtractionError, extract_text, prepare_pasted_text
 from limits import Busy, RateLimitExceeded, analysis_queue, client_id, rate_limiter
 from messages import msg, normalize_lang
+from compare_router import router as compare_router
 from prompts import MAX_FLAGS
 
 logger = logging.getLogger("clausecheck")
@@ -36,9 +37,12 @@ ALLOWED_ORIGINS = [
     o.strip() for o in os.getenv("ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",") if o.strip()
 ]
 
+# POST endpoints that accept uploads and get the early body-size check.
+GUARDED_PATHS = {"/api/analyze", "/api/compare/files"}
+
 
 class BodySizeLimitMiddleware:
-    """Reject oversized POST /api/analyze bodies before they are buffered.
+    """Reject oversized upload POST bodies (analyze, compare/files) before they are buffered.
 
     Checks Content-Length up front, and also counts bytes of chunked/streamed
     bodies, answering 413 (translated, lang from the query string) as soon as
@@ -49,14 +53,15 @@ class BodySizeLimitMiddleware:
         self.app = app
 
     @staticmethod
-    def limit() -> int:
-        return MAX_FILE_BYTES + BODY_OVERHEAD_BYTES
+    def limit(path: str = "/api/analyze") -> int:
+        files = 2 if path == "/api/compare/files" else 1  # compare uploads two files
+        return files * MAX_FILE_BYTES + BODY_OVERHEAD_BYTES
 
     async def __call__(self, scope, receive, send):
-        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] != "/api/analyze":
+        if scope["type"] != "http" or scope["method"] != "POST" or scope["path"] not in GUARDED_PATHS:
             return await self.app(scope, receive, send)
 
-        limit = self.limit()
+        limit = self.limit(scope["path"])
         headers = {k.lower(): v for k, v in scope["headers"]}
         try:
             declared = int(headers.get(b"content-length", b"0"))
@@ -106,6 +111,7 @@ class BodySizeLimitMiddleware:
 
 
 app = FastAPI(title="Contract Risk Analysis Assistant", version="0.2.0")
+app.include_router(compare_router)
 
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(

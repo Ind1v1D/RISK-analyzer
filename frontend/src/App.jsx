@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Navbar from './components/Navbar.jsx'
 import Hero from './components/Hero.jsx'
 import Results from './components/Results.jsx'
 import Disclaimer from './components/Disclaimer.jsx'
+import Compare from './components/Compare.jsx'
 import HowItWorksModal from './components/HowItWorksModal.jsx'
 import SettingsModal from './components/SettingsModal.jsx'
 import PrintReport from './components/PrintReport.jsx'
@@ -17,7 +18,7 @@ const EMPTY_INPUT = { mode: 'paste', text: '', file: null }
  */
 export default function App() {
   const { t, lang } = useI18n()
-  const [screen, setScreen] = useState('landing') // 'landing' | 'loading' | 'results'
+  const [screen, setScreen] = useState(() => window.location.pathname === '/compare' ? 'compare' : 'landing') // 'landing' | 'loading' | 'results' | 'compare'
   const [result, setResult] = useState(null)
   const [docName, setDocName] = useState(null) // uploaded file name, null for pasted text / example
   // Input state lives here (not in InputCard) so it survives loading + errors.
@@ -32,6 +33,22 @@ export default function App() {
   const pending = useRef({ id: 0, controller: null })
 
   const loading = screen === 'loading'
+
+  useEffect(() => {
+    const onPopState = () => {
+      cancelPending()
+      setScreen(window.location.pathname === '/compare' ? 'compare' : 'landing')
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
+  function openCompare() {
+    cancelPending()
+    window.history.pushState({}, '', '/compare')
+    setScreen('compare')
+    window.scrollTo({ top: 0 })
+  }
 
   let errorText = ''
   if (error) {
@@ -87,6 +104,7 @@ export default function App() {
   /** Back to the landing screen; cancels any in-flight request. Input is kept. */
   function goHome() {
     cancelPending()
+    if (window.location.pathname !== '/') window.history.pushState({}, '', '/')
     setResult(null)
     setError(null)
     setScreen('landing')
@@ -106,12 +124,15 @@ export default function App() {
           loading={loading}
           onHome={goHome}
           onExample={runExample}
+          onCompare={openCompare}
           onHowItWorks={() => setShowHowTo(true)}
           onSettings={() => setShowSettings(true)}
         />
 
         <main className="app__main">
-          {screen === 'results' && result ? (
+          {screen === 'compare' ? (
+            <Compare onHome={goHome} />
+          ) : screen === 'results' && result ? (
             <Results result={result} onReset={startOver} />
           ) : (
             <Hero
@@ -121,6 +142,7 @@ export default function App() {
               onInputChange={setInput}
               onRun={runAnalysis}
               onExample={runExample}
+              onCompare={openCompare}
               onHowItWorks={() => setShowHowTo(true)}
             />
           )}
