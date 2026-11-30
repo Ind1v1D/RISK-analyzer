@@ -142,9 +142,9 @@ MESSAGES: dict[str, dict[str, str]] = {
         "kk": "{name}: тек PDF, DOCX, TXT және MD файлдары қабылданады.",
     },
     "compare_file_too_large": {
-        "en": "{name} is larger than 10 MB.",
-        "ru": "{name} больше 10 МБ.",
-        "kk": "{name} 10 МБ-тан үлкен.",
+        "en": "{name} is larger than {mb} MB.",
+        "ru": "{name} больше {mb} МБ.",
+        "kk": "{name} {mb} МБ-тан үлкен.",
     },
     "compare_file_too_long": {
         "en": "{name} is over {limit:,} characters.",

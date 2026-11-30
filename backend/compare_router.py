@@ -85,7 +85,7 @@ def _read_version(file: UploadFile, lang: str) -> str:
     filename = file.filename or ""
     content = file.file.read(MAX_FILE_BYTES + 1)  # at most one byte over the limit
     if len(content) > MAX_FILE_BYTES:
-        raise HTTPException(413, msg("compare_file_too_large", lang, name=filename))
+        raise HTTPException(413, msg("compare_file_too_large", lang, name=filename, mb=MAX_FILE_BYTES // (1024 * 1024)))
     try:
         extracted = extract_text(filename, content)
     except ExtractionError as exc:

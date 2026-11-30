@@ -11,41 +11,42 @@ import re
 from difflib import SequenceMatcher
 
 
-# Work bounds: the similarity passes are quadratic, so they are capped to keep
-# one request from monopolising a worker (see tests/test_contract_compare.py).
+# Work bounds: similarity and diffing are quadratic, so each request gets a
+# fixed work budget (see tests/test_contract_compare.py). When a budget runs
+# out the result degrades gracefully (removed + added instead of modified).
 MAX_CLAUSES = 1000  # per side; more is rejected
-MAX_SIMILARITY_PAIRS = 250_000  # unmatched old x new clause pairs we are willing to score
-MAX_SIMILARITY_COST = 30_000_000  # ~ (total old chars) x (total new chars); ratio() is ~quadratic in length
-MAX_SIMILARITY_CHARS = 5_000  # longer texts use a cheap estimate instead of ratio()
-MAX_DIFF_TOKENS = 5_000  # per side for the word-level diff
+SIMILARITY_BUDGET = 30_000_000  # work units (~ chars compared) for the pairing pass
+MAX_SIMILARITY_CHARS = 5_000  # longer clauses are never paired by similarity
+MAX_DIFF_TOKENS = 1_500  # per side for the word-level diff
+DIFF_BUDGET = 20_000_000  # sum of len(old_tokens) * len(new_tokens) over all word diffs
 SIMILARITY_THRESHOLD = 0.38
-DISCLAIMER = "AI-generated starting points — not legal advice."
+DISCLAIMER = "Automated rule-based comparison — not legal advice."
 _NUMBERED = re.compile(r"^\s*(\d+(?:\.\d+)*\.?)[)\s]+(.*)$")
 _AMOUNTS = re.compile(
-    r"(?i)(?:\b\d[\d,]*(?:\.\d+)?\s*(?:%|percent|days?|years?|months?)"
-    r"|\$\s?\d[\d,]*(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?\s*(?:kzt|usd|eur)\b)"
+    r"(?i)(?:\b\d[\d,]{0,15}(?:\.\d+)?\s{0,5}(?:%|percent|days?|years?|months?)"
+    r"|\$\s?\d[\d,]{0,15}(?:\.\d+)?|\b\d[\d,]{0,15}(?:\.\d+)?\s{0,5}(?:kzt|usd|eur)\b)"
 )
 _HIGH = (
     re.compile(r"\bnon[- ]compete\b", re.I),
-    re.compile(r"waiv(?:e|es|er).*\bfees?\b", re.I),
-    re.compile(r"unlimited\s+(?:liability|damages|claims)", re.I),
-    re.compile(r"sole\s+and\s+absolute\s+discretion", re.I),
-    re.compile(r"indemnif(?:y|ication).*unlimited", re.I),
+    re.compile(r"waiv(?:e|es|er)\b.{0,200}?\bfees?\b", re.I),
+    re.compile(r"unlimited\s{1,20}(?:liability|damages|claims)", re.I),
+    re.compile(r"sole\s{1,20}and\s{1,20}absolute\s{1,20}discretion", re.I),
+    re.compile(r"indemnif(?:y|ication)\b.{0,200}?\bunlimited\b", re.I),
 )
 _MEDIUM = (
-    re.compile(r"\b(?:ninety|sixty|forty[- ]five)\s*\(?(?:\d+)?\)?\s*days?\b|\b(?:60|90|120)\s+days?\b", re.I),
-    re.compile(r"\bwithout\s+limitation\b|\bunlimited\s+(?:number|scope|revisions)\b", re.I),
-    re.compile(r"\bautomatic(?:ally)?\s+renew", re.I),
-    re.compile(r"\bterminate\b.{0,60}\bany\s+time\b", re.I),
-    re.compile(r"\bno\s+liability\s+cap\b", re.I),
+    re.compile(r"\b(?:ninety|sixty|forty[- ]five)\s{0,20}\(?(?:\d{1,6})?\)?\s{0,20}days?\b|\b(?:60|90|120)\s{1,20}days?\b", re.I),
+    re.compile(r"\bwithout\s{1,20}limitation\b|\bunlimited\s{1,20}(?:number|scope|revisions)\b", re.I),
+    re.compile(r"\bautomatic(?:ally)?\s{1,20}renew", re.I),
+    re.compile(r"\bterminate\b.{0,60}\bany\s{1,20}time\b", re.I),
+    re.compile(r"\bno\s{1,20}liability\s{1,20}cap\b", re.I),
 )
 _LOW = (
-    re.compile(r"\bcommercially\s+reasonable\b|\breasonable\s+efforts\b", re.I),
+    re.compile(r"\bcommercially\s{1,20}reasonable\b|\breasonable\s{1,20}efforts\b", re.I),
     re.compile(r"\bpromptly\b|\bin a timely manner\b", re.I),
 )
 _PROTECTIVE = re.compile(
-    r"\b(?:liability\s+)?cap\b|\blimit(?:ation)?\s+of\s+liability\b|"
-    r"\bliability\s+shall\s+not\s+exceed\b|\bmaximum\s+liability\b",
+    r"\b(?:liability\s{1,20})?cap\b|\blimit(?:ation)?\s{1,20}of\s{1,20}liability\b|"
+    r"\bliability\s{1,20}shall\s{1,20}not\s{1,20}exceed\b|\bmaximum\s{1,20}liability\b",
     re.I,
 )
 
@@ -121,15 +122,17 @@ def _key_terms(before: str, after: str) -> list[dict[str, str]]:
     return terms
 
 
-def _word_diff(before: str, after: str) -> list[dict[str, str]]:
-    if len(before) > MAX_DIFF_TOKENS * 2 or len(after) > MAX_DIFF_TOKENS * 2:
-        # Cheap pre-check before tokenising pathological inputs.
-        old_tokens = re.findall(r"\s+|[^\s]+", before[: MAX_DIFF_TOKENS * 40])
-        new_tokens = re.findall(r"\s+|[^\s]+", after[: MAX_DIFF_TOKENS * 40])
-    else:
-        old_tokens = re.findall(r"\s+|[^\s]+", before)
-        new_tokens = re.findall(r"\s+|[^\s]+", after)
-    if len(old_tokens) > MAX_DIFF_TOKENS or len(new_tokens) > MAX_DIFF_TOKENS:
+def _word_diff(before: str, after: str, budget: list[int] | None = None) -> list[dict[str, str]]:
+    """Word-level diff. `budget` is a one-item list shared by the whole request."""
+    old_tokens = re.findall(r"\s+|[^\s]+", before)
+    new_tokens = re.findall(r"\s+|[^\s]+", after)
+    cost = len(old_tokens) * len(new_tokens)
+    too_big = len(old_tokens) > MAX_DIFF_TOKENS or len(new_tokens) > MAX_DIFF_TOKENS
+    if budget is not None and not too_big:
+        too_big = cost > budget[0]
+        if not too_big:
+            budget[0] -= cost
+    if too_big:
         # Too big for a fine-grained diff: show the whole clause as replaced.
         fallback = []
         if before:
@@ -182,28 +185,32 @@ def _pair_clauses(old: list[dict], new: list[dict]):
             new_free.remove(ni)
 
     # Greedy best similarity handles unnumbered clauses and renumbering.
-    # Bounded: skipped entirely when too many pairs, with cheap pre-filters.
+    # Bounded by a work budget charged only for real comparisons; when it runs
+    # out we stop and keep the pairs found so far (the rest stay removed/added).
     candidates = []
-    cost = (sum(len(old_signatures[i]) for i in old_free)
-            * sum(len(new_signatures[i]) for i in new_free))
-    if len(old_free) * len(new_free) <= MAX_SIMILARITY_PAIRS and cost <= MAX_SIMILARITY_COST:
-        matcher = SequenceMatcher(None)
-        for ni in new_free:
-            b = new_signatures[ni]
-            if len(b) > MAX_SIMILARITY_CHARS:
+    budget = SIMILARITY_BUDGET
+    matcher = SequenceMatcher(None)
+    for ni in sorted(new_free):
+        b = new_signatures[ni]
+        if len(b) > MAX_SIMILARITY_CHARS:
+            continue
+        matcher.set_seq2(b)
+        for oi in sorted(old_free):
+            a = old_signatures[oi]
+            if len(a) > MAX_SIMILARITY_CHARS:
                 continue
-            matcher.set_seq2(b)
-            for oi in old_free:
-                a = old_signatures[oi]
-                if len(a) > MAX_SIMILARITY_CHARS:
-                    continue
-                matcher.set_seq1(a)
-                if (matcher.real_quick_ratio() < SIMILARITY_THRESHOLD
-                        or matcher.quick_ratio() < SIMILARITY_THRESHOLD):
-                    continue
-                ratio = matcher.ratio()
-                if ratio >= SIMILARITY_THRESHOLD:
-                    candidates.append((ratio, oi, ni))
+            matcher.set_seq1(a)
+            if matcher.real_quick_ratio() < SIMILARITY_THRESHOLD:
+                continue
+            budget -= len(a)  # quick_ratio walks `a`
+            if matcher.quick_ratio() < SIMILARITY_THRESHOLD:
+                continue
+            budget -= len(a) * len(b)
+            ratio = matcher.ratio()
+            if ratio >= SIMILARITY_THRESHOLD:
+                candidates.append((ratio, oi, ni))
+        if budget <= 0:
+            break
     for _, oi, ni in sorted(candidates, reverse=True):
         if oi in old_free and ni in new_free:
             pairs.append((oi, ni, "modified"))
@@ -214,6 +221,9 @@ def _pair_clauses(old: list[dict], new: list[dict]):
     pairs.extend((None, ni, "added") for ni in sorted(new_free))
     return sorted(pairs, key=lambda p: (p[1] if p[1] is not None else 10**6,
                                         p[0] if p[0] is not None else 10**6))
+
+
+_WEIGHTS = {None: 0, "Low": 1, "Medium": 2, "High": 5}
 
 
 def _risk_delta(status: str, before: str, after: str, old_level, new_level):
@@ -243,13 +253,16 @@ def compare_contracts(v1: str, v2: str) -> dict:
     new = split_clauses(v2)
     if len(old) > MAX_CLAUSES or len(new) > MAX_CLAUSES:
         raise TooManyClauses(f"More than {MAX_CLAUSES} clauses in one version.")
+    old_levels = [risk_level(c["text"]) for c in old]  # computed once per clause
+    new_levels = [risk_level(c["text"]) for c in new]
+    diff_budget = [DIFF_BUDGET]
     changes = []
     total_delta = 0
     for oi, ni, status in _pair_clauses(old, new):
         before = old[oi]["text"] if oi is not None else ""
         after = new[ni]["text"] if ni is not None else ""
-        old_level = risk_level(before) if before else None
-        new_level = risk_level(after) if after else None
+        old_level = old_levels[oi] if oi is not None else None
+        new_level = new_levels[ni] if ni is not None else None
         delta, risk_change = _risk_delta(status, before, after, old_level, new_level)
         total_delta += delta
         changes.append({
@@ -261,7 +274,7 @@ def compare_contracts(v1: str, v2: str) -> dict:
             "risk_change": risk_change,
             "risk_delta": delta,
             "key_terms": _key_terms(before, after),
-            "word_diff": _word_diff(before, after),
+            "word_diff": _word_diff(before, after, diff_budget),
             "similarity": _similarity(before, after) if before and after else 0.0,
         })
 
@@ -277,8 +290,8 @@ def compare_contracts(v1: str, v2: str) -> dict:
         verdict = "No material risk change"
     return {
         "verdict": verdict,
-        "risk_score_before": sum({None: 0, "Low": 1, "Medium": 2, "High": 5}[risk_level(c["text"])] for c in old),
-        "risk_score_after": sum({None: 0, "Low": 1, "Medium": 2, "High": 5}[risk_level(c["text"])] for c in new),
+        "risk_score_before": sum(_WEIGHTS[level] for level in old_levels),
+        "risk_score_after": sum(_WEIGHTS[level] for level in new_levels),
         "risk_delta": total_delta,
         "summary": counts,
         "changes": changes,

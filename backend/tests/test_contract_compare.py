@@ -262,5 +262,38 @@ class CompareWorkBoundTests(unittest.TestCase):
             self.assertEqual(len(change["word_diff"]), 1)
 
 
+    def test_risk_regexes_do_not_backtrack_quadratically(self):
+        for text in ("waive " * 33000, "indemnify " * 20000, "ninety " + " " * 100000):
+            started = time.perf_counter()
+            risk_level(text)
+            self.assertLess(time.perf_counter() - started, 2, text[:12])
+
+    def test_many_large_numbered_clauses_respect_diff_budget(self):
+        rng = __import__("random").Random(2)
+        vocab = ["alpha", "beta", "gamma", "delta", "eps", "zeta"]
+
+        def doc():
+            return "\n".join(
+                f"{i}. " + " ".join(rng.choice(vocab) for _ in range(1600)) for i in range(1, 21)
+            )
+
+        started = time.perf_counter()
+        compare_contracts(doc(), doc())
+        self.assertLess(time.perf_counter() - started, 3)
+
+    def test_moderate_reworded_unnumbered_document_still_pairs_modified(self):
+        rng = __import__("random").Random(3)
+        words = "the party shall pay provider within days of invoice and may terminate agreement upon notice client services".split()
+        paras = [" ".join(rng.choice(words) for _ in range(70)) for _ in range(30)]
+        edited = [p.replace("shall", "must", 1) if i % 2 else p for i, p in enumerate(paras)]
+        result = compare_contracts("\n\n".join(paras), "\n\n".join(edited))
+        self.assertGreaterEqual(result["summary"]["modified"], 8)
+        self.assertEqual(result["summary"]["unchanged"], 16)
+
+    def test_compare_disclaimer_is_not_claiming_ai(self):
+        result = compare_contracts("1. A. one", "1. A. two")
+        self.assertNotIn("AI", result["disclaimer"])
+
+
 if __name__ == "__main__":
     unittest.main()
