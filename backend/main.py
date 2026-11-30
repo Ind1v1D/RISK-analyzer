@@ -17,15 +17,21 @@ from fastapi.responses import FileResponse
 
 from analysis import AnalysisError, analyze_contract
 from extraction import ExtractionError, extract_text, prepare_pasted_text
-from limits import Busy, RateLimitExceeded, analysis_queue, client_id, rate_limiter
+from limits import (
+    MAX_CHARS,
+    MAX_FILE_BYTES,
+    Busy,
+    RateLimitExceeded,
+    analysis_queue,
+    client_id,
+    rate_limiter,
+)
 from messages import msg, normalize_lang
 from compare_router import router as compare_router
 from prompts import MAX_FLAGS
 
 logger = logging.getLogger("clausecheck")
 
-MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
-MAX_CHARS = 200_000  # generous single-call limit (~50k tokens)
 BODY_OVERHEAD_BYTES = 512 * 1024  # multipart framing + the other form fields
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -38,7 +44,7 @@ ALLOWED_ORIGINS = [
 ]
 
 # POST endpoints that accept uploads and get the early body-size check.
-GUARDED_PATHS = {"/api/analyze", "/api/compare/files"}
+GUARDED_PATHS = {"/api/analyze", "/api/compare", "/api/compare/files"}
 
 
 class BodySizeLimitMiddleware:
@@ -54,6 +60,8 @@ class BodySizeLimitMiddleware:
 
     @staticmethod
     def limit(path: str = "/api/analyze") -> int:
+        if path == "/api/compare":  # JSON with two texts (worst case 4 bytes/char in UTF-8 or escapes)
+            return 2 * MAX_CHARS * 4 + BODY_OVERHEAD_BYTES
         files = 2 if path == "/api/compare/files" else 1  # compare uploads two files
         return files * MAX_FILE_BYTES + BODY_OVERHEAD_BYTES
 
@@ -97,7 +105,11 @@ class BodySizeLimitMiddleware:
     async def _reject(scope, send):
         query = parse_qs(scope.get("query_string", b"").decode("latin-1"))
         lang = normalize_lang((query.get("lang") or ["en"])[0])
-        body = json.dumps({"detail": msg("file_too_large", lang)}).encode("utf-8")
+        if scope["path"] == "/api/compare":
+            text = msg("compare_too_long", lang, limit=MAX_CHARS)
+        else:
+            text = msg("file_too_large", lang)
+        body = json.dumps({"detail": text}).encode("utf-8")
         await send({
             "type": "http.response.start",
             "status": 413,

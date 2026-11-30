@@ -56,7 +56,7 @@ export default function Navbar({ loading, onHome, onExample, onCompare, onHowItW
         <button className="navbar__link" onClick={onExample} disabled={loading}>
           {t('nav.example')}
         </button>
-        <button className="navbar__link" onClick={onCompare}>
+        <button className="navbar__link" onClick={onCompare} disabled={loading}>
           {t('nav.compare')}
         </button>
 

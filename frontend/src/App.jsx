@@ -34,10 +34,15 @@ export default function App() {
 
   const loading = screen === 'loading'
 
+  // The popstate handler is registered once, so it reads the latest result via a ref.
+  const resultRef = useRef(null)
+  resultRef.current = result
+
   useEffect(() => {
     const onPopState = () => {
       cancelPending()
-      setScreen(window.location.pathname === '/compare' ? 'compare' : 'landing')
+      if (window.location.pathname === '/compare') setScreen('compare')
+      else setScreen(resultRef.current ? 'results' : 'landing')
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)

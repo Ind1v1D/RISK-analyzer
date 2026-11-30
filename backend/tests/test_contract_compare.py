@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from contract_compare import compare_contracts, risk_level, split_clauses
 import compare_router
-from limits import RateLimiter
+from limits import AnalysisQueue, RateLimiter
 from main import app
 
 client = TestClient(app)
@@ -206,6 +206,60 @@ class CompareApiTests(unittest.TestCase):
             "v2": ("new.txt", b"This is a sufficiently long legal clause for extraction.", "text/plain"),
         })
         self.assertEqual(response.status_code, 413)
+
+    def test_oversized_json_body_is_rejected_early_with_413(self):
+        big = '{"v1": "' + "a" * (2 * 1024 * 1024 + 600 * 1024) + '", "v2": "x"}'
+        response = client.post(
+            "/api/compare", content=big, headers={"Content-Type": "application/json"}
+        )
+        self.assertEqual(response.status_code, 413)
+
+    def test_too_many_clauses_returns_translated_413(self):
+        many = "\n\n".join(f"clause number {i}" for i in range(1001))
+        response = client.post("/api/compare?lang=ru", json={"v1": many, "v2": "one clause"})
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("пункт", response.json()["detail"])
+
+    def test_validation_errors_follow_lang(self):
+        response = client.post("/api/compare?lang=ru", json={"v1": "", "v2": "x"})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("версии", response.json()["detail"])
+
+    def test_busy_queue_returns_503_with_retry_after(self):
+        busy = AnalysisQueue(1, 0.01)
+        with busy, mock.patch.object(compare_router, "analysis_queue", busy):
+            response = client.post("/api/compare", json={"v1": "1. A. one", "v2": "1. A. two"})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.headers["Retry-After"], "30")
+
+
+class CompareWorkBoundTests(unittest.TestCase):
+    def test_large_random_documents_finish_quickly(self):
+        import random
+
+        rng = random.Random(1)
+
+        def doc(n, size):
+            return "\n\n".join(
+                "".join(rng.choice("abcdefgh ") for _ in range(size)) for _ in range(n)
+            )
+
+        old, new = doc(800, 250), doc(800, 250)  # ~200k chars each
+        started = time.perf_counter()
+        result = compare_contracts(old, new)
+        self.assertLess(time.perf_counter() - started, 5)
+        self.assertEqual(result["summary"]["unchanged"], 0)
+
+    def test_huge_single_clause_is_bounded_and_not_diffed_word_by_word(self):
+        old = " ".join(f"w{i}" for i in range(6000))
+        new = old + " extra"
+        started = time.perf_counter()
+        result = compare_contracts(old, new)
+        self.assertLess(time.perf_counter() - started, 5)
+        # Too big to align by similarity: reported as whole-clause removed + added.
+        self.assertEqual({c["status"] for c in result["changes"]}, {"removed", "added"})
+        for change in result["changes"]:
+            self.assertEqual(len(change["word_diff"]), 1)
 
 
 if __name__ == "__main__":

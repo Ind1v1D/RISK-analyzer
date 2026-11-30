@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { compareContracts } from '../api.js'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import '../styles/Compare.css'
@@ -20,7 +20,10 @@ function VersionInput({ label, value, onChange, file, onFile, placeholder }) {
           <input
             type="file"
             accept=".pdf,.docx,.txt,.md"
-            onChange={(event) => onFile(event.target.files?.[0] || null)}
+            onChange={(event) => {
+              onFile(event.target.files?.[0] || null)
+              event.target.value = '' // allow re-selecting the same file later
+            }}
           />
         </label>
         {file && <button className="compare-input__clear" onClick={() => onFile(null)}>{t('compare.clearFile')}</button>}
@@ -36,6 +39,10 @@ export default function Compare({ onHome }) {
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const controllerRef = useRef(null)
+
+  // Cancel any in-flight request when leaving the screen.
+  useEffect(() => () => controllerRef.current?.abort(), [])
   const canCompare = (files[0] && files[1]) ||
     (!files[0] && !files[1] && versions[0].trim() && versions[1].trim())
 
@@ -51,15 +58,19 @@ export default function Compare({ onHome }) {
 
   async function runCompare() {
     if (!canCompare || loading) return
+    controllerRef.current?.abort()
+    const controller = new AbortController()
+    controllerRef.current = controller
     setLoading(true)
     setError('')
     setResult(null)
     try {
       const data = files[0] && files[1]
-        ? await compareContracts({ files, lang })
-        : await compareContracts({ v1: versions[0], v2: versions[1], lang })
+        ? await compareContracts({ files, lang, signal: controller.signal })
+        : await compareContracts({ v1: versions[0], v2: versions[1], lang, signal: controller.signal })
       setResult(data)
     } catch (err) {
+      if (err.code === 'aborted') return
       let text
       if (err.code === 'network') text = t('errors.network')
       else if (err.code === 'timeout') text = t('errors.timeout')
@@ -71,7 +82,7 @@ export default function Compare({ onHome }) {
       }
       setError(text)
     } finally {
-      setLoading(false)
+      if (controllerRef.current === controller) setLoading(false)
     }
   }
 
@@ -140,7 +151,7 @@ export default function Compare({ onHome }) {
               </article>
             ))}
           </div>
-          <p className="compare-disclaimer">{result.disclaimer}</p>
+          <p className="compare-disclaimer">{t('compare.disclaimer')}</p>
         </section>
       )}
     </section>

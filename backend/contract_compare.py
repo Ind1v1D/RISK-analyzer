@@ -11,6 +11,14 @@ import re
 from difflib import SequenceMatcher
 
 
+# Work bounds: the similarity passes are quadratic, so they are capped to keep
+# one request from monopolising a worker (see tests/test_contract_compare.py).
+MAX_CLAUSES = 1000  # per side; more is rejected
+MAX_SIMILARITY_PAIRS = 250_000  # unmatched old x new clause pairs we are willing to score
+MAX_SIMILARITY_COST = 30_000_000  # ~ (total old chars) x (total new chars); ratio() is ~quadratic in length
+MAX_SIMILARITY_CHARS = 5_000  # longer texts use a cheap estimate instead of ratio()
+MAX_DIFF_TOKENS = 5_000  # per side for the word-level diff
+SIMILARITY_THRESHOLD = 0.38
 DISCLAIMER = "AI-generated starting points — not legal advice."
 _NUMBERED = re.compile(r"^\s*(\d+(?:\.\d+)*\.?)[)\s]+(.*)$")
 _AMOUNTS = re.compile(
@@ -40,6 +48,10 @@ _PROTECTIVE = re.compile(
     r"\bliability\s+shall\s+not\s+exceed\b|\bmaximum\s+liability\b",
     re.I,
 )
+
+
+class TooManyClauses(ValueError):
+    """One side of the comparison has more than MAX_CLAUSES clauses."""
 
 
 def _normal(text: str) -> str:
@@ -110,8 +122,21 @@ def _key_terms(before: str, after: str) -> list[dict[str, str]]:
 
 
 def _word_diff(before: str, after: str) -> list[dict[str, str]]:
-    old_tokens = re.findall(r"\s+|[^\s]+", before)
-    new_tokens = re.findall(r"\s+|[^\s]+", after)
+    if len(before) > MAX_DIFF_TOKENS * 2 or len(after) > MAX_DIFF_TOKENS * 2:
+        # Cheap pre-check before tokenising pathological inputs.
+        old_tokens = re.findall(r"\s+|[^\s]+", before[: MAX_DIFF_TOKENS * 40])
+        new_tokens = re.findall(r"\s+|[^\s]+", after[: MAX_DIFF_TOKENS * 40])
+    else:
+        old_tokens = re.findall(r"\s+|[^\s]+", before)
+        new_tokens = re.findall(r"\s+|[^\s]+", after)
+    if len(old_tokens) > MAX_DIFF_TOKENS or len(new_tokens) > MAX_DIFF_TOKENS:
+        # Too big for a fine-grained diff: show the whole clause as replaced.
+        fallback = []
+        if before:
+            fallback.append({"kind": "removed", "text": before})
+        if after:
+            fallback.append({"kind": "added", "text": after})
+        return fallback
     chunks = []
     for tag, a1, a2, b1, b2 in SequenceMatcher(None, old_tokens, new_tokens, autojunk=False).get_opcodes():
         if tag in ("equal", "delete", "replace") and a1 != a2:
@@ -157,13 +182,28 @@ def _pair_clauses(old: list[dict], new: list[dict]):
             new_free.remove(ni)
 
     # Greedy best similarity handles unnumbered clauses and renumbering.
+    # Bounded: skipped entirely when too many pairs, with cheap pre-filters.
     candidates = []
-    for oi in old_free:
+    cost = (sum(len(old_signatures[i]) for i in old_free)
+            * sum(len(new_signatures[i]) for i in new_free))
+    if len(old_free) * len(new_free) <= MAX_SIMILARITY_PAIRS and cost <= MAX_SIMILARITY_COST:
+        matcher = SequenceMatcher(None)
         for ni in new_free:
-            ratio = SequenceMatcher(None, _body_signature(old[oi]["text"]),
-                                    _body_signature(new[ni]["text"])).ratio()
-            if ratio >= 0.38:
-                candidates.append((ratio, oi, ni))
+            b = new_signatures[ni]
+            if len(b) > MAX_SIMILARITY_CHARS:
+                continue
+            matcher.set_seq2(b)
+            for oi in old_free:
+                a = old_signatures[oi]
+                if len(a) > MAX_SIMILARITY_CHARS:
+                    continue
+                matcher.set_seq1(a)
+                if (matcher.real_quick_ratio() < SIMILARITY_THRESHOLD
+                        or matcher.quick_ratio() < SIMILARITY_THRESHOLD):
+                    continue
+                ratio = matcher.ratio()
+                if ratio >= SIMILARITY_THRESHOLD:
+                    candidates.append((ratio, oi, ni))
     for _, oi, ni in sorted(candidates, reverse=True):
         if oi in old_free and ni in new_free:
             pairs.append((oi, ni, "modified"))
@@ -189,11 +229,20 @@ def _risk_delta(status: str, before: str, after: str, old_level, new_level):
     return delta, "Risk increased" if delta > 0 else "Risk decreased" if delta < 0 else "No material risk change"
 
 
+def _similarity(before: str, after: str) -> float:
+    matcher = SequenceMatcher(None, _normal(before), _normal(after))
+    if len(before) > MAX_SIMILARITY_CHARS or len(after) > MAX_SIMILARITY_CHARS:
+        return round(matcher.quick_ratio(), 3)  # upper bound; ratio() would be quadratic
+    return round(matcher.ratio(), 3)
+
+
 def compare_contracts(v1: str, v2: str) -> dict:
     if not v1 or not v1.strip() or not v2 or not v2.strip():
         raise ValueError("Both contract versions are required.")
     old = split_clauses(v1)
     new = split_clauses(v2)
+    if len(old) > MAX_CLAUSES or len(new) > MAX_CLAUSES:
+        raise TooManyClauses(f"More than {MAX_CLAUSES} clauses in one version.")
     changes = []
     total_delta = 0
     for oi, ni, status in _pair_clauses(old, new):
@@ -213,8 +262,7 @@ def compare_contracts(v1: str, v2: str) -> dict:
             "risk_delta": delta,
             "key_terms": _key_terms(before, after),
             "word_diff": _word_diff(before, after),
-            "similarity": round(SequenceMatcher(None, _normal(before), _normal(after)).ratio(), 3)
-                if before and after else 0.0,
+            "similarity": _similarity(before, after) if before and after else 0.0,
         })
 
     counts = {key: sum(1 for item in changes if item["status"] == key)

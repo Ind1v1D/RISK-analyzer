@@ -213,15 +213,16 @@ Open <http://localhost:5173>. The Vite dev server proxies `/api` to the backend.
 
 ### Run backend regression tests
 
-From the `backend` directory, with the backend dependencies installed, run:
+With the dev dependencies installed (`pip install -r backend/requirements-dev.txt`), run from the
+repository root:
 
 ```bash
-python -m unittest discover -s tests -v
+backend/.venv/Scripts/python.exe -m pytest backend/tests -q   # Windows; on Linux/macOS: backend/.venv/bin/python
 ```
 
-The regression tests check that analysis results are ordered consistently,
-duplicate excerpts keep the highest risk level, and Gemini is called with
-temperature `0` and a fixed seed.
+Gemini is mocked, so no API key or network is needed. The suite covers analysis ordering and
+retries, extraction, limits, messages, the HTTP API and the version comparison (including its
+work bounds).
 
 **Health check:** <http://localhost:8000/api/health> should return `{"status":"ok"}`.
 
@@ -268,7 +269,7 @@ single-service deployment.
    (`samples/freelance-agreement.txt`, a freelance agreement with planted risky clauses).
 7. Choose **Compare versions** in the navigation to paste two versions or upload both files.
    Review the changed clauses, key terms, and the rule-based risk verdict. Uploaded files
-   stay in memory and are discarded after the request.
+   are processed in memory and discarded after the request (uploads over 1 MB may be briefly spooled to a temp file that is deleted on close).
 
 ---
 
@@ -281,7 +282,7 @@ upload/paste → extract + clean → limits  → Gemini call      → validate +
 ```
 
 1. **Upload**: `POST /api/analyze` receives a multipart file *or* pasted text (`backend/main.py`).
-   Uploads are read up to 10 MB; text is limited to 200k characters. Nothing is written to disk.
+   Uploads are read up to 10 MB; text is limited to 200k characters. Nothing is stored; the server keeps no copy of your documents (framework upload buffering may briefly spool files over 1 MB to a temporary file that is deleted on close).
 2. **Extract and clean**: `pypdf` / `python-docx` / direct decode (`backend/extraction.py`).
    PDF pages are cleaned up: hyphen joins, rejoined lines, page numbers and repeated headers or
    footers removed. Scanned, empty, or password-protected documents get a clear error.
@@ -331,8 +332,9 @@ bypass the limit. Limits and the queue are in memory per server process, so run 
 | `POST` | `/api/compare` | JSON: `{ "v1": "...", "v2": "..." }`; optional `?lang=` | `{ verdict, summary, changes, disclaimer }` |
 | `POST` | `/api/compare/files` | multipart: `v1`, `v2` (PDF/DOCX/TXT/MD); optional `?lang=` | `{ verdict, summary, changes, disclaimer }` |
 
-Both compare routes share the per-client rate limit of `/api/analyze`, accept up to 10 MB and
-200,000 characters per version, and do not call Gemini.
+Both compare routes share the per-client rate limit and the concurrency queue of `/api/analyze`
+(429 / 503 with `Retry-After`), accept up to 10 MB and 200,000 characters per version and at most
+1,000 clauses per version, and do not call Gemini.
 
 **Response of `/api/analyze`**
 
