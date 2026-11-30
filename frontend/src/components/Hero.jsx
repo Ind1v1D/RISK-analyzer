@@ -1,6 +1,7 @@
 import InputCard from './InputCard.jsx'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import LoadingState from './LoadingState.jsx'
+import { hasLimit } from '../lib/usage.js'
 import '../styles/Hero.css'
 
 /**
@@ -8,8 +9,23 @@ import '../styles/Hero.css'
  * action), and the secondary CTAs — all vertically centered on the gradient
  * background. The loading state reuses the card shell so nothing jumps.
  */
-export default function Hero({ loading, error, input, onInputChange, onRun, onExample, onHowItWorks, onCompare }) {
+export default function Hero({
+  loading,
+  error,
+  quotaError = false, // the error is the 402 monthly plan limit: offer plans (and sign-in for guests)
+  account,
+  input,
+  onInputChange,
+  onRun,
+  onExample,
+  onHowItWorks,
+  onCompare,
+  onSeePlans,
+  onSignIn,
+}) {
   const { t } = useI18n()
+  const guest = account && !account.signed_in
+  const showGuestNote = guest && hasLimit(account) && !quotaError
   return (
     <section className="hero">
       <h1 className="hero__headline">{t('hero.headline')}</h1>
@@ -18,6 +34,18 @@ export default function Hero({ loading, error, input, onInputChange, onRun, onEx
       {error && (
         <div className="hero__error" role="alert">
           {error}
+          {quotaError && (
+            <div className="hero__error-actions">
+              <button className="btn-primary" onClick={onSeePlans}>
+                {t('quota.seePlans')}
+              </button>
+              {guest && (
+                <button className="pill-btn" onClick={onSignIn}>
+                  {t('quota.signIn')}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -28,6 +56,14 @@ export default function Hero({ loading, error, input, onInputChange, onRun, onEx
           <InputCard input={input} onInputChange={onInputChange} onSubmit={onRun} />
           {/* IMP-1: privacy notice + disclaimer, visible before any upload */}
           <p className="input-note">{t('input.privacyNote')}</p>
+          {showGuestNote && (
+            <p className="input-note input-note--plan">
+              {t('plans.guestNote', { count: account.limit })}{' '}
+              <button className="link-btn" onClick={onSignIn}>
+                {t('plans.guestCta')}
+              </button>
+            </p>
+          )}
         </>
       )}
 
