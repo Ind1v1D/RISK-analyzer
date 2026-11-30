@@ -236,3 +236,36 @@
   font-size: 13px;
   color: var(--ink-soft);
 }
+
+/* ---------------------- Plans and quota (S4-05) ---------------------- */
+
+.hero__error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.hero__error-actions .btn-primary,
+.hero__error-actions .pill-btn {
+  padding: 8px 18px;
+  font-size: 13.5px;
+}
+
+.input-note--plan {
+  margin-top: 6px;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.link-btn:hover {
+  text-decoration-thickness: 2px;
+}
