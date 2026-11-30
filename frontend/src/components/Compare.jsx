@@ -127,6 +127,7 @@ export default function Compare({ onHome }) {
               ))}
             </div>
           </div>
+          {result.ocr && <p className="compare-ocr-notice" role="note">{t('ocr.notice')}</p>}
           <div className="compare-cards">
             {result.changes.filter((item) => item.status !== 'unchanged').map((item, index) => (
               <article className={`compare-change compare-change--${item.status}`} key={`${item.status}-${index}`}>
