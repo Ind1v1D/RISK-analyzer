@@ -50,14 +50,6 @@ MESSAGES: dict[str, dict[str, str]] = {
         "kk": "Файлдан мәтінді оқи алмадық. Егер бұл сканерленген немесе сурет түріндегі "
         "құжат болса, мәтінді қолмен қойып көріңіз.",
     },
-    "scan_too_many_pages": {
-        "en": "This looks like a scanned PDF with {pages} pages. Text recognition works for up to "
-        "{max} pages — try a shorter file or paste the text instead.",
-        "ru": "Похоже, это скан PDF на {pages} стр. Распознавание текста работает для документов "
-        "до {max} стр. — загрузите файл покороче или вставьте текст вручную.",
-        "kk": "Бұл {pages} беттік сканерленген PDF сияқты. Мәтінді тану {max} бетке дейін жұмыс "
-        "істейді — қысқарақ файл жүктеңіз немесе мәтінді қолмен қойыңыз.",
-    },
     "pdf_unreadable": {
         "en": "We couldn't read that PDF ({error}). Try re-saving it, or paste the text instead.",
         "ru": "Не удалось прочитать этот PDF ({error}). Попробуйте пересохранить его "

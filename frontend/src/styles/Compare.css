@@ -105,16 +105,6 @@
 .compare-diff del { background: var(--risk-high-bg); color: var(--risk-high-fg); text-decoration: line-through; }
 .compare-diff ins { background: var(--risk-low-bg); color: var(--risk-low-fg); text-decoration: none; }
 .compare-terms { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
-.compare-ocr-notice {
-  margin: 14px 0 0;
-  padding: 12px 16px;
-  background: var(--surface-alt);
-  color: var(--ink-body);
-  border: 1px solid var(--accent-border);
-  border-radius: 16px;
-  font-size: 13.5px;
-  line-height: 1.55;
-}
 .compare-disclaimer { margin-top: 18px; color: var(--ink-soft); font-size: 13px; }
 
 @media (max-width: 720px) {

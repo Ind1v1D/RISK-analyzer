@@ -81,12 +81,6 @@ export default function Results({ result, onReset }) {
         </p>
       </div>
 
-      {result.ocr && (
-        <div className="results__banner results__banner--ocr" role="note">
-          <p>{t('ocr.notice')}</p>
-        </div>
-      )}
-
       <SummaryCard summary={result.summary} />
 
       <div className="results__grid">

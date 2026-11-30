@@ -45,9 +45,8 @@ const en = {
   'compare.placeholder2': 'Paste the new contract text here…',
   'compare.chooseFile': 'Choose PDF, DOCX, TXT, or MD file',
   'compare.clearFile': 'Remove file',
-  'compare.privacy': 'Files are processed in memory and discarded after comparison; nothing is stored. Large uploads may briefly use a temporary file that is deleted right away. Comparison makes no AI call, except that scanned PDFs are sent to Gemini to read their text (OCR).',
+  'compare.privacy': 'Files are processed in memory and discarded after comparison; nothing is stored. Large uploads may briefly use a temporary file that is deleted right away.',
   'compare.disclaimer': 'Automated rule-based comparison — not legal advice.',
-  'ocr.notice': 'Text was read from a scanned document with OCR — check quotes against the original.',
   'compare.run': 'Compare contracts',
   'compare.loading': 'Comparing…',
   'compare.failed': 'Comparison failed. Please try again.',
@@ -113,7 +112,7 @@ const en = {
   'how.title': 'How it works',
   'how.step1.title': 'Upload or paste.',
   'how.step1.body':
-    'PDF, DOCX, or plain text. Your document is processed in memory for this session only — it is never stored. A scanned PDF is sent to Gemini as a file so its text can be read (OCR); ClauseCheck does not store it.',
+    'PDF, DOCX, or plain text. Your document is processed in memory for this session only — it is never stored.',
   'how.step2.title': 'AI first pass.',
   'how.step2.body':
     'Gemini reviews the contract for clauses that are risky, unclear, or unusually unfavorable, and classifies each by risk level.',
@@ -179,9 +178,8 @@ const ru = {
   'compare.placeholder2': 'Вставьте текст новой версии договора…',
   'compare.chooseFile': 'Выбрать PDF, DOCX, TXT или MD',
   'compare.clearFile': 'Удалить файл',
-  'compare.privacy': 'Файлы обрабатываются в памяти и удаляются после сравнения; ничего не сохраняется. Крупные файлы могут ненадолго попасть во временный файл, который сразу удаляется. Сравнение не обращается к ИИ, кроме сканов PDF: они отправляются в Gemini для распознавания текста (OCR).',
+  'compare.privacy': 'Файлы обрабатываются в памяти и удаляются после сравнения; ничего не сохраняется. Крупные файлы могут ненадолго попасть во временный файл, который сразу удаляется.',
   'compare.disclaimer': 'Автоматическое сравнение по правилам — не юридическая консультация.',
-  'ocr.notice': 'Текст считан из скана с помощью OCR — сверяйте цитаты с оригиналом.',
   'compare.run': 'Сравнить договоры',
   'compare.loading': 'Сравниваем…',
   'compare.failed': 'Не удалось сравнить версии. Попробуйте ещё раз.',
@@ -254,7 +252,7 @@ const ru = {
   'how.title': 'Как это работает',
   'how.step1.title': 'Загрузите или вставьте.',
   'how.step1.body':
-    'PDF, DOCX или обычный текст. Документ обрабатывается только в памяти в рамках этой сессии и нигде не сохраняется. Скан PDF отправляется в Gemini как файл для распознавания текста (OCR); ClauseCheck его не сохраняет.',
+    'PDF, DOCX или обычный текст. Документ обрабатывается только в памяти в рамках этой сессии и нигде не сохраняется.',
   'how.step2.title': 'Первичный анализ ИИ.',
   'how.step2.body':
     'Gemini проверяет договор на рискованные, неясные или необычно невыгодные пункты и определяет уровень риска для каждого.',
@@ -320,9 +318,8 @@ const kk = {
   'compare.placeholder2': 'Шарттың жаңа нұсқасын осында қойыңыз…',
   'compare.chooseFile': 'PDF, DOCX, TXT немесе MD файлын таңдау',
   'compare.clearFile': 'Файлды алып тастау',
-  'compare.privacy': 'Файлдар жадта өңделіп, салыстырудан кейін жойылады; ештеңе сақталмайды. Үлкен файлдар уақытша файлға түсуі мүмкін, ол бірден жойылады. Салыстыру ЖИ-ді қолданбайды, тек сканерленген PDF файлдары мәтінді тану (OCR) үшін Gemini-ге жіберіледі.',
+  'compare.privacy': 'Файлдар жадта өңделіп, салыстырудан кейін жойылады; ештеңе сақталмайды. Үлкен файлдар уақытша файлға түсуі мүмкін, ол бірден жойылады.',
   'compare.disclaimer': 'Ережелер негізінде автоматты салыстыру — заңгерлік кеңес емес.',
-  'ocr.notice': 'Мәтін сканерленген құжаттан OCR арқылы оқылды — дәйексөздерді түпнұсқамен салыстырып тексеріңіз.',
   'compare.run': 'Шарттарды салыстыру',
   'compare.loading': 'Салыстырылуда…',
   'compare.failed': 'Салыстыру сәтсіз аяқталды. Қайталап көріңіз.',
@@ -388,7 +385,7 @@ const kk = {
   'how.title': 'Қалай жұмыс істейді',
   'how.step1.title': 'Жүктеңіз немесе қойыңыз.',
   'how.step1.body':
-    'PDF, DOCX немесе қарапайым мәтін. Құжат осы сеанс барысында тек жадта өңделеді және еш жерде сақталмайды. Сканерленген PDF мәтінді тану (OCR) үшін Gemini-ге файл ретінде жіберіледі; ClauseCheck оны сақтамайды.',
+    'PDF, DOCX немесе қарапайым мәтін. Құжат осы сеанс барысында тек жадта өңделеді және еш жерде сақталмайды.',
   'how.step2.title': 'ЖИ-дің алғашқы талдауы.',
   'how.step2.body':
     'Gemini шартты тәуекелді, түсініксіз немесе әдеттен тыс тиімсіз тармақтарға тексеріп, әрқайсысына тәуекел деңгейін береді.',

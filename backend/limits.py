@@ -30,21 +30,6 @@ MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_CHARS = 200_000  # generous single-call limit (~50k tokens)
 
 
-# One shared time budget for a whole request (queue wait + OCR + analysis). The
-# frontend gives up after 150 s (REQUEST_TIMEOUT_MS), so this must stay below it.
-FRONTEND_TIMEOUT_SECONDS = 150
-
-
-def _env_float(name: str, default: float) -> float:
-    try:
-        return float(os.getenv(name, default))
-    except (TypeError, ValueError):
-        return default
-
-
-REQUEST_BUDGET_SECONDS = min(_env_float("REQUEST_BUDGET_SECONDS", 140), FRONTEND_TIMEOUT_SECONDS - 1)
-
-
 def _env_int(name: str, default: int) -> int:
     try:
         return int(os.getenv(name, default))
@@ -119,25 +104,8 @@ class AnalysisQueue:
         self._sem = threading.BoundedSemaphore(max(1, max_concurrent))
         self.timeout = timeout
 
-    def slot(self, timeout: float | None = None) -> "_Slot":
-        """Context manager for one slot; waits min(self.timeout, timeout) seconds."""
-        wait = self.timeout if timeout is None else max(0.0, min(self.timeout, timeout))
-        return _Slot(self._sem, wait)
-
     def __enter__(self):
-        return self.slot().__enter__() and self
-
-    def __exit__(self, *exc):
-        self._sem.release()
-        return False
-
-
-class _Slot:
-    def __init__(self, sem: threading.BoundedSemaphore, wait: float):
-        self._sem, self._wait = sem, wait
-
-    def __enter__(self):
-        if not self._sem.acquire(timeout=self._wait):
+        if not self._sem.acquire(timeout=self.timeout):
             raise Busy()
         return self
 
