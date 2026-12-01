@@ -1,4 +1,6 @@
+import { Check } from 'lucide-react'
 import { useI18n } from '../i18n/I18nContext.jsx'
+import Icon from './Icon.jsx'
 import { useEscape } from '../lib/useEscape.js'
 
 /** Settings dialog — currently the interface language (English / Русский / Қазақша). */
@@ -28,17 +30,7 @@ export default function SettingsModal({ onClose }) {
               onClick={() => setLang(code)}
             >
               <span>{label}</span>
-              {lang === code && (
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path
-                    d="M5 12.5l4.5 4.5L19 7.5"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
+              {lang === code && <Icon as={Check} size={18} />}
             </button>
           ))}
         </div>

@@ -16,7 +16,7 @@ export function cleanSummary(summary) {
   return empty ? null : clean
 }
 
-/** "Contract summary" card shown above the document / flag columns. */
+/** "Contract summary": a plain section (heading + dividers) above the document / flag columns. */
 export default function SummaryCard({ summary }) {
   const { t } = useI18n()
   const s = cleanSummary(summary)

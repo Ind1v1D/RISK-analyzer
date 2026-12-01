@@ -1,6 +1,10 @@
 import { useState } from 'react'
+import { ArrowDown, ArrowUp, Equal } from 'lucide-react'
 import { useI18n } from '../i18n/I18nContext.jsx'
+import Icon from './Icon.jsx'
 import { FILTERS, changeLine, filterChanges, filterCounts, refLabel, riskDirection, termChip } from '../lib/compareText.js'
+
+const RISK_ICON = { up: ArrowUp, down: ArrowDown, same: Equal }
 
 /** The existing del/ins word diff. */
 function WordDiff({ parts }) {
@@ -45,7 +49,10 @@ function ChangeCard({ change, index, active, onSelect }) {
     >
       <div className="flag-item__head">
         <span className={`cmp-status cmp-status--${change.status}`}>{t(`compare.status.${change.status}`)}</span>
-        <span className={`cmp-risk cmp-risk--${direction}`}>{t(`compare.riskBadge.${direction}`)}</span>
+        <span className={`cmp-risk cmp-risk--${direction}`}>
+          <Icon as={RISK_ICON[direction]} />
+          {t(`compare.riskBadge.${direction}`)}
+        </span>
       </div>
       {ref && <h3 className="cmp-card__ref">{ref}</h3>}
       {line && <p className="flag-item__why">{line}</p>}

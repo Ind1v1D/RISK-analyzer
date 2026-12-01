@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react'
+import { AlertTriangle, FileDown, Info, Lock } from 'lucide-react'
 import HighlightedText from './HighlightedText.jsx'
+import Icon from './Icon.jsx'
 import FlagPanel from './FlagPanel.jsx'
 import SummaryCard from './SummaryCard.jsx'
 import { locateFlags } from '../lib/spans.js'
@@ -22,18 +24,6 @@ function printReport() {
   window.print()
 }
 
-/**
- * Results screen — intentionally denser than the landing hero:
- * two columns, highlighted contract on the left, flag-by-flag explanations on
- * the right, scroll-linked in both directions.
- */
-const LockIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <rect x="5" y="11" width="14" height="9" rx="2" stroke="currentColor" strokeWidth="2" />
-    <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-)
-
 /** Shown in the summary's place when the plan of this analysis doesn't include it. */
 function LockedSummary({ upgraded, onSeePlans }) {
   const { t } = useI18n()
@@ -41,7 +31,7 @@ function LockedSummary({ upgraded, onSeePlans }) {
     <section className="locked-card" aria-labelledby="locked-summary-title">
       <div className="locked-card__text">
         <h2 id="locked-summary-title" className="locked-card__title">
-          <LockIcon /> {t('summary.title')}
+          <Icon as={Lock} size={18} /> {t('summary.title')}
         </h2>
         <p>{upgraded ? t('locked.analyzeAgain') : t('locked.summary')}</p>
       </div>
@@ -54,6 +44,11 @@ function LockedSummary({ upgraded, onSeePlans }) {
   )
 }
 
+/**
+ * Results screen — intentionally denser than the landing hero:
+ * two columns, highlighted contract on the left, flag-by-flag explanations on
+ * the right, scroll-linked in both directions.
+ */
 export default function Results({ result, onReset, account, onSeePlans }) {
   const { t } = useI18n()
   // Features of the plan this analysis ran on (the server already left out what isn't included).
@@ -101,6 +96,7 @@ export default function Results({ result, onReset, account, onSeePlans }) {
         <div className="results__actions">
           {pdfAllowed ? (
             <button className="btn-secondary" onClick={printReport}>
+              <Icon as={FileDown} />
               {t('results.download')}
             </button>
           ) : (
@@ -111,7 +107,8 @@ export default function Results({ result, onReset, account, onSeePlans }) {
               title={accountHas('pdf_report') ? t('locked.pdfAgain') : t('locked.pdf')}
               aria-describedby="pdf-locked-hint"
             >
-              <LockIcon /> {t('results.download')}
+              <Icon as={Lock} />
+              {t('results.download')}
             </button>
           )}
           <button className="btn-primary" onClick={onReset}>
@@ -121,6 +118,7 @@ export default function Results({ result, onReset, account, onSeePlans }) {
       </header>
 
       <div className="results__banner" role="note">
+        <Icon as={Info} />
         <p>
           <strong>{t('results.banner.title')}</strong> {t('results.banner.body')}
         </p>
@@ -128,6 +126,7 @@ export default function Results({ result, onReset, account, onSeePlans }) {
 
       {result.ocr && (
         <div className="results__banner results__banner--ocr" role="note">
+          <Icon as={AlertTriangle} />
           <p>{t('ocr.notice')}</p>
         </div>
       )}

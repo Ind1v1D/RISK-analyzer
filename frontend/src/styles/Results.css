@@ -3,7 +3,7 @@
 .results {
   width: min(1240px, 100%);
   margin: 0 auto;
-  padding: 8px 20px 48px;
+  padding: 24px 20px 48px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -19,9 +19,9 @@
 }
 
 .results__title {
-  font-family: Montserrat, Inter, sans-serif;
-  font-weight: 400;
-  font-size: clamp(1.3rem, 3vw, 1.7rem);
+  font-weight: 600;
+  font-size: clamp(1.35rem, 3vw, 1.75rem);
+  letter-spacing: -0.02em;
   margin: 0 0 10px;
 }
 
@@ -32,24 +32,31 @@
 }
 
 .count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 12.5px;
   font-weight: 500;
-  padding: 5px 12px;
-  border-radius: var(--radius-pill);
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
 }
 
 .count-pill--high {
   background: var(--risk-high-bg);
+  border-color: var(--risk-high-border);
   color: var(--risk-high-fg);
 }
 
 .count-pill--medium {
   background: var(--risk-med-bg);
+  border-color: var(--risk-med-border);
   color: var(--risk-med-fg);
 }
 
 .count-pill--low {
   background: var(--risk-low-bg);
+  border-color: var(--risk-low-border);
   color: var(--risk-low-fg);
 }
 
@@ -65,15 +72,15 @@
 .doc-panel {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--radius);
   padding: clamp(18px, 3vw, 28px);
-  box-shadow: var(--shadow-card);
 }
 
 .doc-panel__label {
-  font-size: 11.5px;
+  font-size: 12px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--ink-soft);
   margin: 0 0 16px;
 }
@@ -88,7 +95,7 @@
 
 mark.mark {
   color: inherit;
-  border-radius: 4px;
+  border-radius: 3px;
   padding: 1px 2px;
   cursor: pointer;
   transition: box-shadow 0.15s;
@@ -96,17 +103,17 @@ mark.mark {
 
 .mark--high {
   background: var(--mark-high-bg);
-  border-bottom: 2px solid #ef4444;
+  border-bottom: 2px solid var(--mark-high-line);
 }
 
 .mark--medium {
   background: var(--mark-med-bg);
-  border-bottom: 2px solid #f59e0b;
+  border-bottom: 2px solid var(--mark-med-line);
 }
 
 .mark--low {
   background: var(--mark-low-bg);
-  border-bottom: 2px solid #10b981;
+  border-bottom: 2px solid var(--mark-low-line);
 }
 
 .mark--active {
@@ -118,8 +125,8 @@ mark.mark {
 .flag-panel {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 20px;
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sticky);
   position: sticky;
   top: 16px;
   max-height: calc(100vh - 48px);
@@ -127,28 +134,32 @@ mark.mark {
 }
 
 .flag-panel__header {
-  padding: 18px 20px 12px;
-  border-bottom: 1px solid var(--line-soft);
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid var(--line);
 }
 
 .flag-panel__title {
-  font-family: Montserrat, Inter, sans-serif;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 1.05rem;
   margin: 0 0 6px;
 }
 
 .flag-panel__notice {
   margin: 0;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ink-soft);
 }
 
+/* Items are rows separated by dividers, not cards. */
 .flag-item {
-  padding: 15px 20px;
+  padding: 14px 20px;
   border-bottom: 1px solid var(--line-soft);
   cursor: pointer;
   transition: background 0.12s;
+}
+
+.flag-item:last-of-type {
+  border-bottom: none;
 }
 
 .flag-item:hover {
@@ -156,8 +167,12 @@ mark.mark {
 }
 
 .flag-item--active {
-  background: var(--surface-alt);
+  background: var(--accent-soft);
   box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.flag-item--active:hover {
+  background: var(--accent-soft);
 }
 
 .flag-item__head {
@@ -168,25 +183,31 @@ mark.mark {
 }
 
 .risk-badge {
-  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
 }
 
 .risk-badge--high {
   background: var(--risk-high-bg);
+  border-color: var(--risk-high-border);
   color: var(--risk-high-fg);
 }
 
 .risk-badge--medium {
   background: var(--risk-med-bg);
+  border-color: var(--risk-med-border);
   color: var(--risk-med-fg);
 }
 
 .risk-badge--low {
   background: var(--risk-low-bg);
+  border-color: var(--risk-low-border);
   color: var(--risk-low-fg);
 }
 
@@ -197,10 +218,10 @@ mark.mark {
 
 .flag-item__quote {
   margin: 0 0 8px;
-  font-size: 12.5px;
+  font-size: 13px;
   font-style: italic;
   color: var(--ink-soft);
-  border-left: 3px solid var(--line);
+  border-left: 2px solid var(--line);
   padding-left: 10px;
   line-height: 1.5;
   display: -webkit-box;
@@ -240,7 +261,8 @@ mark.mark {
 .flag-panel__footnote {
   margin: 0;
   padding: 12px 20px;
-  font-size: 12px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12.5px;
   color: var(--ink-soft);
 }
 
@@ -272,19 +294,34 @@ mark.mark {
   .flag-panel {
     position: static;
     max-height: none;
+    box-shadow: none;
   }
 }
 
 /* ------------------------ Disclaimer banner + summary ------------------------ */
 
 .results__banner {
-  background: var(--surface-alt);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   color: var(--ink-body);
-  border: 1px solid var(--accent-border);
-  border-radius: 16px;
-  padding: 12px 16px;
+  border-left: 3px solid var(--accent);
+  padding: 2px 0 2px 12px;
   font-size: 13.5px;
   line-height: 1.55;
+}
+
+.results__banner .icon {
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+
+.results__banner--ocr {
+  border-left-color: var(--risk-med-fg);
+}
+
+.results__banner--ocr .icon {
+  color: var(--risk-med-fg);
 }
 
 .results__banner p {
@@ -302,32 +339,35 @@ mark.mark {
 }
 
 .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   border: 1px solid var(--accent-border);
   background: var(--card);
   color: var(--accent-text);
-  border-radius: var(--radius-pill);
-  padding: 10px 20px;
-  font-size: 14.5px;
+  border-radius: var(--radius-control);
+  padding: 9px 18px;
+  font-size: 14px;
   font-weight: 500;
-  transition: background 0.15s;
+  transition: background 0.15s, border-color 0.15s;
 }
 
 .btn-secondary:hover {
   background: var(--accent-soft);
+  border-color: var(--accent);
 }
 
 .summary-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: clamp(16px, 3vw, 24px);
-  box-shadow: var(--shadow-card);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 18px 0 20px;
 }
 
 .summary-card__title {
-  font-family: Montserrat, Inter, sans-serif;
-  font-weight: 500;
-  font-size: 1.05rem;
+  font-weight: 600;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
   margin: 0 0 14px;
 }
 
@@ -340,11 +380,11 @@ mark.mark {
 
 .summary-card dt,
 .summary-card__block h3 {
-  font-size: 11.5px;
+  font-size: 12px;
+  font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--ink-soft);
-  font-weight: 400;
   margin: 0 0 4px;
 }
 
@@ -356,7 +396,8 @@ mark.mark {
 }
 
 .summary-card__block {
-  margin-top: 12px;
+  margin-top: 14px;
+  max-width: 900px;
 }
 
 .summary-card__block p {
@@ -389,10 +430,9 @@ mark.mark {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  background: var(--surface-alt);
-  border: 1px dashed var(--accent-border);
-  border-radius: 20px;
-  padding: 16px clamp(16px, 3vw, 24px);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
 }
 
 .locked-card__title {
@@ -400,8 +440,7 @@ mark.mark {
   align-items: center;
   gap: 8px;
   margin: 0 0 4px;
-  font-family: Montserrat, Inter, sans-serif;
-  font-weight: 500;
+  font-weight: 600;
   font-size: 1.05rem;
   color: var(--ink);
 }
@@ -414,16 +453,12 @@ mark.mark {
 }
 
 .btn-secondary--locked {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
   border-style: dashed;
+  border-color: var(--line-strong);
   color: var(--ink-soft);
-  opacity: 0.8;
 }
 
 .btn-secondary--locked:hover {
-  opacity: 1;
   color: var(--accent-text);
 }
 
@@ -432,4 +467,10 @@ mark.mark {
   font-size: 13px;
   color: var(--ink-soft);
   text-align: right;
+}
+
+.empty-state__icon {
+  display: block;
+  margin: 0 auto 10px;
+  color: var(--risk-low-fg);
 }

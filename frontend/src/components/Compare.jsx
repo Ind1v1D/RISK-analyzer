@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, GitCompare, Paperclip, X } from 'lucide-react'
 import { compareContracts } from '../api.js'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import CompareResult from './CompareResult.jsx'
+import Icon from './Icon.jsx'
 import '../styles/Compare.css'
 
 function VersionInput({ label, value, onChange, file, onFile, placeholder }) {
@@ -17,6 +19,7 @@ function VersionInput({ label, value, onChange, file, onFile, placeholder }) {
       />
       <div className="compare-input__file-row">
         <label className="compare-input__file-button">
+          <Icon as={Paperclip} />
           {file ? file.name : t('compare.chooseFile')}
           <input
             type="file"
@@ -27,7 +30,12 @@ function VersionInput({ label, value, onChange, file, onFile, placeholder }) {
             }}
           />
         </label>
-        {file && <button className="compare-input__clear" onClick={() => onFile(null)}>{t('compare.clearFile')}</button>}
+        {file && (
+          <button className="compare-input__clear" onClick={() => onFile(null)}>
+            <Icon as={X} />
+            {t('compare.clearFile')}
+          </button>
+        )}
       </div>
     </section>
   )
@@ -106,7 +114,10 @@ export default function Compare({ onHome }) {
           <h1>{t('compare.title')}</h1>
           <p>{t('compare.subtitle')}</p>
         </div>
-        <button className="btn-primary" onClick={onHome}>{t('compare.back')}</button>
+        <button className="btn-secondary" onClick={onHome}>
+          <Icon as={ArrowLeft} />
+          {t('compare.back')}
+        </button>
       </header>
 
       <div className="compare-inputs">
@@ -120,6 +131,7 @@ export default function Compare({ onHome }) {
       <div className="compare-actions">
         <span className="compare-privacy">{t('compare.privacy')}</span>
         <button className="btn-primary" disabled={!canCompare || loading} onClick={runCompare}>
+          <Icon as={GitCompare} />
           {loading ? t('compare.loading') : t('compare.run')}
         </button>
       </div>

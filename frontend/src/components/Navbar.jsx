@@ -1,43 +1,10 @@
+import { FileCheck2, Moon, Settings, Sun } from 'lucide-react'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { useTheme } from '../theme/ThemeContext.jsx'
 import AccountMenu from './AccountMenu.jsx'
+import Icon from './Icon.jsx'
 
-const SunIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
-    <path
-      d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-    />
-  </svg>
-)
-
-const MoonIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
-  </svg>
-)
-
-const GearIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
-    <path
-      d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    />
-  </svg>
-)
-
-/** Minimal transparent navbar: logo left, text links + account + theme toggle + settings right. */
+/** Solid navbar: logo left, text links + account + theme toggle + settings right. */
 export default function Navbar({
   loading,
   onHome,
@@ -57,7 +24,9 @@ export default function Navbar({
   return (
     <header className="navbar">
       <button className="navbar__logo" onClick={onHome} title={t('nav.home')}>
-        <span className="navbar__mark" aria-hidden="true" />
+        <span className="navbar__mark">
+          <Icon as={FileCheck2} />
+        </span>
         ClauseCheck
       </button>
 
@@ -80,7 +49,7 @@ export default function Navbar({
             title={themeLabel}
             aria-label={themeLabel}
           >
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
+            <Icon as={theme === 'dark' ? Sun : Moon} size={18} />
           </button>
           <button
             className="icon-btn"
@@ -88,7 +57,7 @@ export default function Navbar({
             title={t('nav.settings')}
             aria-label={t('nav.settings')}
           >
-            <GearIcon />
+            <Icon as={Settings} size={18} />
           </button>
         </div>
       </nav>
