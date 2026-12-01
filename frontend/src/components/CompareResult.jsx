@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, Equal, Info, Minus } from 'lucide-react'
 import CompareChangePanel from './CompareChangePanel.jsx'
+import Icon from './Icon.jsx'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import {
   REAL_STATUSES,
@@ -14,7 +16,7 @@ import '../styles/Results.css'
 
 const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
 
-const TONE_ICON ={ riskier: '⚠', safer: '✓', same: '=', identical: '✓', noise: '✓' }
+const TONE_ICON = { riskier: AlertTriangle, safer: CheckCircle2, same: Equal, identical: CheckCircle2, noise: CheckCircle2 }
 
 /** "Conclusion" card, styled like the contract summary on the analysis page. */
 function ConclusionCard({ result, onSelect }) {
@@ -30,8 +32,8 @@ function ConclusionCard({ result, onSelect }) {
         {t('compare.conclusion')}
       </h2>
       <p className={`cmp-verdict cmp-verdict--${sentence.tone}`}>
-        <span className="cmp-verdict__icon" aria-hidden="true">
-          {TONE_ICON[sentence.tone]}
+        <span className="cmp-verdict__icon">
+          <Icon as={TONE_ICON[sentence.tone] ?? Info} size={18} />
         </span>
         <span>{sentence.text}</span>
       </p>
@@ -97,7 +99,8 @@ function ComparedText({ text, changes, activeIndex, onSelect }) {
                 onClick={() => onSelect(segment.index, 'doc')}
               >
                 <span className="cmp-removed__label">
-                  − {t('compare.removedHere')}
+                  <Icon as={Minus} />
+                  {t('compare.removedHere')}
                   {ref ? `: ${ref}` : ''}
                 </span>
                 <del className="cmp-removed__text">{segment.change.before_text}</del>
@@ -126,9 +129,7 @@ function EmptyResult({ tone, noise }) {
   const onlyNoise = tone === 'noise'
   return (
     <section className="summary-card cmp-empty" role="status">
-      <span className="cmp-empty__icon" aria-hidden="true">
-        ✓
-      </span>
+      <Icon as={CheckCircle2} size={20} className="cmp-empty__icon" />
       <h2 className="summary-card__title">
         {onlyNoise ? t('compare.emptyNoiseTitle') : t('compare.emptyIdenticalTitle')}
       </h2>
@@ -192,6 +193,7 @@ export default function CompareResult({ result, onAgain, onBack }) {
         </div>
         <div className="results__actions">
           <button type="button" className="btn-secondary" onClick={onBack}>
+            <Icon as={ArrowLeft} />
             {t('compare.back')}
           </button>
           <button type="button" className="btn-primary" onClick={onAgain}>
@@ -201,6 +203,7 @@ export default function CompareResult({ result, onAgain, onBack }) {
       </header>
 
       <div className="results__banner" role="note">
+        <Icon as={Info} />
         <p>
           <strong>{t('compare.disclaimer')}</strong> {t('compare.bannerBody')}
         </p>
@@ -208,6 +211,7 @@ export default function CompareResult({ result, onAgain, onBack }) {
 
       {result.ocr && (
         <div className="results__banner results__banner--ocr" role="note">
+          <Icon as={AlertTriangle} />
           <p>{t('ocr.notice')}</p>
         </div>
       )}

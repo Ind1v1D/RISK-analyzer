@@ -1,4 +1,6 @@
+import { AlertTriangle } from 'lucide-react'
 import InputCard from './InputCard.jsx'
+import Icon from './Icon.jsx'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import LoadingState from './LoadingState.jsx'
 import { hasLimit } from '../lib/usage.js'
@@ -33,7 +35,10 @@ export default function Hero({
 
       {error && (
         <div className="hero__error" role="alert">
-          {error}
+          <p className="hero__error-text">
+            <Icon as={AlertTriangle} />
+            <span>{error}</span>
+          </p>
           {quotaError && (
             <div className="hero__error-actions">
               <button className="btn-primary" onClick={onSeePlans}>

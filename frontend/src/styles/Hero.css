@@ -290,3 +290,32 @@
 .link-btn:hover {
   text-decoration-thickness: 2px;
 }
+
+/* ------------------------------- Icons ------------------------------- */
+
+.hero__error-text {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+
+.hero__error-text .icon {
+  margin-top: 2px;
+}
+
+.dropzone .icon {
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+
+.dropzone--over .icon {
+  color: var(--accent-text);
+}
+
+.file-chip__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

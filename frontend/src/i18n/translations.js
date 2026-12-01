@@ -116,9 +116,9 @@ const en = {
   'compare.explain.moved': 'moved from clause {from} to clause {to}, text unchanged',
   'compare.explain.movedSomewhere': 'moved to another place, text unchanged',
   'compare.explain.wording': 'wording changed; no change in key terms or risk found',
-  'compare.riskBadge.up': '↑ Riskier',
-  'compare.riskBadge.down': '↓ Safer',
-  'compare.riskBadge.same': '= Same risk',
+  'compare.riskBadge.up': 'Riskier',
+  'compare.riskBadge.down': 'Safer',
+  'compare.riskBadge.same': 'Same risk',
   'compare.showDetails': 'Show details',
   'compare.hideDetails': 'Hide details',
   'compare.panelTitle': { one: '{count} change', other: '{count} changes' },
@@ -137,7 +137,7 @@ const en = {
   'compare.emptyIdenticalTitle': 'The versions are identical',
   'compare.emptyIdenticalBody': 'We found no differences in the contract text.',
   'compare.emptyNoiseTitle': 'Only formatting differs',
-  'compare.footer': '⚠ This tool does not provide legal advice and does not replace a licensed attorney. The comparison is automated and rule-based — check important changes yourself.',
+  'compare.footer': 'This tool does not provide legal advice and does not replace a licensed attorney. The comparison is automated and rule-based — check important changes yourself.',
   'compare.explain.termAdded': 'new condition: {value}',
   'compare.explain.termRemoved': 'condition removed: {value}',
   'compare.explain.paymentLater': 'payment later: {before} → {after} — worse for you',
@@ -147,8 +147,8 @@ const en = {
   'compare.emptyNoiseBody': 'Dates, times or page headers differ, but the contract text is the same.',
 
   'input.placeholder': 'Paste your contract or upload a file…',
-  'input.upload': '📎 Upload File',
-  'input.paste': '✎ Paste Text',
+  'input.upload': 'Upload File',
+  'input.paste': 'Paste Text',
   'input.dropTitle': 'Drag & drop your contract here',
   'input.dropSub': 'or click to browse — PDF, DOCX, or TXT',
   'input.removeFile': 'Remove file',
@@ -208,7 +208,7 @@ const en = {
   'settings.close': 'Done',
 
   'disclaimer.text':
-    '⚠ This tool does not provide legal advice and does not replace a licensed attorney. Flags are AI-generated starting points for your own review.',
+    'This tool does not provide legal advice and does not replace a licensed attorney. Flags are AI-generated starting points for your own review.',
 
   'errors.generic': 'Something went wrong while analyzing the contract.',
   'errors.network':
@@ -396,9 +396,9 @@ const ru = {
   'compare.explain.moved': 'перенесён из п. {from} в п. {to}, текст тот же',
   'compare.explain.movedSomewhere': 'перенесён в другое место, текст тот же',
   'compare.explain.wording': 'изменена формулировка; ключевые условия и риск не изменились',
-  'compare.riskBadge.up': '↑ Опаснее',
-  'compare.riskBadge.down': '↓ Безопаснее',
-  'compare.riskBadge.same': '= Риск тот же',
+  'compare.riskBadge.up': 'Опаснее',
+  'compare.riskBadge.down': 'Безопаснее',
+  'compare.riskBadge.same': 'Риск тот же',
   'compare.showDetails': 'Показать подробности',
   'compare.hideDetails': 'Скрыть подробности',
   'compare.panelTitle': {
@@ -427,7 +427,7 @@ const ru = {
   'compare.emptyIdenticalTitle': 'Версии совпадают',
   'compare.emptyIdenticalBody': 'Мы не нашли различий в тексте договора.',
   'compare.emptyNoiseTitle': 'Отличается только оформление',
-  'compare.footer': '⚠ Этот сервис не даёт юридических консультаций и не заменяет юриста. Сравнение выполняется автоматически по правилам — важные изменения проверьте сами.',
+  'compare.footer': 'Этот сервис не даёт юридических консультаций и не заменяет юриста. Сравнение выполняется автоматически по правилам — важные изменения проверьте сами.',
   'compare.explain.termAdded': 'новое условие: {value}',
   'compare.explain.termRemoved': 'условие удалено: {value}',
   'compare.explain.paymentLater': 'оплата позже: {before} → {after} — хуже для вас',
@@ -437,8 +437,8 @@ const ru = {
   'compare.emptyNoiseBody': 'Различаются даты, время или колонтитулы, но текст договора тот же.',
 
   'input.placeholder': 'Вставьте текст договора или загрузите файл…',
-  'input.upload': '📎 Загрузить файл',
-  'input.paste': '✎ Вставить текст',
+  'input.upload': 'Загрузить файл',
+  'input.paste': 'Вставить текст',
   'input.dropTitle': 'Перетащите договор сюда',
   'input.dropSub': 'или нажмите, чтобы выбрать файл — PDF, DOCX или TXT',
   'input.removeFile': 'Удалить файл',
@@ -505,7 +505,7 @@ const ru = {
   'settings.close': 'Готово',
 
   'disclaimer.text':
-    '⚠ Этот инструмент не оказывает юридических консультаций и не заменяет лицензированного юриста. Отметки подготовлены ИИ и служат лишь отправной точкой для вашей собственной проверки.',
+    'Этот инструмент не оказывает юридических консультаций и не заменяет лицензированного юриста. Отметки подготовлены ИИ и служат лишь отправной точкой для вашей собственной проверки.',
 
   'errors.generic': 'Что-то пошло не так при анализе договора.',
   'errors.network':
@@ -677,9 +677,9 @@ const kk = {
   'compare.explain.moved': '{from}-тармақтан {to}-тармаққа көшірілді, мәтіні сол күйі',
   'compare.explain.movedSomewhere': 'басқа орынға көшірілді, мәтіні сол күйі',
   'compare.explain.wording': 'тұжырым өзгерді; негізгі шарттар мен тәуекел өзгермеген',
-  'compare.riskBadge.up': '↑ Қауіптірек',
-  'compare.riskBadge.down': '↓ Қауіпсіздеу',
-  'compare.riskBadge.same': '= Тәуекел сол күйі',
+  'compare.riskBadge.up': 'Қауіптірек',
+  'compare.riskBadge.down': 'Қауіпсіздеу',
+  'compare.riskBadge.same': 'Тәуекел сол күйі',
   'compare.showDetails': 'Толығырақ көрсету',
   'compare.hideDetails': 'Толығырақты жасыру',
   'compare.panelTitle': { one: '{count} өзгеріс', other: '{count} өзгеріс' },
@@ -698,7 +698,7 @@ const kk = {
   'compare.emptyIdenticalTitle': 'Нұсқалар бірдей',
   'compare.emptyIdenticalBody': 'Шарт мәтінінде айырмашылық табылмады.',
   'compare.emptyNoiseTitle': 'Тек безендіру ерекшеленеді',
-  'compare.footer': '⚠ Бұл құрал заңгерлік кеңес бермейді және лицензиясы бар заңгерді алмастырмайды. Салыстыру ережелер бойынша автоматты түрде жасалады — маңызды өзгерістерді өзіңіз тексеріңіз.',
+  'compare.footer': 'Бұл құрал заңгерлік кеңес бермейді және лицензиясы бар заңгерді алмастырмайды. Салыстыру ережелер бойынша автоматты түрде жасалады — маңызды өзгерістерді өзіңіз тексеріңіз.',
   'compare.explain.termAdded': 'жаңа шарт: {value}',
   'compare.explain.termRemoved': 'шарт алынып тасталды: {value}',
   'compare.explain.paymentLater': 'төлем кешірек: {before} → {after} — сіз үшін тиімсіз',
@@ -708,8 +708,8 @@ const kk = {
   'compare.emptyNoiseBody': 'Күндер, уақыт немесе колонтитулдар ерекшеленеді, бірақ шарт мәтіні сол күйі.',
 
   'input.placeholder': 'Шарт мәтінін қойыңыз немесе файл жүктеңіз…',
-  'input.upload': '📎 Файл жүктеу',
-  'input.paste': '✎ Мәтін қою',
+  'input.upload': 'Файл жүктеу',
+  'input.paste': 'Мәтін қою',
   'input.dropTitle': 'Шартты осы жерге сүйреп әкелңіз',
   'input.dropSub': 'немесе файлды таңдау үшін басыңыз — PDF, DOCX немесе TXT',
   'input.removeFile': 'Файлды жою',
@@ -769,7 +769,7 @@ const kk = {
   'settings.close': 'Дайын',
 
   'disclaimer.text':
-    '⚠ Бұл құрал заңгерлік кеңес бермейді және лицензиясы бар заңгердің орнын баспайды. Белгілерді жасанды интеллект дайындаған, олар тек өз тексеруіңізге арналған бастапқы нүкте ғана.',
+    'Бұл құрал заңгерлік кеңес бермейді және лицензиясы бар заңгердің орнын баспайды. Белгілерді жасанды интеллект дайындаған, олар тек өз тексеруіңізге арналған бастапқы нүкте ғана.',
 
   'errors.generic': 'Шартты талдау кезінде бірдеңе дұрыс болмады.',
   'errors.network':
