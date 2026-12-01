@@ -100,8 +100,10 @@ function ComparedText({ text, changes, activeIndex, onSelect }) {
               >
                 <span className="cmp-removed__label">
                   <Icon as={Minus} />
-                  {t('compare.removedHere')}
-                  {ref ? `: ${ref}` : ''}
+                  <span>
+                    {t('compare.removedHere')}
+                    {ref ? `: ${ref}` : ''}
+                  </span>
                 </span>
                 <del className="cmp-removed__text">{segment.change.before_text}</del>
               </button>
