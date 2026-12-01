@@ -1,4 +1,4 @@
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, FileText, GitCompare, HelpCircle } from 'lucide-react'
 import InputCard from './InputCard.jsx'
 import Icon from './Icon.jsx'
 import { useI18n } from '../i18n/I18nContext.jsx'
@@ -7,9 +7,9 @@ import { hasLimit } from '../lib/usage.js'
 import '../styles/Hero.css'
 
 /**
- * The landing hero: headline, the pill-shaped input card (the main call to
- * action), and the secondary CTAs — all vertically centered on the gradient
- * background. The loading state reuses the card shell so nothing jumps.
+ * The landing hero: headline, a short subline, the input field (the main call
+ * to action) and a row of plain text links for the secondary actions. The
+ * loading state reuses the field shell so nothing jumps.
  */
 export default function Hero({
   loading,
@@ -74,13 +74,16 @@ export default function Hero({
 
       {!loading && (
         <div className="hero__ctas">
-          <button className="pill-btn" onClick={onExample}>
+          <button className="text-link" onClick={onExample}>
+            <Icon as={FileText} />
             {t('hero.seeExample')}
           </button>
-          <button className="pill-btn" onClick={onHowItWorks}>
+          <button className="text-link" onClick={onHowItWorks}>
+            <Icon as={HelpCircle} />
             {t('hero.learnHow')}
           </button>
-          <button className="pill-btn" onClick={onCompare}>
+          <button className="text-link" onClick={onCompare}>
+            <Icon as={GitCompare} />
             {t('hero.compare')}
           </button>
         </div>

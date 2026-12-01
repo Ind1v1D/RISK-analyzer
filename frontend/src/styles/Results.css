@@ -304,12 +304,9 @@ mark.mark {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  background: var(--card);
   color: var(--ink-body);
-  border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
-  border-radius: var(--radius-sm);
-  padding: 11px 14px;
+  padding: 2px 0 2px 12px;
   font-size: 13.5px;
   line-height: 1.55;
 }
@@ -317,6 +314,14 @@ mark.mark {
 .results__banner .icon {
   margin-top: 2px;
   color: var(--accent-text);
+}
+
+.results__banner--ocr {
+  border-left-color: var(--risk-med-fg);
+}
+
+.results__banner--ocr .icon {
+  color: var(--risk-med-fg);
 }
 
 .results__banner p {
@@ -354,15 +359,15 @@ mark.mark {
 }
 
 .summary-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: clamp(16px, 3vw, 24px);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 18px 0 20px;
 }
 
 .summary-card__title {
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 1.1rem;
+  letter-spacing: -0.01em;
   margin: 0 0 14px;
 }
 
@@ -391,7 +396,8 @@ mark.mark {
 }
 
 .summary-card__block {
-  margin-top: 12px;
+  margin-top: 14px;
+  max-width: 900px;
 }
 
 .summary-card__block p {
@@ -424,10 +430,9 @@ mark.mark {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  background: var(--surface-alt);
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius);
-  padding: 16px clamp(16px, 3vw, 24px);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 0;
 }
 
 .locked-card__title {

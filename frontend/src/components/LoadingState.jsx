@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/I18nContext.jsx'
 const STEP_KEYS = ['loading.step1', 'loading.step2', 'loading.step3']
 
 /**
- * Loading state — rendered inside the same pill-card shell as InputCard so
+ * Loading state — rendered inside the same field shell as InputCard so
  * the hero layout doesn't jump while the LLM call runs (often several seconds).
  */
 export default function LoadingState() {

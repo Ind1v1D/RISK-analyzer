@@ -275,7 +275,7 @@
 .compare-diff ins { background: var(--risk-low-bg); color: var(--risk-low-fg); text-decoration: none; }
 
 /* Empty states */
-.cmp-empty { text-align: center; padding: 36px 24px; }
+.cmp-empty { text-align: center; padding: 36px 16px; }
 .cmp-empty p { margin: 0; color: var(--ink-body); line-height: 1.6; }
 .cmp-empty .cmp-muted { margin-top: 10px; color: var(--ink-soft); }
 .cmp-empty__icon {

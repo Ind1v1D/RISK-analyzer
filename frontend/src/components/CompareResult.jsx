@@ -18,7 +18,7 @@ const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavio
 
 const TONE_ICON = { riskier: AlertTriangle, safer: CheckCircle2, same: Equal, identical: CheckCircle2, noise: CheckCircle2 }
 
-/** "Conclusion" card, styled like the contract summary on the analysis page. */
+/** "Conclusion" section, styled like the contract summary on the analysis page. */
 function ConclusionCard({ result, onSelect }) {
   const { t, lang } = useI18n()
   const sentence = verdictSentence(result, t, lang)
