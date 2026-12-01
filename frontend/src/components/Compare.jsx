@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { compareContracts } from '../api.js'
 import { useI18n } from '../i18n/I18nContext.jsx'
+import CompareResult from './CompareResult.jsx'
 import '../styles/Compare.css'
 
 function VersionInput({ label, value, onChange, file, onFile, placeholder }) {
@@ -69,6 +70,7 @@ export default function Compare({ onHome }) {
         ? await compareContracts({ files, lang, signal: controller.signal })
         : await compareContracts({ v1: versions[0], v2: versions[1], lang, signal: controller.signal })
       setResult(data)
+      window.scrollTo({ top: 0 })
     } catch (err) {
       if (err.code === 'aborted') return
       let text
@@ -85,6 +87,17 @@ export default function Compare({ onHome }) {
       if (controllerRef.current === controller) setLoading(false)
     }
   }
+
+  function compareAgain() {
+    controllerRef.current?.abort()
+    setResult(null)
+    setError('')
+    setVersions(['', ''])
+    setFiles([null, null])
+    window.scrollTo({ top: 0 })
+  }
+
+  if (result) return <CompareResult result={result} onAgain={compareAgain} onBack={onHome} />
 
   return (
     <section className="compare-page">
@@ -111,50 +124,6 @@ export default function Compare({ onHome }) {
         </button>
       </div>
       {error && <p className="compare-error" role="alert">{error}</p>}
-
-      {result && (
-        <section className="compare-results" aria-live="polite">
-          <div className="compare-results__summary">
-            <div>
-              <span className={`compare-verdict compare-verdict--${result.verdict.toLowerCase().replaceAll(' ', '-')}`}>
-                {t(`compare.verdict.${result.verdict.toLowerCase().replaceAll(' ', '-')}`)}
-              </span>
-              <p>{t('compare.score', { before: result.risk_score_before, after: result.risk_score_after })}</p>
-            </div>
-            <div className="compare-counts">
-              {['added', 'removed', 'modified', 'moved', 'unchanged'].map((key) => (
-                <span key={key}>{t(`compare.status.${key}`)} <b>{result.summary[key]}</b></span>
-              ))}
-            </div>
-          </div>
-          {result.ocr && <p className="compare-ocr-notice" role="note">{t('ocr.notice')}</p>}
-          <div className="compare-cards">
-            {result.changes.filter((item) => item.status !== 'unchanged').map((item, index) => (
-              <article className={`compare-change compare-change--${item.status}`} key={`${item.status}-${index}`}>
-                <div className="compare-change__head">
-                  <span className={`compare-status compare-status--${item.status}`}>{t(`compare.status.${item.status}`)}</span>
-                  <span className="compare-risk-change">{t(`compare.risk.${item.risk_change.toLowerCase().replaceAll(' ', '-')}`)}</span>
-                </div>
-                {item.before_text && <p className="compare-change__text"><b>{t('compare.before')}:</b> {item.before_text}</p>}
-                {item.after_text && <p className="compare-change__text"><b>{t('compare.after')}:</b> {item.after_text}</p>}
-                {item.status === 'modified' && (
-                  <p className="compare-diff" aria-label={t('compare.wordDiff')}>
-                    {item.word_diff.map((part, i) => part.kind === 'removed'
-                      ? <del key={i}>{part.text}</del>
-                      : part.kind === 'added'
-                        ? <ins key={i}>{part.text}</ins>
-                        : <span key={i}>{part.text}</span>)}
-                  </p>
-                )}
-                {item.key_terms.length > 0 && (
-                  <div className="compare-terms">{item.key_terms.map((term, i) => <span key={i}>{term.before} → {term.after}</span>)}</div>
-                )}
-              </article>
-            ))}
-          </div>
-          <p className="compare-disclaimer">{t('compare.disclaimer')}</p>
-        </section>
-      )}
     </section>
   )
 }

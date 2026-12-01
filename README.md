@@ -62,8 +62,12 @@ Altynbek M. (security, testing, integration), Manarbekuly A. (research, QA, Scru
   expanded to their full text.
 - 📥 **PDF report**: **Download PDF report** builds a print-ready report (summary, risk counts,
   every flag with its quote and explanation, disclaimer) and opens the browser's *Save as PDF* dialog.
-- 🔎 **Version comparison**: compare two pasted versions or two PDF/DOCX/TXT/MD files. See added,
-  removed, modified and moved clauses, changed key terms, risk changes and an overall verdict.
+- 🔎 **Version comparison**: compare two pasted versions or two PDF/DOCX/TXT/MD files. The result
+  is laid out like the analysis page: a plain-language conclusion ("The new version is riskier for
+  you: …", main changes, topics affected), the new version with changed clauses highlighted and
+  removed clauses marked where they used to be, and filterable change cards with key terms
+  (e.g. `30 days → 90 days`), the risk change and the word-by-word diff. Print headers/footers with
+  timestamps, page markers and bare URLs are ignored as formatting noise.
   The comparison is rule-based and makes no AI call, except OCR of scanned PDFs (see above). Nothing is stored.
 - 🛡️ **Disclaimers**: a clear AI disclaimer at the top of the results, a privacy note before
   upload, and a persistent disclaimer on every screen.
@@ -298,7 +302,8 @@ single-service deployment.
 6. No contract at hand? Click **See Example Analysis** to run the bundled sample
    (`samples/freelance-agreement.txt`, a freelance agreement with planted risky clauses).
 7. Choose **Compare versions** in the navigation to paste two versions or upload both files.
-   Review the changed clauses, key terms, and the rule-based risk verdict. Uploaded files
+   Review the conclusion, the highlighted new version and the change cards. To try it, paste
+   `samples/compare-v1.txt` and `samples/compare-v2.txt` (they show every kind of change). Uploaded files
    are processed in memory and discarded after the request (uploads over 1 MB may be briefly spooled to a temp file that is deleted on close).
 8. **Sign in** (navbar) to get a monthly quota for your account. The account menu shows your plan,
    `used / limit` analyses this month, **Change plan** and **Sign out**. **Change plan** opens the
@@ -432,8 +437,8 @@ before the presentation.
 | `GET`  | `/api/sample`  | optional `?lang=en\|ru\|kk`                    | `{ text }` (demo contract) |
 | `GET`  | `/api/config`  | none                                           | `{ max_file_mb, max_chars, max_flags }` |
 | `GET`  | `/api/health`  | none                                           | `{ status: "ok" }` |
-| `POST` | `/api/compare` | JSON: `{ "v1": "...", "v2": "..." }`; optional `?lang=` | `{ verdict, summary, changes, disclaimer }` |
-| `POST` | `/api/compare/files` | multipart: `v1`, `v2` (PDF/DOCX/TXT/MD); optional `?lang=` | `{ verdict, summary, changes, disclaimer, ocr }` |
+| `POST` | `/api/compare` | JSON: `{ "v1": "...", "v2": "..." }`; optional `?lang=` | `{ verdict, summary, conclusion, changes, new_text, disclaimer }` |
+| `POST` | `/api/compare/files` | multipart: `v1`, `v2` (PDF/DOCX/TXT/MD); optional `?lang=` | `{ verdict, summary, conclusion, changes, new_text, disclaimer, ocr }` |
 | `POST` | `/api/auth/signup` | JSON `{ email, password }`; optional `?lang=` | account state + session cookie (409 if the email exists, 422 for an invalid email or a password under 8 characters) |
 | `POST` | `/api/auth/signin` | JSON `{ email, password }`; optional `?lang=` | account state + session cookie (401 generic error otherwise) |
 | `POST` | `/api/auth/signout` | optional `?lang=` | guest account state; session deleted, cookie cleared |
@@ -465,6 +470,37 @@ Both compare routes share the per-client rate limit and the concurrency queue of
 (429 / 503 with `Retry-After`), accept up to 10 MB and 200,000 characters per version and at most
 1,000 clauses per version. Comparison makes no AI call, except OCR of scanned PDFs in
 `/api/compare/files`, which uses Gemini.
+
+Each item of `changes` has `status` (`modified` | `added` | `removed` | `moved` | `unchanged` |
+`noise`), the before/after text, risk levels, `key_terms`, `word_diff`, plus `clause_ref`
+(`{ number, title }`), `topic`, `explain` (a list of `{ key, params }` the UI translates),
+`importance` (`high` | `medium` | `low`) and its position in `new_text` (`after_start`/`after_end`,
+or `anchor` for a removed clause). Real changes come first, by importance and then document order.
+`conclusion` holds the verdict, `highlights` (indices of the top 3 changes), `counts`, `noise_count`,
+`topics_changed` and the riskier / safer / protections-removed counts. Noise (print headers with a
+clock time, page markers such as "Page 1 of 3" / "Стр. 1 из 3", bare URLs) is excluded from the
+counts and the verdict; numbers with contract meaning (days, %, money) are never treated as noise.
+
+Noise rules in short:
+- A short line (at most 160 characters) that is *only* a page marker, a bare URL or a date/time
+  stamp is noise, and so is a pair of such lines.
+- A pair of short header-like lines (a clock time, page marker or URL, no closing period, at most
+  8 other words) is noise only if they differ just in timestamps, clock times, page numbers, URLs
+  or fractions. A *timestamp* is a date with a clock time directly before or after it
+  ("11/30/26, 10:31 PM", "30 ноября 2026 г. в 22:30", "2026-11-30T10:31"), so print headers from
+  different days match. Next to a timestamp, an ISO date glued to a file name
+  ("ClauseCheck-report-2026-11-30") is ignored too. Any other date is kept:
+  "Draft of 15 December 2026" vs "…15 January 2027" is a real change.
+- Never noise: the first line of a numbered clause ("4. FEES. … on page 3"), and any line with an
+  obligation word (EN *due, pay, deliver, deadline, effective, by, until, no later*; RU *срок,
+  оплат, постав, вступает, не позднее, до*; KK *мерзім, төле, жеткіз, күшіне*), so
+  "due by 5:00 PM" → "6:00 PM" and "Effective 15 December 2026 10:00 AM" → "15 January 2027" are
+  reported. "Printed/created/generated by" is authorship, not a deadline "by".
+
+Known limits: an *unnumbered* wrapped line that has no obligation word and ends without a period,
+but contains a page cross-reference or clock time (e.g. "Fees are listed in Schedule B on page 3"
+on its own line), can still be taken for a page footer and ignored. A line with a clock time that
+contains none of the obligation words above is treated the same way.
 
 **Response of `/api/analyze`**
 
