@@ -18,14 +18,18 @@
   letter-spacing: -0.025em;
   color: var(--ink);
   margin: 0 0 14px;
+  text-wrap: balance;
 }
 
 .hero__sub {
   color: var(--ink-body);
   font-size: clamp(0.98rem, 2vw, 1.06rem);
   line-height: 1.6;
-  max-width: 600px;
+  max-width: 38rem;
   margin: 0 auto 32px;
+  /* No single-word last line: balance where pretty is unsupported, pretty where it is. */
+  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .hero__error {

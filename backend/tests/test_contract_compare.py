@@ -659,7 +659,8 @@ class ComparePairingBoundTests(unittest.TestCase):
 
         started = time.perf_counter()
         result = compare_contracts(doc(), doc())
-        self.assertLess(time.perf_counter() - started, 3)
+        # Idle about 1.9 s; the bound only catches the old ~22 s quadratic path.
+        self.assertLess(time.perf_counter() - started, 5)
         self.assertEqual(len(result["changes"]), result["summary"]["modified"] * 1 + sum(
             result["summary"][k] for k in ("added", "removed", "moved", "unchanged", "noise")))
 
