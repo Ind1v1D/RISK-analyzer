@@ -1,0 +1,712 @@
+{
+ "meta": {
+  "timestamp": "2026-12-02 12:37:01",
+  "model": "gemini-3.5-flash-lite",
+  "lang": "en",
+  "runs": 1,
+  "reference_version": "v2"
+ },
+ "summary": {
+  "all": {
+   "contracts": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5"
+   ],
+   "runs_ok": 3,
+   "errors": 0,
+   "risky_total": 24,
+   "found": 23,
+   "recall": 0.9583333333333334,
+   "recall_by_level": {
+    "High": {
+     "total": 6,
+     "found": 6,
+     "recall": 1.0
+    },
+    "Medium": {
+     "total": 9,
+     "found": 8,
+     "recall": 0.8888888888888888
+    },
+    "Low": {
+     "total": 9,
+     "found": 9,
+     "recall": 1.0
+    }
+   },
+   "level_exact": 0.782608695652174,
+   "level_within_one": 1.0,
+   "level_exact_count": 18,
+   "level_within_one_count": 23,
+   "flags_total": 23,
+   "low_flags": 9,
+   "unmatched_flags": 0,
+   "negatives_total": 15,
+   "negatives_flagged": 0,
+   "false_positive_rate": 0.0,
+   "level_mismatches": [
+    {
+     "item": "c1-r7",
+     "expected": "Medium",
+     "got": "High",
+     "count": 1,
+     "type": "waiver"
+    },
+    {
+     "item": "c2-r2",
+     "expected": "Medium",
+     "got": "High",
+     "count": 1,
+     "type": "unilateral_changes"
+    },
+    {
+     "item": "c2-r3",
+     "expected": "Medium",
+     "got": "High",
+     "count": 1,
+     "type": "waiver"
+    },
+    {
+     "item": "c2-r5",
+     "expected": "Medium",
+     "got": "High",
+     "count": 1,
+     "type": "unlimited_liability"
+    },
+    {
+     "item": "c3-r6",
+     "expected": "Medium",
+     "got": "High",
+     "count": 1,
+     "type": "non_compete"
+    }
+   ]
+  },
+  "splits": {
+   "tune": {
+    "contracts": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "runs_ok": 3,
+    "errors": 0,
+    "risky_total": 24,
+    "found": 23,
+    "recall": 0.9583333333333334,
+    "recall_by_level": {
+     "High": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 9,
+      "found": 8,
+      "recall": 0.8888888888888888
+     },
+     "Low": {
+      "total": 9,
+      "found": 9,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.782608695652174,
+    "level_within_one": 1.0,
+    "level_exact_count": 18,
+    "level_within_one_count": 23,
+    "flags_total": 23,
+    "low_flags": 9,
+    "unmatched_flags": 0,
+    "negatives_total": 15,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c1-r7",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "waiver"
+     },
+     {
+      "item": "c2-r2",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "unilateral_changes"
+     },
+     {
+      "item": "c2-r3",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "waiver"
+     },
+     {
+      "item": "c2-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "unlimited_liability"
+     },
+     {
+      "item": "c3-r6",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "non_compete"
+     }
+    ]
+   },
+   "heldout": {
+    "contracts": [
+     "c4",
+     "c5"
+    ],
+    "runs_ok": 0,
+    "errors": 0,
+    "risky_total": 0,
+    "found": 0,
+    "recall": null,
+    "recall_by_level": {
+     "High": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Medium": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Low": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     }
+    },
+    "level_exact": null,
+    "level_within_one": null,
+    "level_exact_count": 0,
+    "level_within_one_count": 0,
+    "flags_total": 0,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 0,
+    "negatives_flagged": 0,
+    "false_positive_rate": null,
+    "level_mismatches": []
+   }
+  },
+  "contracts": {
+   "c1": {
+    "contracts": [
+     "c1"
+    ],
+    "runs_ok": 1,
+    "errors": 0,
+    "risky_total": 8,
+    "found": 7,
+    "recall": 0.875,
+    "recall_by_level": {
+     "High": {
+      "total": 2,
+      "found": 2,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 3,
+      "found": 2,
+      "recall": 0.6666666666666666
+     },
+     "Low": {
+      "total": 3,
+      "found": 3,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.8571428571428571,
+    "level_within_one": 1.0,
+    "level_exact_count": 6,
+    "level_within_one_count": 7,
+    "flags_total": 7,
+    "low_flags": 3,
+    "unmatched_flags": 0,
+    "negatives_total": 5,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c1-r7",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "waiver"
+     }
+    ]
+   },
+   "c2": {
+    "contracts": [
+     "c2"
+    ],
+    "runs_ok": 1,
+    "errors": 0,
+    "risky_total": 8,
+    "found": 8,
+    "recall": 1.0,
+    "recall_by_level": {
+     "High": {
+      "total": 2,
+      "found": 2,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 3,
+      "found": 3,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 3,
+      "found": 3,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.625,
+    "level_within_one": 1.0,
+    "level_exact_count": 5,
+    "level_within_one_count": 8,
+    "flags_total": 8,
+    "low_flags": 3,
+    "unmatched_flags": 0,
+    "negatives_total": 5,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c2-r2",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "unilateral_changes"
+     },
+     {
+      "item": "c2-r3",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "waiver"
+     },
+     {
+      "item": "c2-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "unlimited_liability"
+     }
+    ]
+   },
+   "c3": {
+    "contracts": [
+     "c3"
+    ],
+    "runs_ok": 1,
+    "errors": 0,
+    "risky_total": 8,
+    "found": 8,
+    "recall": 1.0,
+    "recall_by_level": {
+     "High": {
+      "total": 2,
+      "found": 2,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 3,
+      "found": 3,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 3,
+      "found": 3,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.875,
+    "level_within_one": 1.0,
+    "level_exact_count": 7,
+    "level_within_one_count": 8,
+    "flags_total": 8,
+    "low_flags": 3,
+    "unmatched_flags": 0,
+    "negatives_total": 5,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c3-r6",
+      "expected": "Medium",
+      "got": "High",
+      "count": 1,
+      "type": "non_compete"
+     }
+    ]
+   },
+   "c4": {
+    "contracts": [
+     "c4"
+    ],
+    "runs_ok": 0,
+    "errors": 0,
+    "risky_total": 0,
+    "found": 0,
+    "recall": null,
+    "recall_by_level": {
+     "High": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Medium": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Low": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     }
+    },
+    "level_exact": null,
+    "level_within_one": null,
+    "level_exact_count": 0,
+    "level_within_one_count": 0,
+    "flags_total": 0,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 0,
+    "negatives_flagged": 0,
+    "false_positive_rate": null,
+    "level_mismatches": []
+   },
+   "c5": {
+    "contracts": [
+     "c5"
+    ],
+    "runs_ok": 0,
+    "errors": 0,
+    "risky_total": 0,
+    "found": 0,
+    "recall": null,
+    "recall_by_level": {
+     "High": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Medium": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Low": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     }
+    },
+    "level_exact": null,
+    "level_within_one": null,
+    "level_exact_count": 0,
+    "level_within_one_count": 0,
+    "flags_total": 0,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 0,
+    "negatives_flagged": 0,
+    "false_positive_rate": null,
+    "level_mismatches": []
+   }
+  },
+  "stability": {
+   "per_contract": {},
+   "stable": 0,
+   "compared": 0,
+   "rate": null
+  },
+  "missed": [
+   {
+    "id": "c1-r6",
+    "level": "Medium",
+    "type": "non_compete",
+    "missed_runs": 1,
+    "runs": 1,
+    "excerpt": "For 24 months after launch, Client shall not engage any other designer or agency to modify or redesign the Website."
+   }
+  ],
+  "negatives_flagged": []
+ },
+ "records": [
+  {
+   "contract": "c1",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "Any invoice unpaid after its due date will incur a late fee of 5% of the invoice amount for each week of delay, with no maximum.",
+     "risk_level": "High",
+     "explanation": "A 5% weekly late fee with no maximum cap can compound very quickly into a severe financial penalty for a delayed payment. This may be worth negotiating to a reasonable fixed cap or a standard statutory rate."
+    },
+    {
+     "clause_text": "Studio may terminate this Agreement at any time without notice and keep all fees paid, while Client may not terminate before the Website is launched.",
+     "risk_level": "High",
+     "explanation": "This is a heavily one-sided termination clause where the Studio can walk away immediately with all paid fees while the Client is locked in with no right to exit before launch. This may be worth revising to give both parties balanced termination rights and refunds for unperformed work."
+    },
+    {
+     "clause_text": "Client waives all claims for defects or errors that are not reported in writing within three days after launch.",
+     "risk_level": "High",
+     "explanation": "A three-day window to catch and report all website defects is extremely short and could result in the Client losing all rights to fix errors found later. This may be worth extending to a more realistic timeframe, such as 30 days."
+    },
+    {
+     "clause_text": "Studio may change the scope, the schedule or its hourly rates for additional work at any time by giving Client seven days' notice by email.",
+     "risk_level": "Medium",
+     "explanation": "This allows the Studio to unilaterally alter project scope, schedules, and hourly rates with very short notice. This may be worth adjusting so that changes require mutual agreement."
+    },
+    {
+     "clause_text": "Studio will deliver the first version of the Website within a reasonable time after receiving Client's content.",
+     "risk_level": "Low",
+     "explanation": "The phrase \"within a reasonable time\" is undefined, which leaves the delivery timeline open to interpretation and could lead to delays without a clear remedy. This may be worth clarifying with a specific calendar date or deadline."
+    },
+    {
+     "clause_text": "Studio will provide the final files in a format that Studio considers suitable.",
+     "risk_level": "Low",
+     "explanation": "This leaves the file format entirely up to the Studio's discretion, which could result in the Client receiving files they cannot easily use or edit. It may be worth specifying the exact file formats required in writing."
+    },
+    {
+     "clause_text": "Notices under this Agreement may be given by any means that Studio finds suitable.",
+     "risk_level": "Low",
+     "explanation": "Allowing notices by any means the Studio finds suitable creates uncertainty about whether formal communications will actually reach the Client. This may be worth replacing with standard notice methods like email to specified addresses or certified mail."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c1-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c1-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c1-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c1-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c1-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c1-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c1-r8",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c2",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "Договор заключается на 12 месяцев и автоматически продлевается на каждый следующий 12-месячный срок, если Арендатор не уведомит Арендодателя об отказе в течение пяти дней, начиная с 90-го дня до окончания срока.",
+     "risk_level": "High",
+     "explanation": "This clause creates an automatic renewal with a very narrow, hard-to-track five-day window to opt out three months before the term ends. This may be worth reviewing with a lawyer because missing this brief window locks the tenant into another full year."
+    },
+    {
+     "clause_text": "Арендодатель вправе в одностороннем порядке увеличить арендную плату, уведомив Арендатора за 10 дней.",
+     "risk_level": "High",
+     "explanation": "This allows the landlord to raise the rent unilaterally with only 10 days notice and no cap on the increase amount. This may be worth reviewing with a lawyer because it introduces unpredictable financial exposure for the tenant."
+    },
+    {
+     "clause_text": "Арендатор отказывается от права оспаривать любые удержания из обеспечительного платежа, произведенные Арендодателем.",
+     "risk_level": "High",
+     "explanation": "This requires the tenant to waive any right to challenge deductions from the security deposit, regardless of whether the landlord's deductions are fair or accurate. This may be worth reviewing with a lawyer because it removes the tenant's recourse regarding their deposit money."
+    },
+    {
+     "clause_text": "Арендодатель вправе расторгнуть договор в любое время без предупреждения и без возврата арендной платы за текущий месяц, а Арендатор такого права не имеет.",
+     "risk_level": "High",
+     "explanation": "This gives the landlord the right to terminate immediately without notice and keep the current month's rent, while denying the tenant any equivalent termination rights. This may be worth reviewing with a lawyer due to its extreme one-sidedness and potential financial loss."
+    },
+    {
+     "clause_text": "Ответственность Арендодателя ограничена суммой одной месячной арендной платы, а ответственность Арендатора за любой ущерб не ограничена.",
+     "risk_level": "High",
+     "explanation": "This limits the landlord's liability to one month's rent while leaving the tenant's liability for any damages completely unlimited. This may be worth reviewing with a lawyer because it places a disproportionate financial risk on the tenant."
+    },
+    {
+     "clause_text": "Арендодатель устранит неисправности в разумный срок после обращения Арендатора.",
+     "risk_level": "Low",
+     "explanation": "The phrase \"в разумный срок\" (in a reasonable time) is undefined, leaving the exact timeframe for repairs open to interpretation. This is a minor issue that is easily clarified or negotiated."
+    },
+    {
+     "clause_text": "Квартира передается в состоянии, пригодном для проживания, а перечень мебели будет согласован сторонами позднее.",
+     "risk_level": "Low",
+     "explanation": "Leaving the list of furniture \"to be agreed later\" creates an open item that could lead to disputes about what was included in the apartment. This is a minor issue that is easily clarified or negotiated."
+    },
+    {
+     "clause_text": "Уведомления направляются любым способом, удобным для Арендодателя.",
+     "risk_level": "Low",
+     "explanation": "The notice method is left entirely to the landlord's discretion, which could make it difficult for the tenant to track or prove receipt of notices. This is a minor issue that is easily clarified or negotiated."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c2-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c2-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c2-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c2-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c2-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c2-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c2-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 7,
+     "item": "c2-r8",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c3",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "Supplier assigns to Buyer all rights in any designs, patterns, molds and specifications that Supplier creates for the Goods, and no additional payment is due for this assignment.",
+     "risk_level": "High",
+     "explanation": "This clause transfers all intellectual property rights in your designs and molds to the buyer without any extra pay. This may be worth reviewing with a lawyer because it includes your creations without additional compensation."
+    },
+    {
+     "clause_text": "During this Agreement and for three years afterwards, Supplier shall not sell similar goods to any other retailer in the United Kingdom.",
+     "risk_level": "High",
+     "explanation": "This imposes a three-year non-compete restriction covering the entire United Kingdom. This may be worth reviewing with a lawyer because it could significantly limit your business opportunities for a long period."
+    },
+    {
+     "clause_text": "Supplier shall be liable for all losses, costs and damages of Buyer arising from the Goods, whether direct or indirect, without any limit.",
+     "risk_level": "High",
+     "explanation": "This exposes the supplier to unlimited liability for both direct and indirect losses. This may be worth reviewing with a lawyer because a single issue could result in financial damages far exceeding your earnings from the contract."
+    },
+    {
+     "clause_text": "Buyer will pay each invoice within seventy-five (75) days after the date of the invoice.",
+     "risk_level": "Medium",
+     "explanation": "Payment is due 75 days after invoicing, which is a relatively long wait to receive funds. This may be worth reviewing with a lawyer to ensure your cash flow can handle the extended payment timeline."
+    },
+    {
+     "clause_text": "Buyer may change the ordered quantities, delivery dates or unit prices at any time by giving Supplier five days' written notice.",
+     "risk_level": "Medium",
+     "explanation": "This allows the buyer to unilaterally change orders, delivery dates, or even unit prices with short notice. This may be worth reviewing with a lawyer because it lacks mutual protection and could force you to accept lower prices or altered schedules."
+    },
+    {
+     "clause_text": "Supplier will deliver the Goods to Buyer's warehouse promptly after each Order is confirmed.",
+     "risk_level": "Low",
+     "explanation": "The term \"promptly\" is undefined and leaves delivery timing open to interpretation. This may be worth reviewing with a lawyer to establish a specific timeframe so expectations are clear."
+    },
+    {
+     "clause_text": "Buyer will inspect the Goods within a reasonable period after delivery and will tell Supplier about any defects.",
+     "risk_level": "Low",
+     "explanation": "The phrase \"within a reasonable period\" is vague and does not provide a fixed deadline for inspections or reporting defects. This may be worth reviewing with a lawyer to set a specific number of days."
+    },
+    {
+     "clause_text": "Supplier will provide certificates of origin and quality in a form to be specified by Buyer later.",
+     "risk_level": "Low",
+     "explanation": "This leaves document formats to be decided by the buyer at a later time. This may be worth reviewing with a lawyer because it creates an open obligation that is not currently defined."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c3-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c3-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c3-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c3-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c3-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c3-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c3-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 7,
+     "item": "c3-r8",
+     "score": 1.0
+    }
+   ]
+  }
+ ]
+}
