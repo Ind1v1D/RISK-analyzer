@@ -8,6 +8,8 @@ services:
     envVars:
       - key: GEMINI_API_KEY
         sync: false
+      - key: GEMINI_MODEL
+        value: "gemini-3.5-flash-lite"
       - key: TRUST_PROXY
         value: "1"
       # S4-05 plans. The free plan's disk is ephemeral: the SQLite database

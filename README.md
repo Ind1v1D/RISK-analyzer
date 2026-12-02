@@ -252,7 +252,9 @@ All backend settings live in `backend/.env` (copy `backend/.env.example`).
 | Variable                  | Default                                        | Meaning |
 | ------------------------- | ---------------------------------------------- | ------- |
 | `GEMINI_API_KEY`          | none (required)                                | Gemini API key |
-| `GEMINI_MODEL`            | `gemini-3.6-flash`                             | Primary model; a stable fallback is found automatically if it is unavailable |
+| `GEMINI_MODEL`            | `gemini-3.5-flash-lite`                        | Primary model |
+| `GEMINI_FALLBACK_MODELS`  | `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview` | Comma-separated fallbacks tried in order if the primary fails (previews allowed; the primary itself is dropped); stable models found via the API are tried after them. Models that answer 404 are skipped for 10 minutes |
+| `PRIMARY_BUDGET_SHARE`    | `0.6`                                          | Largest share of the remaining time the primary model may use, so fallbacks always get a real attempt |
 | `GEMINI_SEED`             | `42`                                           | Fixed seed (with temperature 0) for repeatable results |
 | `RATE_LIMIT_PER_MINUTE`   | `5`                                            | Analyses per client per minute (`0` = off) |
 | `RATE_LIMIT_PER_DAY`      | `50`                                           | Analyses per client per day (`0` = off) |
@@ -260,7 +262,7 @@ All backend settings live in `backend/.env` (copy `backend/.env.example`).
 | `QUEUE_TIMEOUT_SECONDS`   | `30`                                           | How long a request may wait for a slot before HTTP 503 |
 | `OCR_ENABLED`             | `1`                                            | `0` = no OCR; scanned PDFs get the "no text found" error |
 | `OCR_MAX_PAGES`           | `20`                                           | Longest scanned PDF (in pages) that is sent to OCR |
-| `GEMINI_TIMEOUT_SECONDS`  | `60`                                           | Timeout of a single Gemini call |
+| `GEMINI_TIMEOUT_SECONDS`  | `40`                                           | Timeout of a single Gemini call |
 | `REQUEST_BUDGET_SECONDS`  | `140`                                          | One shared deadline for queue wait + OCR + analysis of a request; must stay below the frontend's 150 s timeout |
 | `ANALYSIS_DEADLINE_SECONDS` | `110`                                        | Total time budget for all attempts plus the fallback model (stays under the frontend's 150 s timeout) |
 | `TRUST_PROXY`             | `0`                                            | `1` = read the client IP from `X-Forwarded-For` (only behind a trusted proxy) |
@@ -640,6 +642,7 @@ until you have reviewed Google's API terms.
 | Frontend shows a network error            | Make sure the backend is running on port 8000 (`/api/health`). |
 | "Too many requests" (429)                 | Wait for the time shown, or raise `RATE_LIMIT_PER_MINUTE` / `RATE_LIMIT_PER_DAY` for local testing. |
 | "AI quota reached" (429)                  | The Gemini free-tier quota is used up; wait or switch to a paid key. |
+| All analyses fail with "AI service couldn't process…" (502) | Check the server logs for the per-attempt `Gemini attempt failed` warnings (model, error class, status, elapsed). If a model returns 404 or times out, set `GEMINI_MODEL` / `GEMINI_FALLBACK_MODELS` to models your key can use. |
 | "Server is busy" (503)                    | Too many analyses at once; retry, or raise `MAX_CONCURRENT_ANALYSES`. |
 | "No text found" for a PDF                 | The PDF is probably a scan and OCR is off (`OCR_ENABLED=0`) or the text could not be read. Paste the text instead. Scans over `OCR_MAX_PAGES` pages get a separate "too many pages" message. |
 | Password-protected PDF error              | Remove the password (re-save the PDF) and upload again. |
