@@ -326,3 +326,44 @@ def test_main_writes_no_report_on_rejected_key(tmp_path, monkeypatch):
     out = tmp_path / "out"
     assert ev.main(["--out", str(out), "--runs", "1"]) == 2
     assert not out.exists()
+
+
+def test_report_header_has_contracts_and_label_and_drops_empty_rows():
+    ref = _mini_ref()
+    recs = [_record(ref, "c1", 1, [_flag("unlimited liability clause text", "High")])]
+    summary = ev.build_summary(ref, recs)
+    meta = {"timestamp": "now", "model": "m", "lang": "en", "runs": 1,
+            "contracts": ["c1"], "label": "post-calibration"}
+    md = ev.render_markdown(ref, recs, summary, meta)
+    assert "- Contracts evaluated: c1" in md
+    assert "- Label: post-calibration" in md
+    assert "| tune (c1)" in md
+    assert "heldout" not in md  # split with 0 evaluated items is dropped, not printed as n/a
+    assert "| all |" in md
+
+
+def test_report_without_label_has_no_label_line():
+    ref = _mini_ref()
+    recs = [_record(ref, "c1", 1, [])]
+    md = ev.render_markdown(ref, recs, ev.build_summary(ref, recs),
+                            {"timestamp": "now", "model": "m", "lang": "en", "runs": 1})
+    assert "- Label:" not in md
+    assert "- Contracts evaluated: c1, c2" in md  # falls back to every contract of the key
+
+
+def test_main_passes_label_and_contracts_to_the_report(tmp_path, monkeypatch):
+    import analysis
+
+    ref_dir = tmp_path / "ref"
+    ref_dir.mkdir()
+    ref = _mini_ref()
+    (ref_dir / "reference.json").write_text(json.dumps(ref), encoding="utf-8")
+    monkeypatch.setattr(ev, "run_evaluation", lambda *a, **k: [_record(ref, "c1", 1, [])])
+    out = tmp_path / "out"
+    rc = ev.main(["--reference", str(ref_dir / "reference.json"), "--out", str(out),
+                  "--contracts", "c1", "--label", "held-out", "--runs", "1"])
+    assert rc == 0
+    md = next(out.glob("recall-*.md")).read_text(encoding="utf-8")
+    assert "- Label: held-out" in md and "- Contracts evaluated: c1" in md
+    meta = json.loads(next(out.glob("recall-*.json")).read_text(encoding="utf-8"))["meta"]
+    assert meta["contracts"] == ["c1"] and meta["label"] == "held-out"

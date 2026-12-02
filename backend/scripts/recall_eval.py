@@ -8,6 +8,7 @@ stability between runs.
 
 Usage (from backend/):
     python -m scripts.recall_eval --runs 2 --lang en --out ../docs/eval
+    python -m scripts.recall_eval --contracts c1 c2 c3 --label baseline-tuning --out ../docs/eval
 
 The key comes from backend/.env (GEMINI_API_KEY); it is never printed or
 written to the reports.
@@ -230,7 +231,10 @@ def render_markdown(ref: dict, records: list[dict], summary: dict, meta: dict) -
     L = []
     L.append(f"# Recall evaluation, reference set {ref['version']}")
     L.append("")
+    if meta.get("label"):
+        L.append(f"- Label: {meta['label']}")
     L.append(f"- Run at: {meta['timestamp']}")
+    L.append(f"- Contracts evaluated: {', '.join(meta.get('contracts') or list(ref['contracts']))}")
     L.append(f"- Model: `{meta['model']}`, explanation language: `{meta['lang']}`, runs per contract: {meta['runs']}")
     L.append(f"- Answer key status: {ref['status']}")
     L.append(f"- Rubric: {ref['rubric']}")
@@ -250,9 +254,12 @@ def render_markdown(ref: dict, records: list[dict], summary: dict, meta: dict) -
             f"({_pct(m['false_positive_rate'])}) | {m['unmatched_flags']} |"
         )
 
-    L.append(row("all", summary["all"]))
+    has_items = lambda m: m["risky_total"] + m["negatives_total"] > 0  # noqa: E731
+    if has_items(summary["all"]):
+        L.append(row("all", summary["all"]))
     for name, m in summary["splits"].items():
-        L.append(row(f"{name} ({', '.join(m['contracts'])})", m))
+        if has_items(m):
+            L.append(row(f"{name} ({', '.join(m['contracts'])})", m))
     L.append("")
     L.append("## Per contract")
     L.append("")
@@ -392,6 +399,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", default="../docs/eval", help="output directory")
     ap.add_argument("--reference", default=str(DEFAULT_REFERENCE), help="path to reference.json")
     ap.add_argument("--contracts", nargs="*", help="only these contract ids (default: all)")
+    ap.add_argument("--label", help='free-text label for the report header, e.g. "held-out", "post-calibration"')
     ap.add_argument("--delay", type=float, default=3.0, help="seconds between API calls")
     args = ap.parse_args(argv)
 
@@ -411,7 +419,8 @@ def main(argv: list[str] | None = None) -> int:
     import analysis
     now = datetime.now()
     meta = {"timestamp": now.strftime("%Y-%m-%d %H:%M:%S"), "model": analysis.MODEL,
-            "lang": args.lang, "runs": args.runs, "reference_version": ref["version"]}
+            "lang": args.lang, "runs": args.runs, "reference_version": ref["version"],
+            "contracts": list(args.contracts or ref["contracts"]), "label": args.label}
     summary = build_summary(ref, records)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
