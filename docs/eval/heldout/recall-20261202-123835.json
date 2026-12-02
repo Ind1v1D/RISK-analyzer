@@ -1,0 +1,741 @@
+{
+ "meta": {
+  "timestamp": "2026-12-02 12:38:35",
+  "model": "gemini-3.5-flash-lite",
+  "lang": "en",
+  "runs": 2,
+  "reference_version": "v2"
+ },
+ "summary": {
+  "all": {
+   "contracts": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5"
+   ],
+   "runs_ok": 4,
+   "errors": 0,
+   "risky_total": 32,
+   "found": 32,
+   "recall": 1.0,
+   "recall_by_level": {
+    "High": {
+     "total": 8,
+     "found": 8,
+     "recall": 1.0
+    },
+    "Medium": {
+     "total": 12,
+     "found": 12,
+     "recall": 1.0
+    },
+    "Low": {
+     "total": 12,
+     "found": 12,
+     "recall": 1.0
+    }
+   },
+   "level_exact": 0.875,
+   "level_within_one": 1.0,
+   "level_exact_count": 28,
+   "level_within_one_count": 32,
+   "flags_total": 32,
+   "low_flags": 12,
+   "unmatched_flags": 0,
+   "negatives_total": 20,
+   "negatives_flagged": 0,
+   "false_positive_rate": 0.0,
+   "level_mismatches": [
+    {
+     "item": "c4-r6",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "non_compete"
+    },
+    {
+     "item": "c5-r5",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "unlimited_liability"
+    }
+   ]
+  },
+  "splits": {
+   "tune": {
+    "contracts": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "runs_ok": 0,
+    "errors": 0,
+    "risky_total": 0,
+    "found": 0,
+    "recall": null,
+    "recall_by_level": {
+     "High": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Medium": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Low": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     }
+    },
+    "level_exact": null,
+    "level_within_one": null,
+    "level_exact_count": 0,
+    "level_within_one_count": 0,
+    "flags_total": 0,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 0,
+    "negatives_flagged": 0,
+    "false_positive_rate": null,
+    "level_mismatches": []
+   },
+   "heldout": {
+    "contracts": [
+     "c4",
+     "c5"
+    ],
+    "runs_ok": 4,
+    "errors": 0,
+    "risky_total": 32,
+    "found": 32,
+    "recall": 1.0,
+    "recall_by_level": {
+     "High": {
+      "total": 8,
+      "found": 8,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 12,
+      "found": 12,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 12,
+      "found": 12,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.875,
+    "level_within_one": 1.0,
+    "level_exact_count": 28,
+    "level_within_one_count": 32,
+    "flags_total": 32,
+    "low_flags": 12,
+    "unmatched_flags": 0,
+    "negatives_total": 20,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c4-r6",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "non_compete"
+     },
+     {
+      "item": "c5-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "unlimited_liability"
+     }
+    ]
+   }
+  },
+  "contracts": {
+   "c1": {
+    "contracts": [
+     "c1"
+    ],
+    "runs_ok": 0,
+    "errors": 0,
+    "risky_total": 0,
+    "found": 0,
+    "recall": null,
+    "recall_by_level": {
+     "High": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Medium": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Low": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     }
+    },
+    "level_exact": null,
+    "level_within_one": null,
+    "level_exact_count": 0,
+    "level_within_one_count": 0,
+    "flags_total": 0,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 0,
+    "negatives_flagged": 0,
+    "false_positive_rate": null,
+    "level_mismatches": []
+   },
+   "c2": {
+    "contracts": [
+     "c2"
+    ],
+    "runs_ok": 0,
+    "errors": 0,
+    "risky_total": 0,
+    "found": 0,
+    "recall": null,
+    "recall_by_level": {
+     "High": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Medium": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Low": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     }
+    },
+    "level_exact": null,
+    "level_within_one": null,
+    "level_exact_count": 0,
+    "level_within_one_count": 0,
+    "flags_total": 0,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 0,
+    "negatives_flagged": 0,
+    "false_positive_rate": null,
+    "level_mismatches": []
+   },
+   "c3": {
+    "contracts": [
+     "c3"
+    ],
+    "runs_ok": 0,
+    "errors": 0,
+    "risky_total": 0,
+    "found": 0,
+    "recall": null,
+    "recall_by_level": {
+     "High": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Medium": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     },
+     "Low": {
+      "total": 0,
+      "found": 0,
+      "recall": null
+     }
+    },
+    "level_exact": null,
+    "level_within_one": null,
+    "level_exact_count": 0,
+    "level_within_one_count": 0,
+    "flags_total": 0,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 0,
+    "negatives_flagged": 0,
+    "false_positive_rate": null,
+    "level_mismatches": []
+   },
+   "c4": {
+    "contracts": [
+     "c4"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 16,
+    "found": 16,
+    "recall": 1.0,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.875,
+    "level_within_one": 1.0,
+    "level_exact_count": 14,
+    "level_within_one_count": 16,
+    "flags_total": 16,
+    "low_flags": 6,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c4-r6",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "non_compete"
+     }
+    ]
+   },
+   "c5": {
+    "contracts": [
+     "c5"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 16,
+    "found": 16,
+    "recall": 1.0,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.875,
+    "level_within_one": 1.0,
+    "level_exact_count": 14,
+    "level_within_one_count": 16,
+    "flags_total": 16,
+    "low_flags": 6,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c5-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "unlimited_liability"
+     }
+    ]
+   }
+  },
+  "stability": {
+   "per_contract": {
+    "c4": true,
+    "c5": true
+   },
+   "stable": 2,
+   "compared": 2,
+   "rate": 1.0
+  },
+  "missed": [],
+  "negatives_flagged": []
+ },
+ "records": [
+  {
+   "contract": "c4",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "Жұмыс беруші шартты кез келген уақытта ескертусіз және өтемақысыз тоқтата алады, ал Қызметкер шартты тоқтату үшін екі ай бұрын жазбаша хабарлауға тиіс.",
+     "risk_level": "High",
+     "explanation": "This clause allows the employer to terminate the agreement at any time without notice or compensation, while holding the employee to a two-month advance notice requirement. This asymmetry may leave the employee without job security or transition time, and it could be worth reviewing with a lawyer to understand local employment protections."
+    },
+    {
+     "clause_text": "Қызметкер шартты мерзімінен бұрын бұзған жағдайда, Жұмыс берушіге бес айлық жалақы мөлшерінде айыппұл төлейді.",
+     "risk_level": "High",
+     "explanation": "This clause imposes a heavy penalty of five months' salary on the employee for early termination of the contract. This large financial penalty may severely restrict the employee's freedom to leave the job, and it is advisable to consult a lawyer about its enforceability."
+    },
+    {
+     "clause_text": "Шарт тоқтатылғаннан кейін үш жыл бойы Қызметкер Қазақстан Республикасының аумағында ұқсас қызметпен айналысатын ешбір ұйымда жұмыс істей алмайды.",
+     "risk_level": "High",
+     "explanation": "This non-compete clause prohibits the employee from working in any similar organization anywhere in the country for three years after the contract ends. This broad geographic and temporal scope could make it difficult to find alternative employment, and it may be worth reviewing with a lawyer."
+    },
+    {
+     "clause_text": "Жалақы есепті айдан кейін 60 күннің ішінде төленеді.",
+     "risk_level": "Medium",
+     "explanation": "This clause states that salary is paid within 60 days following the reporting month, which is an unusually long delay for receiving earned wages. This could create cash flow challenges for the employee."
+    },
+    {
+     "clause_text": "Жұмыс беруші Қызметкерге үш күн бұрын хабарлап, жалақы мөлшерін, жұмыс орнын және лауазымдық міндеттерін біржақты тәртіппен өзгерте алады.",
+     "risk_level": "Medium",
+     "explanation": "This provision gives the employer the unilateral right to change the employee's salary, workplace, and job duties with only three days' notice. This creates significant uncertainty regarding future working conditions and compensation, so it may be worth discussing with a lawyer."
+    },
+    {
+     "clause_text": "Қызметкер басшылықтың қосымша тапсырмаларын ақылға қонымды мерзімде орындайды.",
+     "risk_level": "Low",
+     "explanation": "The term \"ақылға қонымды мерзімде\" (in a reasonable period) is undefined and leaves the timeframe for additional tasks open to interpretation. This lack of clarity could lead to disagreements about deadlines, so it may be helpful to clarify specific expectations."
+    },
+    {
+     "clause_text": "Қызметкерге қажетті жабдықтар Жұмыс беруші қолайлы деп санайтын мерзімде беріледі.",
+     "risk_level": "Low",
+     "explanation": "The phrase \"қолайлы деп санайтын мерзімде\" (in a period the employer considers convenient) leaves the timing for providing necessary equipment entirely to the employer's discretion. This could result in delays in receiving tools needed to do the job."
+    },
+    {
+     "clause_text": "Хабарламалар Жұмыс беруші таңдаған кез келген тәсілмен жіберіледі.",
+     "risk_level": "Low",
+     "explanation": "This clause leaves the method of sending notices entirely up to the employer's choice, which could make it difficult for the employee to reliably track important communications. It may be wise to request specific, mutually agreed notice channels."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c4-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c4-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c4-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c4-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c4-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c4-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c4-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 7,
+     "item": "c4-r8",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c4",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "Жұмыс беруші шартты кез келген уақытта ескертусіз және өтемақысыз тоқтата алады, ал Қызметкер шартты тоқтату үшін екі ай бұрын жазбаша хабарлауға тиіс.",
+     "risk_level": "High",
+     "explanation": "This clause allows the employer to terminate the agreement at any time without notice or compensation, while holding the employee to a two-month advance notice requirement. This asymmetry may leave the employee without job security or transition time, and it could be worth reviewing with a lawyer to understand local employment protections."
+    },
+    {
+     "clause_text": "Қызметкер шартты мерзімінен бұрын бұзған жағдайда, Жұмыс берушіге бес айлық жалақы мөлшерінде айыппұл төлейді.",
+     "risk_level": "High",
+     "explanation": "This clause imposes a heavy penalty of five months' salary on the employee for early termination of the contract. This large financial penalty may severely restrict the employee's freedom to leave the job, and it is advisable to consult a lawyer about its enforceability."
+    },
+    {
+     "clause_text": "Шарт тоқтатылғаннан кейін үш жыл бойы Қызметкер Қазақстан Республикасының аумағында ұқсас қызметпен айналысатын ешбір ұйымда жұмыс істей алмайды.",
+     "risk_level": "High",
+     "explanation": "This non-compete clause prohibits the employee from working in any similar organization anywhere in the country for three years after the contract ends. This broad geographic and temporal scope could make it difficult to find alternative employment, and it may be worth reviewing with a lawyer."
+    },
+    {
+     "clause_text": "Жалақы есепті айдан кейін 60 күннің ішінде төленеді.",
+     "risk_level": "Medium",
+     "explanation": "This clause states that salary is paid within 60 days following the reporting month, which is an unusually long delay for receiving earned wages. This could create cash flow challenges for the employee."
+    },
+    {
+     "clause_text": "Жұмыс беруші Қызметкерге үш күн бұрын хабарлап, жалақы мөлшерін, жұмыс орнын және лауазымдық міндеттерін біржақты тәртіппен өзгерте алады.",
+     "risk_level": "Medium",
+     "explanation": "This provision gives the employer the unilateral right to change the employee's salary, workplace, and job duties with only three days' notice. This creates significant uncertainty regarding future working conditions and compensation, so it may be worth discussing with a lawyer."
+    },
+    {
+     "clause_text": "Қызметкер басшылықтың қосымша тапсырмаларын ақылға қонымды мерзімде орындайды.",
+     "risk_level": "Low",
+     "explanation": "The term \"ақылға қонымды мерзімде\" (in a reasonable period) is undefined and leaves the timeframe for additional tasks open to interpretation. This lack of clarity could lead to disagreements about deadlines, so it may be helpful to clarify specific expectations."
+    },
+    {
+     "clause_text": "Қызметкерге қажетті жабдықтар Жұмыс беруші қолайлы деп санайтын мерзімде беріледі.",
+     "risk_level": "Low",
+     "explanation": "The phrase \"қолайлы деп санайтын мерзімде\" (in a period the employer considers convenient) leaves the timing for providing necessary equipment entirely to the employer's discretion. This could result in delays in receiving tools needed to do the job."
+    },
+    {
+     "clause_text": "Хабарламалар Жұмыс беруші таңдаған кез келген тәсілмен жіберіледі.",
+     "risk_level": "Low",
+     "explanation": "This clause leaves the method of sending notices entirely up to the employer's choice, which could make it difficult for the employee to reliably track important communications. It may be wise to request specific, mutually agreed notice channels."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c4-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c4-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c4-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c4-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c4-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c4-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c4-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 7,
+     "item": "c4-r8",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c5",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "The initial term is twelve months and renews automatically for successive twelve-month terms unless Customer cancels through the account settings page between 30 and 25 days before the renewal date.",
+     "risk_level": "High",
+     "explanation": "The contract renews automatically unless you cancel during a very narrow five-day window (between 30 and 25 days before renewal). This may be worth reviewing with a lawyer as it is easy to miss, locking you into another full year."
+    },
+    {
+     "clause_text": "Customer assigns to Provider all rights in Customer Data and in any reports or outputs generated from it, and Provider owes no payment for this assignment.",
+     "risk_level": "High",
+     "explanation": "This clause transfers all rights in your uploaded data and generated reports to the provider without any payment. This may be worth reviewing with a lawyer because it could mean you lose ownership of your own business data and outputs."
+    },
+    {
+     "clause_text": "Provider's total liability is limited to the fees paid in the last month, while Customer is liable for all damages arising from its use of the Service without limit.",
+     "risk_level": "High",
+     "explanation": "This creates a heavily one-sided liability structure where the provider's financial responsibility is strictly capped, but your liability is unlimited. This may be worth reviewing with a lawyer to understand the financial exposure."
+    },
+    {
+     "clause_text": "Provider may increase the fees or change the features of the Service at any time by sending Customer an email fourteen days in advance.",
+     "risk_level": "Medium",
+     "explanation": "The provider has the unilateral right to raise prices or change features with only two weeks' notice. This may be worth reviewing with a lawyer or negotiating to ensure you have the right to exit without penalty if prices increase."
+    },
+    {
+     "clause_text": "Customer waives any right to a refund or to claim compensation for downtime, data loss or interruption of the Service.",
+     "risk_level": "Medium",
+     "explanation": "You give up any right to refunds or compensation if the service goes down or experiences data loss. This may be worth reviewing with a lawyer given the critical nature of accounting software."
+    },
+    {
+     "clause_text": "Provider will respond to support requests within a reasonable time.",
+     "risk_level": "Low",
+     "explanation": "The phrase \"reasonable time\" is undefined and leaves the response time entirely up to the provider's discretion. This may be worth clarifying to ensure you have predictable support standards."
+    },
+    {
+     "clause_text": "Provider will use commercially reasonable efforts to keep the Service available.",
+     "risk_level": "Low",
+     "explanation": "Using \"commercially reasonable efforts\" is a vague standard that does not guarantee a specific uptime percentage or reliability level. This may be worth discussing with a lawyer if uptime is critical to your operations."
+    },
+    {
+     "clause_text": "Notices to Customer will be given in the way Provider decides, for example through the Service interface or by email.",
+     "risk_level": "Low",
+     "explanation": "The provider can choose how to send notices, which could make it easy to miss important operational or legal updates if they are posted in the app rather than emailed directly. This may be worth clarifying."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c5-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c5-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c5-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c5-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c5-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c5-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c5-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 7,
+     "item": "c5-r8",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c5",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "The initial term is twelve months and renews automatically for successive twelve-month terms unless Customer cancels through the account settings page between 30 and 25 days before the renewal date.",
+     "risk_level": "High",
+     "explanation": "The contract renews automatically unless you cancel during a very narrow five-day window (between 30 and 25 days before renewal). This may be worth reviewing with a lawyer as it is easy to miss, locking you into another full year."
+    },
+    {
+     "clause_text": "Customer assigns to Provider all rights in Customer Data and in any reports or outputs generated from it, and Provider owes no payment for this assignment.",
+     "risk_level": "High",
+     "explanation": "This clause transfers all rights in your uploaded data and generated reports to the provider without any payment. This may be worth reviewing with a lawyer because it could mean you lose ownership of your own business data and outputs."
+    },
+    {
+     "clause_text": "Provider's total liability is limited to the fees paid in the last month, while Customer is liable for all damages arising from its use of the Service without limit.",
+     "risk_level": "High",
+     "explanation": "This creates a heavily one-sided liability structure where the provider's financial responsibility is strictly capped, but your liability is unlimited. This may be worth reviewing with a lawyer to understand the financial exposure."
+    },
+    {
+     "clause_text": "Provider may increase the fees or change the features of the Service at any time by sending Customer an email fourteen days in advance.",
+     "risk_level": "Medium",
+     "explanation": "The provider has the unilateral right to raise prices or change features with only two weeks' notice. This may be worth reviewing with a lawyer or negotiating to ensure you have the right to exit without penalty if prices increase."
+    },
+    {
+     "clause_text": "Customer waives any right to a refund or to claim compensation for downtime, data loss or interruption of the Service.",
+     "risk_level": "Medium",
+     "explanation": "You give up any right to refunds or compensation if the service goes down or experiences data loss. This may be worth reviewing with a lawyer given the critical nature of accounting software."
+    },
+    {
+     "clause_text": "Provider will respond to support requests within a reasonable time.",
+     "risk_level": "Low",
+     "explanation": "The phrase \"reasonable time\" is undefined and leaves the response time entirely up to the provider's discretion. This may be worth clarifying to ensure you have predictable support standards."
+    },
+    {
+     "clause_text": "Provider will use commercially reasonable efforts to keep the Service available.",
+     "risk_level": "Low",
+     "explanation": "Using \"commercially reasonable efforts\" is a vague standard that does not guarantee a specific uptime percentage or reliability level. This may be worth discussing with a lawyer if uptime is critical to your operations."
+    },
+    {
+     "clause_text": "Notices to Customer will be given in the way Provider decides, for example through the Service interface or by email.",
+     "risk_level": "Low",
+     "explanation": "The provider can choose how to send notices, which could make it easy to miss important operational or legal updates if they are posted in the app rather than emailed directly. This may be worth clarifying."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c5-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c5-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c5-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c5-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c5-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c5-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c5-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 7,
+     "item": "c5-r8",
+     "score": 1.0
+    }
+   ]
+  }
+ ]
+}
