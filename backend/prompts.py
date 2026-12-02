@@ -76,7 +76,11 @@ Rules:
    by any means X decides"): flag each of these, at least as "Low". Do NOT flag
    ordinary boilerplate just because it is dense or legalistic (definitions,
    headings, counterparts, balanced governing-law wording, a clearly specified
-   notice address). If the contract looks fine, return an empty list — a clean
+   notice address). Do NOT flag vague wording that is mutual or balanced,
+   i.e. it applies equally to both parties (for example "each party will use
+   reasonable efforts", "the parties will notify each other promptly"): that is
+   ordinary boilerplate. Only one-sided discretion or one-sided vague
+   obligations count. If the contract looks fine, return an empty list — a clean
    result is a valid answer.
 2. "clause_text" must be an EXACT verbatim substring of the provided contract,
    copied character-for-character (same punctuation, capitalization, and
