@@ -267,3 +267,30 @@ def test_quota_error_aborts_the_run_without_retry(tmp_path):
     with pytest.raises(ev.QuotaExhausted):
         ev.run_evaluation(ref, tmp_path, runs=2, lang="en", delay=0, analyze=fake)
     assert len(calls) == 1
+
+
+def test_rejected_key_aborts_the_run_at_once(tmp_path):
+    from analysis import AnalysisError
+
+    ref = _mini_ref()
+    (tmp_path / "c1.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "c2.txt").write_text("y", encoding="utf-8")
+    calls = []
+
+    def fake(text, lang):
+        calls.append(text)
+        raise AnalysisError("key", status=503, reason="invalid_api_key")
+
+    with pytest.raises(ev.ApiKeyError):
+        ev.run_evaluation(ref, tmp_path, runs=2, lang="en", delay=0, analyze=fake)
+    assert len(calls) == 1  # no per-contract retry, no further contracts
+
+
+def test_main_writes_no_report_on_rejected_key(tmp_path, monkeypatch):
+    def boom(*a, **k):
+        raise ev.ApiKeyError("c1 run 1: key")
+
+    monkeypatch.setattr(ev, "run_evaluation", boom)
+    out = tmp_path / "out"
+    assert ev.main(["--out", str(out), "--runs", "1"]) == 2
+    assert not out.exists()

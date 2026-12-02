@@ -420,3 +420,17 @@ def test_ocr_uses_the_fallback_chain_and_skips_404_models(monkeypatch):
     assert analysis._is_dead("gemini-3.1-flash-lite")
     # OCR requests still carry the PDF part and the OCR prompt
     assert models.calls[-1]["contents"][1] == ocr.OCR_PROMPT
+
+
+def test_ocr_pdf_rejected_key_maps_to_503_without_fallback(monkeypatch):
+    from google.genai import errors as genai_errors
+
+    exc = genai_errors.APIError(401, {"error": {
+        "code": 401, "status": "UNAUTHENTICATED", "message": "API key not valid",
+        "details": [{"reason": "ACCESS_TOKEN_TYPE_UNSUPPORTED"}],
+    }})
+    models = fake_client(monkeypatch, exc)
+    with pytest.raises(AnalysisError) as err:
+        ocr.ocr_pdf(blank_pdf(), "ru")
+    assert err.value.status == 503 and str(err.value) == msg("invalid_api_key", "ru")
+    assert len(models.calls) == 1

@@ -639,3 +639,79 @@ def test_default_fallback_list_leads_with_3_5_flash_lite(monkeypatch):
     # when it is the primary, the dedup drops it from the chain
     monkeypatch.setattr(analysis, "MODEL", "gemini-3.5-flash-lite")
     assert list(analysis._configured_fallbacks()) == ["gemini-3.1-flash-lite", "gemini-3-flash-preview"]
+
+
+# ---- TD-19: a rejected API key is a configuration error, not an AI failure -------
+
+
+def key_error(code=401, status="UNAUTHENTICATED", reason="ACCESS_TOKEN_TYPE_UNSUPPORTED"):
+    return genai_errors.APIError(code, {"error": {
+        "code": code, "status": status, "message": "API key not valid. Please pass a valid API key.",
+        "details": [{"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": reason}],
+    }})
+
+
+def model_error(reason="MODEL_NOT_ALLOWED"):
+    return genai_errors.APIError(403, {"error": {
+        "code": 403, "status": "PERMISSION_DENIED", "message": "Model is not available",
+        "details": [{"reason": reason}],
+    }})
+
+
+@pytest.mark.parametrize("exc", [
+    key_error(),
+    key_error(403, "PERMISSION_DENIED", "API_KEY_INVALID"),
+    key_error(403, "PERMISSION_DENIED", "API_KEY_SERVICE_BLOCKED"),
+])
+def test_rejected_key_stops_at_once_with_503(monkeypatch, caplog, exc):
+    models = _scripted(monkeypatch, {analysis.MODEL: exc}, listing=[])
+    sleeps = []
+    monkeypatch.setattr(analysis.time, "sleep", sleeps.append)
+    with caplog.at_level("ERROR", logger="clausecheck.analysis"):
+        with pytest.raises(AnalysisError) as err:
+            analysis.analyze_contract("text", "en")
+    assert err.value.status == 503
+    assert str(err.value) == analysis.msg("invalid_api_key", "en")
+    assert models.models_called == [analysis.MODEL]  # one call, no retries, no fallbacks
+    assert sleeps == []
+    errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    assert errors == [f"Gemini API key rejected ({exc.code} {exc.status}): check GEMINI_API_KEY"]
+    assert "test-key" not in caplog.text
+
+
+def test_key_error_on_a_fallback_stops_the_chain(monkeypatch):
+    models = _scripted(monkeypatch, {
+        analysis.MODEL: api_error(503, "UNAVAILABLE"),
+        "gemini-3.1-flash-lite": key_error(403, "PERMISSION_DENIED", "API_KEY_INVALID"),
+    })
+    with pytest.raises(AnalysisError) as err:
+        analysis.analyze_contract("text", "en")
+    assert err.value.status == 503 and err.value.reason == "invalid_api_key"
+    assert "gemini-3-flash-preview" not in models.models_called
+
+
+def test_model_specific_403_on_fallback_still_skips_to_next_model(monkeypatch):
+    # PR #6 behaviour kept: a 403 that is about the candidate model, not the key.
+    models = _scripted(monkeypatch, {
+        analysis.MODEL: api_error(503, "UNAVAILABLE"),
+        "gemini-3.1-flash-lite": model_error(),
+    })
+    analysis.analyze_contract("text", "en")
+    assert models.models_called[-1] == "gemini-3-flash-preview"
+
+
+def test_key_error_classification():
+    assert analysis._is_key_error(key_error())
+    assert analysis._is_key_error(key_error(403, "PERMISSION_DENIED", "API_KEY_INVALID"))
+    assert not analysis._is_key_error(model_error())
+    assert not analysis._is_key_error(api_error(403, "PERMISSION_DENIED"))
+    assert not analysis._is_key_error(api_error(404, "NOT_FOUND"))
+    assert not analysis._is_key_error(ValueError("401"))
+
+
+def test_missing_key_keeps_its_own_message(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY")
+    with pytest.raises(AnalysisError) as err:
+        analysis.analyze_contract("text", "en")
+    assert str(err.value) == analysis.msg("missing_api_key", "en")
+    assert err.value.reason == "missing_api_key"

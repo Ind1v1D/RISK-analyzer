@@ -113,13 +113,19 @@ class AnalysisError(Exception):
     """Raised when the LLM call or its output can't be used; message is user-safe.
 
     Already translated. `status` is the HTTP status the API should answer with
-    (502 AI failure, 429 AI quota); `retry_after` (seconds) is sent as a header.
+    (502 AI failure, 429 AI quota, 503 not configured); `retry_after` (seconds) is
+    sent as a header. `reason` is a machine-readable tag for configuration errors
+    ("missing_api_key", "invalid_api_key") so scripts can stop instead of retrying.
     """
 
-    def __init__(self, message: str, status: int = 502, retry_after: int | None = None):
+    def __init__(
+        self, message: str, status: int = 502, retry_after: int | None = None,
+        reason: str | None = None,
+    ):
         super().__init__(message)
         self.status = status
         self.retry_after = retry_after
+        self.reason = reason
 
 
 def make_client(lang: str = "en"):
@@ -127,7 +133,7 @@ def make_client(lang: str = "en"):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         logger.error("GEMINI_API_KEY is not set: add it to backend/.env or the host's environment")
-        raise AnalysisError(msg("missing_api_key", lang), status=503)
+        raise AnalysisError(msg("missing_api_key", lang), status=503, reason="missing_api_key")
     return genai.Client(
         api_key=api_key,
         http_options=types.HttpOptions(timeout=int(GEMINI_TIMEOUT_SECONDS * 1000)),  # ms
@@ -155,11 +161,7 @@ def analyze_contract(
     if response is None:
         # Details go to the server log only; users get a generic translated text.
         _log_failure("Gemini request failed", last_exc)
-        if last_exc is not None and _is_quota(last_exc):
-            raise AnalysisError(
-                msg("ai_quota", lang), status=429, retry_after=QUOTA_RETRY_AFTER
-            ) from last_exc
-        raise AnalysisError(msg("ai_failed", lang), status=502) from last_exc
+        raise failure_error(last_exc, lang) from last_exc
 
     result = _parse(response, lang)
     return _clean_summary(result.summary), _postprocess(result.flags, full_text)
@@ -171,6 +173,63 @@ def _status_code(exc: Exception) -> int | None:
         code = getattr(exc, "code", None)
         return code if isinstance(code, int) else None
     return None
+
+
+# Reasons (google.rpc.ErrorInfo.reason) that mean "this API key is not accepted".
+_KEY_REASONS = {
+    "API_KEY_INVALID", "ACCESS_TOKEN_TYPE_UNSUPPORTED", "API_KEY_SERVICE_BLOCKED",
+    "API_KEY_HTTP_REFERRER_BLOCKED", "API_KEY_IP_ADDRESS_BLOCKED", "API_KEY_EXPIRED",
+    "CREDENTIALS_MISSING", "SERVICE_DISABLED",
+}
+_KEY_MESSAGE_MARKERS = ("api key not valid", "api key expired", "api key was reported")
+
+
+def _error_reasons(exc: Exception) -> set[str]:
+    """All `reason` strings in the error's details (Gemini nests ErrorInfo objects)."""
+    reasons: set[str] = set()
+
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            reason = node.get("reason")
+            if isinstance(reason, str):
+                reasons.add(reason.upper())
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(getattr(exc, "details", None))
+    return reasons
+
+
+def _is_key_error(exc: Exception) -> bool:
+    """The API key itself is rejected (TD-19): the same for every model.
+
+    401 / UNAUTHENTICATED always. 403 / PERMISSION_DENIED only when the reason (or
+    message) is about the key. Any other 403 is model-specific ("this model is not
+    available to this key"): PR #6 skips such a fallback candidate and goes on.
+    """
+    if not isinstance(exc, genai_errors.APIError):
+        return False
+    status = getattr(exc, "status", None)
+    if _status_code(exc) == 401 or status == "UNAUTHENTICATED":
+        return True
+    if _status_code(exc) == 403 or status == "PERMISSION_DENIED":
+        if _error_reasons(exc) & _KEY_REASONS:
+            return True
+        message = str(getattr(exc, "message", "") or exc).lower()
+        return any(marker in message for marker in _KEY_MESSAGE_MARKERS)
+    return False
+
+
+def failure_error(exc: Exception | None, lang: str) -> AnalysisError:
+    """User-safe AnalysisError for a failed generate_with_fallback (analysis and OCR)."""
+    if exc is not None and _is_key_error(exc):
+        return AnalysisError(msg("invalid_api_key", lang), status=503, reason="invalid_api_key")
+    if exc is not None and _is_quota(exc):
+        return AnalysisError(msg("ai_quota", lang), status=429, retry_after=QUOTA_RETRY_AFTER)
+    return AnalysisError(msg("ai_failed", lang), status=502)
 
 
 def _is_quota(exc: Exception) -> bool:
@@ -251,6 +310,8 @@ def _call_with_retries(call, model: str, deadline: float | None, max_attempts: i
         except Exception as exc:
             last_exc = exc
             _log_attempt(model, attempt + 1, exc, started)
+            if _is_key_error(exc):
+                return None, exc  # rejected key: retrying cannot help
             if _is_quota(exc):
                 return None, exc  # quota: no backoff retries on the same model
             if not _is_transient(exc):
@@ -323,6 +384,11 @@ def _log_failure(label: str, exc: Exception | None, log: logging.Logger | None =
     log = log or logger
     if exc is None:
         log.error("%s: no model attempted: deadline reached", label)
+    elif _is_key_error(exc):
+        log.error(
+            "Gemini API key rejected (%s %s): check GEMINI_API_KEY",
+            _status_code(exc), getattr(exc, "status", None),
+        )
     else:
         log.error("%s: %s: %s", label, exc.__class__.__name__, exc)
 
@@ -366,6 +432,8 @@ def generate_with_fallback(client, generate, deadline: float | None):
             logger.warning("deadline reached before %s could be tried", MODEL)
         elif _is_not_found(primary_exc):
             _mark_dead(MODEL)
+        elif _is_key_error(primary_exc):
+            return None, primary_exc  # same key for every model: no fallback chain
         elif not _is_fallback_worthy(primary_exc):
             return None, best_exc  # e.g. 400 bad request: another model will not help
 
@@ -383,6 +451,8 @@ def generate_with_fallback(client, generate, deadline: float | None):
         if exc is None:
             logger.warning("deadline reached before %s could be tried", model)
             continue
+        if _is_key_error(exc):
+            return None, exc  # key-related 401/403 is not about this model: stop the chain
         keep(exc)
         if _is_not_found(exc):
             _mark_dead(model)  # remembered for DEAD_MODEL_TTL_SECONDS

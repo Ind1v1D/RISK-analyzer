@@ -61,3 +61,10 @@ def test_msg_unknown_language_falls_back_to_english():
 
 def test_msg_returns_translation():
     assert msg("no_input", "ru") != msg("no_input", "en")
+
+
+def test_invalid_api_key_message_exists_in_all_languages():
+    for lang in SUPPORTED_LANGS:
+        text = MESSAGES["invalid_api_key"][lang]
+        assert text and "GEMINI" not in text and ".env" not in text
+    assert "contact the site owner" in MESSAGES["invalid_api_key"]["en"]

@@ -341,6 +341,10 @@ class QuotaExhausted(RuntimeError):
     """The Gemini quota is used up (HTTP 429): more calls would only fail, so stop the run."""
 
 
+class ApiKeyError(RuntimeError):
+    """The API key is missing or rejected (TD-19): every call would fail, so stop the run."""
+
+
 def load_reference(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -365,6 +369,8 @@ def run_evaluation(ref: dict, ref_dir: Path, runs: int, lang: str, delay: float,
                     error = None
                     break
                 except Exception as exc:  # noqa: BLE001 - recorded, never fatal
+                    if getattr(exc, "reason", None) in ("invalid_api_key", "missing_api_key"):
+                        raise ApiKeyError(f"{cid} run {run}: {exc}") from exc
                     if getattr(exc, "status", None) == 429:
                         raise QuotaExhausted(f"{cid} run {run}: {exc}") from exc
                     error = f"{type(exc).__name__}: {exc}"
@@ -396,6 +402,10 @@ def main(argv: list[str] | None = None) -> int:
     except QuotaExhausted as exc:
         print(f"Stopped, no report written: Gemini quota exhausted ({exc}). "
               "Retry later or set GEMINI_MODEL to a model with free quota.", file=sys.stderr)
+        return 2
+    except ApiKeyError as exc:
+        print(f"Stopped, no report written: the Gemini API key is missing or was rejected ({exc}). "
+              "Check GEMINI_API_KEY in backend/.env.", file=sys.stderr)
         return 2
 
     import analysis
