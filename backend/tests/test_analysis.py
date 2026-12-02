@@ -700,6 +700,29 @@ def test_model_specific_403_on_fallback_still_skips_to_next_model(monkeypatch):
     assert models.models_called[-1] == "gemini-3-flash-preview"
 
 
+def bad_key_400():
+    return key_error(400, "INVALID_ARGUMENT", "API_KEY_INVALID")
+
+
+def test_400_api_key_invalid_is_a_rejected_key(monkeypatch):
+    models = _scripted(monkeypatch, {analysis.MODEL: bad_key_400()}, listing=[])
+    monkeypatch.setattr(analysis.time, "sleep", lambda s: None)
+    with pytest.raises(AnalysisError) as err:
+        analysis.analyze_contract("text", "en")
+    assert err.value.status == 503 and err.value.reason == "invalid_api_key"
+    assert models.models_called == [analysis.MODEL]
+
+
+def test_plain_400_invalid_argument_is_not_a_key_error():
+    plain = genai_errors.APIError(400, {"error": {
+        "code": 400, "status": "INVALID_ARGUMENT", "message": "Request contains an invalid argument.",
+    }})
+    assert not analysis._is_key_error(plain)
+    assert analysis._is_key_error(bad_key_400())
+    assert not analysis._is_key_error(api_error(503, "UNAVAILABLE"))
+    assert not analysis._is_key_error(api_error(429, "RESOURCE_EXHAUSTED"))
+
+
 def test_key_error_classification():
     assert analysis._is_key_error(key_error())
     assert analysis._is_key_error(key_error(403, "PERMISSION_DENIED", "API_KEY_INVALID"))

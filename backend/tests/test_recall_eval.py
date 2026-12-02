@@ -286,6 +286,38 @@ def test_rejected_key_aborts_the_run_at_once(tmp_path):
     assert len(calls) == 1  # no per-contract retry, no further contracts
 
 
+def test_400_api_key_invalid_aborts_the_run_through_real_analysis(tmp_path, monkeypatch):
+    from google.genai import errors as genai_errors
+    from types import SimpleNamespace
+
+    import analysis
+
+    exc = genai_errors.APIError(400, {"error": {
+        "code": 400, "status": "INVALID_ARGUMENT",
+        "message": "API key not valid. Please pass a valid API key.",
+        "details": [{"reason": "API_KEY_INVALID"}],
+    }})
+    calls = []
+
+    class Models:
+        def generate_content(self, model, **kw):
+            calls.append(model)
+            raise exc
+
+        def list(self, *a, **k):
+            return []
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(analysis.genai, "Client", lambda api_key, **kw: SimpleNamespace(models=Models()))
+    monkeypatch.setattr(analysis.time, "sleep", lambda s: None)
+    ref = _mini_ref()
+    (tmp_path / "c1.txt").write_text("x", encoding="utf-8")
+    (tmp_path / "c2.txt").write_text("y", encoding="utf-8")
+    with pytest.raises(ev.ApiKeyError):
+        ev.run_evaluation(ref, tmp_path, runs=2, lang="en", delay=0)
+    assert len(calls) == 1
+
+
 def test_main_writes_no_report_on_rejected_key(tmp_path, monkeypatch):
     def boom(*a, **k):
         raise ev.ApiKeyError("c1 run 1: key")

@@ -434,3 +434,16 @@ def test_ocr_pdf_rejected_key_maps_to_503_without_fallback(monkeypatch):
         ocr.ocr_pdf(blank_pdf(), "ru")
     assert err.value.status == 503 and str(err.value) == msg("invalid_api_key", "ru")
     assert len(models.calls) == 1
+
+
+def test_ocr_pdf_400_api_key_invalid_maps_to_503(monkeypatch):
+    exc = genai_errors.APIError(400, {"error": {
+        "code": 400, "status": "INVALID_ARGUMENT",
+        "message": "API key not valid. Please pass a valid API key.",
+        "details": [{"reason": "API_KEY_INVALID"}],
+    }})
+    models = fake_client(monkeypatch, exc)
+    with pytest.raises(AnalysisError) as err:
+        ocr.ocr_pdf(blank_pdf(), "en")
+    assert err.value.status == 503 and err.value.reason == "invalid_api_key"
+    assert len(models.calls) == 1

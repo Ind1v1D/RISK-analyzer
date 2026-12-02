@@ -206,21 +206,21 @@ def _error_reasons(exc: Exception) -> set[str]:
 def _is_key_error(exc: Exception) -> bool:
     """The API key itself is rejected (TD-19): the same for every model.
 
-    401 / UNAUTHENTICATED always. 403 / PERMISSION_DENIED only when the reason (or
-    message) is about the key. Any other 403 is model-specific ("this model is not
-    available to this key"): PR #6 skips such a fallback candidate and goes on.
+    401 / UNAUTHENTICATED always. Any other code (the usual bad-key answer is
+    400 INVALID_ARGUMENT with reason API_KEY_INVALID, also 403) only when the reason
+    or message is about the key. Transient 5xx/429 never carry those. A 403 without
+    a key reason is model-specific ("this model is not available to this key"):
+    PR #6 skips such a fallback candidate and goes on.
     """
     if not isinstance(exc, genai_errors.APIError):
         return False
     status = getattr(exc, "status", None)
     if _status_code(exc) == 401 or status == "UNAUTHENTICATED":
         return True
-    if _status_code(exc) == 403 or status == "PERMISSION_DENIED":
-        if _error_reasons(exc) & _KEY_REASONS:
-            return True
-        message = str(getattr(exc, "message", "") or exc).lower()
-        return any(marker in message for marker in _KEY_MESSAGE_MARKERS)
-    return False
+    if _error_reasons(exc) & _KEY_REASONS:
+        return True
+    message = str(getattr(exc, "message", "") or exc).lower()
+    return any(marker in message for marker in _KEY_MESSAGE_MARKERS)
 
 
 def failure_error(exc: Exception | None, lang: str) -> AnalysisError:
