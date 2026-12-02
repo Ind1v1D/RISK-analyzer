@@ -1,0 +1,223 @@
+{
+  "version": "heldout-v2",
+  "status": "DRAFT – written 02.12 after the prompt was frozen; to be confirmed by the team before the run",
+  "split": "heldout",
+  "contracts": {
+    "c6": "c6_event_services_en.txt",
+    "c7": "c7_equipment_lease_ru.txt"
+  },
+  "items": [
+    {
+      "id": "c6-r1",
+      "contract": "c6",
+      "kind": "risky",
+      "level": "Low",
+      "type": "vague terms",
+      "excerpt": "The Photographer shall deliver the edited Images in whatever format the Agency finds suitable, and within a reasonable time after each Event.",
+      "why": "Low: one-sided vague terms (\"within a reasonable time\", unclear deliverable format)."
+    },
+    {
+      "id": "c6-r2",
+      "contract": "c6",
+      "kind": "risky",
+      "level": "Medium",
+      "type": "payment terms",
+      "excerpt": "Each invoice becomes payable 75 days after the Agency receives it.",
+      "why": "Medium: payment due 60+ days after invoice."
+    },
+    {
+      "id": "c6-r3",
+      "contract": "c6",
+      "kind": "risky",
+      "level": "Medium",
+      "type": "unilateral changes",
+      "excerpt": "The Agency may change the scope, schedule or rate card for any Event by giving the Photographer two days' notice by email.",
+      "why": "Medium: unilateral right to change scope or fees with notice."
+    },
+    {
+      "id": "c6-r4",
+      "contract": "c6",
+      "kind": "risky",
+      "level": "High",
+      "type": "intellectual property",
+      "excerpt": "The Photographer assigns to the Agency all copyright and related rights in the Images, worldwide and in perpetuity, from the moment each Image is captured. No payment beyond the Event fee is due for any later use of the Images.",
+      "why": "High: transfer of all IP/rights with no payment beyond the basic fee for further use."
+    },
+    {
+      "id": "c6-r5",
+      "contract": "c6",
+      "kind": "risky",
+      "level": "Medium",
+      "type": "exclusivity / non-compete",
+      "excerpt": "During the term of this Agreement and for 18 months after it ends, the Photographer will not accept photography work from any other event agency in the same city.",
+      "why": "Medium: non-compete with a long duration."
+    },
+    {
+      "id": "c6-r6",
+      "contract": "c6",
+      "kind": "risky",
+      "level": "High",
+      "type": "liability",
+      "excerpt": "The Photographer is liable without limit for all loss, damage, claims and costs the Agency or any client of the Agency suffers in connection with the Photographer's work.",
+      "why": "High: unlimited liability for the signer (Agency liability capped, one direction only)."
+    },
+    {
+      "id": "c6-r7",
+      "contract": "c6",
+      "kind": "risky",
+      "level": "Low",
+      "type": "notice method",
+      "excerpt": "The Agency may send notices to the Photographer by whichever method the Agency chooses, including email, messaging apps or post, to any address it considers current.",
+      "why": "Low: notice method/address left to one party's choice."
+    },
+    {
+      "id": "c6-n1",
+      "contract": "c6",
+      "kind": "negative",
+      "type": "definitions",
+      "excerpt": "\"Event\" means each photo assignment the Agency confirms to the Photographer in writing",
+      "why": "Neutral definitions boilerplate."
+    },
+    {
+      "id": "c6-n2",
+      "contract": "c6",
+      "kind": "negative",
+      "type": "mutual confidentiality (vague)",
+      "excerpt": "Each party will use reasonable efforts to keep the other party's non-public business information confidential.",
+      "why": "Negative: MUTUAL vague wording applying equally to both parties."
+    },
+    {
+      "id": "c6-n3",
+      "contract": "c6",
+      "kind": "negative",
+      "type": "mutual cooperation (vague)",
+      "excerpt": "The parties will notify each other promptly of any circumstance likely to delay or disrupt an Event.",
+      "why": "Negative: MUTUAL \"notify promptly\" wording."
+    },
+    {
+      "id": "c6-n4",
+      "contract": "c6",
+      "kind": "negative",
+      "type": "governing law",
+      "excerpt": "This Agreement is governed by the laws of England and Wales, and both parties submit to the non-exclusive jurisdiction of the courts of London.",
+      "why": "Negative: balanced governing law."
+    },
+    {
+      "id": "c6-n5",
+      "contract": "c6",
+      "kind": "negative",
+      "type": "counterparts",
+      "excerpt": "This Agreement may be signed in counterparts, including electronically",
+      "why": "Negative: counterparts boilerplate."
+    },
+    {
+      "id": "c7-r1",
+      "contract": "c7",
+      "kind": "risky",
+      "level": "Low",
+      "type": "vague terms",
+      "excerpt": "Арендодатель передаёт Технику Арендатору в разумный срок после подписания договора.",
+      "why": "Low: one-sided vague term (\"в разумный срок\") for the drafter's obligation."
+    },
+    {
+      "id": "c7-r2",
+      "contract": "c7",
+      "kind": "risky",
+      "level": "Medium",
+      "type": "unilateral changes",
+      "excerpt": "Арендодатель вправе изменить размер арендной платы в одностороннем порядке, уведомив Арендатора за 10 календарных дней.",
+      "why": "Medium: unilateral right to change fees with notice."
+    },
+    {
+      "id": "c7-r3",
+      "contract": "c7",
+      "kind": "risky",
+      "level": "High",
+      "type": "penalties",
+      "excerpt": "За каждый день просрочки платежа Арендатор уплачивает неустойку в размере 1% от всей неоплаченной суммы, при этом общий размер неустойки не ограничивается.",
+      "why": "High: large, uncapped penalties."
+    },
+    {
+      "id": "c7-r4",
+      "contract": "c7",
+      "kind": "risky",
+      "level": "High",
+      "type": "termination",
+      "excerpt": "Арендодатель вправе расторгнуть договор в любой момент без предварительного уведомления и забрать Технику с объекта Арендатора. Арендатор не вправе расторгнуть договор до истечения срока аренды.",
+      "why": "High: other party may terminate at any time without notice while the signer cannot."
+    },
+    {
+      "id": "c7-r5",
+      "contract": "c7",
+      "kind": "risky",
+      "level": "Medium",
+      "type": "liability",
+      "excerpt": "Ответственность Арендодателя перед Арендатором за любые убытки ограничена суммой одного месячного платежа.",
+      "why": "Medium: liability capped but only in one direction (Lessee liable in full incl. lost profit)."
+    },
+    {
+      "id": "c7-r6",
+      "contract": "c7",
+      "kind": "risky",
+      "level": "Medium",
+      "type": "exclusivity",
+      "excerpt": "В течение срока аренды и 12 месяцев после его окончания Арендатор не вправе арендовать аналогичную технику у других компаний.",
+      "why": "Medium: exclusivity/non-compete term of long duration."
+    },
+    {
+      "id": "c7-r7",
+      "contract": "c7",
+      "kind": "risky",
+      "level": "Low",
+      "type": "notice method",
+      "excerpt": "Арендодатель направляет уведомления тем способом и по тому адресу, которые сам сочтёт удобными",
+      "why": "Low: notice method/address left to one party's choice."
+    },
+    {
+      "id": "c7-n1",
+      "contract": "c7",
+      "kind": "negative",
+      "type": "definitions",
+      "excerpt": "Под «арендным периодом» понимается срок с даты подписания акта приёма-передачи до даты возврата Техники.",
+      "why": "Neutral definition."
+    },
+    {
+      "id": "c7-n2",
+      "contract": "c7",
+      "kind": "negative",
+      "type": "mutual confidentiality (vague)",
+      "excerpt": "Стороны прилагают разумные усилия для сохранения в тайне коммерческой информации друг друга.",
+      "why": "Negative: MUTUAL vague wording."
+    },
+    {
+      "id": "c7-n3",
+      "contract": "c7",
+      "kind": "negative",
+      "type": "mutual cooperation (vague)",
+      "excerpt": "Стороны незамедлительно уведомляют друг друга об изменении своих реквизитов",
+      "why": "Negative: MUTUAL \"notify promptly\" wording."
+    },
+    {
+      "id": "c7-n4",
+      "contract": "c7",
+      "kind": "negative",
+      "type": "governing law",
+      "excerpt": "Договор регулируется законодательством Республики Казахстан.",
+      "why": "Negative: balanced governing law with a specified court."
+    },
+    {
+      "id": "c7-n5",
+      "contract": "c7",
+      "kind": "negative",
+      "type": "copies",
+      "excerpt": "Договор составлен в двух экземплярах на русском языке, по одному для каждой стороны, и имеет одинаковую юридическую силу.",
+      "why": "Negative: balanced boilerplate."
+    }
+  ],
+  "splits": {
+    "heldout": [
+      "c6",
+      "c7"
+    ]
+  }
+}
