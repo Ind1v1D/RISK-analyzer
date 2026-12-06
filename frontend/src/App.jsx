@@ -201,7 +201,7 @@ export default function App() {
           )}
         </main>
 
-        <Disclaimer />
+        <Disclaimer compare={screen === 'compare'} />
 
         {showHowTo && <HowItWorksModal onClose={() => setShowHowTo(false)} />}
         {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}

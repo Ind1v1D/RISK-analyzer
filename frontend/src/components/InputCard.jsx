@@ -1,15 +1,17 @@
 import { useRef, useState } from 'react'
+import { ArrowRight, ClipboardPaste, Paperclip, Upload, X } from 'lucide-react'
 import { useI18n } from '../i18n/I18nContext.jsx'
+import Icon from './Icon.jsx'
 
 const ACCEPTED = ['.pdf', '.docx', '.txt', '.md']
 const MAX_BYTES = 10 * 1024 * 1024 // matches the backend limit
 
 /**
- * The pill/card-shaped input — the primary call to action on the landing page.
- * Two modes toggled by the chip buttons underneath:
+ * The bordered input field — the primary call to action on the landing page.
+ * Two modes toggled by the buttons underneath:
  *   paste  -> textarea with placeholder text
  *   upload -> drag-and-drop zone + file picker
- * A circular accent submit button is docked to the card's bottom-right corner.
+ * The accent submit button sits at the field's bottom-right corner.
  */
 export default function InputCard({ input, onInputChange, onSubmit }) {
   const { t } = useI18n()
@@ -79,7 +81,8 @@ export default function InputCard({ input, onInputChange, onSubmit }) {
           />
           {file ? (
             <span className="file-chip">
-              {file.name}
+              <Icon as={Paperclip} />
+              <span className="file-chip__name">{file.name}</span>
               <button
                 className="file-chip__x"
                 title={t('input.removeFile')}
@@ -89,11 +92,12 @@ export default function InputCard({ input, onInputChange, onSubmit }) {
                   setFile(null)
                 }}
               >
-                ✕
+                <Icon as={X} />
               </button>
             </span>
           ) : (
             <>
+              <Icon as={Upload} size={20} />
               <strong>{t('input.dropTitle')}</strong>
               <span>{t('input.dropSub')}</span>
             </>
@@ -106,13 +110,17 @@ export default function InputCard({ input, onInputChange, onSubmit }) {
           <button
             className={`chip${mode === 'upload' ? ' chip--active' : ''}`}
             onClick={() => setMode('upload')}
+            aria-pressed={mode === 'upload'}
           >
+            <Icon as={Paperclip} />
             {t('input.upload')}
           </button>
           <button
             className={`chip${mode === 'paste' ? ' chip--active' : ''}`}
             onClick={() => setMode('paste')}
+            aria-pressed={mode === 'paste'}
           >
+            <Icon as={ClipboardPaste} />
             {t('input.paste')}
           </button>
         </div>
@@ -124,15 +132,7 @@ export default function InputCard({ input, onInputChange, onSubmit }) {
           title={t('input.submit')}
           aria-label={t('input.submit')}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path
-              d="M5 12h13M13 6l6 6-6 6"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Icon as={ArrowRight} size={20} />
         </button>
       </div>
 

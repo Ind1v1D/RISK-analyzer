@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_LANG, LANGUAGES, translations } from './translations.js'
+import { translate } from './translate.js'
 
 const STORAGE_KEY = 'clausecheck.lang'
 const I18nContext = createContext(null)
@@ -37,19 +38,7 @@ export function I18nProvider({ children }) {
   }, [lang])
 
   /** t('key', { count: 3 }) -> translated string with {placeholders} and plurals resolved. */
-  const t = useCallback(
-    (key, vars = {}) => {
-      let value = translations[lang][key] ?? translations[DEFAULT_LANG][key] ?? key
-      if (value && typeof value === 'object') {
-        const category = new Intl.PluralRules(lang).select(Number(vars.count ?? 0))
-        value = value[category] ?? value.other
-      }
-      return String(value).replace(/\{(\w+)\}/g, (whole, name) =>
-        name in vars ? String(vars[name]) : whole,
-      )
-    },
-    [lang],
-  )
+  const t = useCallback((key, vars = {}) => translate(lang, key, vars), [lang])
 
   const value = useMemo(() => ({ lang, setLang, t, languages: LANGUAGES }), [lang, setLang, t])
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
