@@ -46,6 +46,10 @@ MAX_ATTEMPTS = 4    # tries per model for transient errors (2s, 4s, 8s backoff)
 GEMINI_TIMEOUT_SECONDS = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "40"))  # one HTTP call
 ANALYSIS_DEADLINE_SECONDS = float(os.getenv("ANALYSIS_DEADLINE_SECONDS", "110"))  # all attempts
 MIN_ATTEMPT_SECONDS = 10  # don't start a call that can't plausibly finish
+# A slot cut to exactly MIN_ATTEMPT_SECONDS (see budget() in _run_with_fallbacks) is
+# a few microseconds shorter by the time it is checked. Without this slack the check
+# skips the call on Linux, whose clock is fine-grained (Windows' ~15 ms tick hid it).
+CLOCK_SLACK_SECONDS = 0.25
 FALLBACK_MAX_ATTEMPTS = 2  # per fallback model: one try + at most 1 retry
 MAX_DISCOVERED_FALLBACKS = 3  # cap on auto-discovered candidates appended to the chain
 DEFAULT_FALLBACK_MODELS = "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3-flash-preview"
@@ -240,7 +244,7 @@ def _call_with_retries(call, model: str, deadline: float | None, max_attempts: i
     last_exc: Exception | None = None
     for attempt in range(max_attempts):
         remaining = None if deadline is None else deadline - time.monotonic()
-        if remaining is not None and remaining < MIN_ATTEMPT_SECONDS:
+        if remaining is not None and remaining < MIN_ATTEMPT_SECONDS - CLOCK_SLACK_SECONDS:
             break
         call_timeout = GEMINI_TIMEOUT_SECONDS
         if remaining is not None:
@@ -373,7 +377,7 @@ def generate_with_fallback(client, generate, deadline: float | None):
     for model in _fallback_candidates(client, deadline):
         if _is_dead(model):
             continue
-        if deadline - time.monotonic() < MIN_ATTEMPT_SECONDS:
+        if deadline - time.monotonic() < MIN_ATTEMPT_SECONDS - CLOCK_SLACK_SECONDS:
             logger.warning("deadline reached before %s could be tried", model)
             break
         logger.warning("Trying fallback model %s", model)

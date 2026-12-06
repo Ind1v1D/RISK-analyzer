@@ -271,7 +271,19 @@ def test_client_is_created_with_http_timeout_in_milliseconds(monkeypatch):
     assert seen["http_options"].timeout == int(analysis.GEMINI_TIMEOUT_SECONDS * 1000)
 
 
+def _ticking_clock(monkeypatch, step=0.001):
+    """Make time.monotonic advance on every read, like a fine-grained Linux clock."""
+    now = [1000.0]
+
+    def monotonic():
+        now[0] += step
+        return now[0]
+
+    monkeypatch.setattr(analysis.time, "monotonic", monotonic)
+
+
 def test_retries_stop_when_deadline_has_no_room(monkeypatch):
+    _ticking_clock(monkeypatch)  # failed only on Linux before CLOCK_SLACK_SECONDS
     monkeypatch.setattr(analysis, "ANALYSIS_DEADLINE_SECONDS", 11)
     sleeps = []
     monkeypatch.setattr(analysis.time, "sleep", sleeps.append)
@@ -280,6 +292,19 @@ def test_retries_stop_when_deadline_has_no_room(monkeypatch):
         analysis.analyze_contract("text", "en")
     assert err.value.status == 502
     assert models.models_called.count(analysis.MODEL) == 1 and sleeps == []
+
+
+def test_slot_of_exactly_min_attempt_seconds_is_used(monkeypatch):
+    _ticking_clock(monkeypatch)
+    calls = []
+
+    def call(model, timeout):
+        calls.append(timeout)
+        return "ok"
+
+    deadline = analysis.time.monotonic() + analysis.MIN_ATTEMPT_SECONDS
+    response, exc = analysis._call_with_retries(call, analysis.MODEL, deadline, 1)
+    assert response == "ok" and exc is None and len(calls) == 1
 
 
 def test_total_budget_stays_below_frontend_timeout():
