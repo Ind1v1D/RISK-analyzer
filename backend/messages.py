@@ -88,6 +88,11 @@ MESSAGES: dict[str, dict[str, str]] = {
         "ru": "Сервис анализа ещё не настроен. Повторите попытку позже.",
         "kk": "Талдау қызметі әлі бапталмаған. Кейінірек қайталап көріңіз.",
     },
+    "invalid_api_key": {
+        "en": "The AI service is not configured correctly (the API key was rejected). Please contact the site owner.",
+        "ru": "Сервис ИИ настроен неверно (ключ API отклонён). Пожалуйста, свяжитесь с владельцем сайта.",
+        "kk": "ЖИ қызметі дұрыс бапталмаған (API кілті қабылданбады). Сайт иесіне хабарласыңыз.",
+    },
     "ai_failed": {
         "en": "The AI service couldn't process this document right now. Please try again in a few minutes.",
         "ru": "Сервис ИИ сейчас не смог обработать документ. Повторите попытку через несколько минут.",

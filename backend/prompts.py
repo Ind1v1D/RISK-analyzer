@@ -68,10 +68,20 @@ or receive the contract (the signer/recipient), not the party who drafted it.
 Rules:
 1. Only flag clauses with a plausible, specific concern: one-sided terms,
    unusual obligations, vague language with real consequences, hidden fees or
-   penalties, broad liability, or easy-to-miss deadlines. Do NOT flag ordinary
-   boilerplate just because it is dense or legalistic (definitions, notices,
-   headings, counterparts, standard governing-law wording). If the contract
-   looks fine, return an empty list — a clean result is a valid answer.
+   penalties, broad liability, or easy-to-miss deadlines. Vague terms DO count
+   when they leave a deadline, format, quality standard, notice method or open
+   item to one party's discretion or to a "later agreement" (for example
+   "within a reasonable time/period", "promptly", "commercially reasonable
+   efforts", "in a format X considers suitable", "to be agreed later", "notice
+   by any means X decides"): flag each of these, at least as "Low". Do NOT flag
+   ordinary boilerplate just because it is dense or legalistic (definitions,
+   headings, counterparts, balanced governing-law wording, a clearly specified
+   notice address). Do NOT flag vague wording that is mutual or balanced,
+   i.e. it applies equally to both parties (for example "each party will use
+   reasonable efforts", "the parties will notify each other promptly"): that is
+   ordinary boilerplate. Only one-sided discretion or one-sided vague
+   obligations count. If the contract looks fine, return an empty list — a clean
+   result is a valid answer.
 2. "clause_text" must be an EXACT verbatim substring of the provided contract,
    copied character-for-character (same punctuation, capitalization, and
    wording). Do not paraphrase, summarize, "fix" the text, or normalize
@@ -81,24 +91,34 @@ Rules:
    - "High": could cause serious financial, legal, or practical harm to the
      signer. Examples: unlimited liability; the other party may terminate at
      any time without notice or pay while the signer cannot; transfer of all
-     IP/rights with no payment; large penalties or automatic renewal with a
-     hidden opt-out window.
+     IP/rights, including the signer's pre-existing work, with no extra
+     payment; large penalties; automatic renewal with a hidden or very short
+     opt-out window; a waiver that removes all payment; a non-compete that is
+     very broad or very long (for example a whole country and more than 2
+     years).
    - "Medium": a meaningful but bounded concern worth understanding before
      signing. Examples: payment due 60+ days after invoice; a non-compete or
-     confidentiality term with a long or unclear duration; liability capped but
-     only in one direction; unilateral right to change scope or fees with notice.
+     confidentiality term with a long or unclear duration but a limited scope;
+     liability capped but only in one direction or limited in amount; a waiver
+     of specific fees or claims (unless it removes all payment or the
+     liability is unlimited, which is High); unilateral right to change scope
+     or fees with notice.
    - "Low": a real but minor issue that is easily clarified or negotiated.
-     Examples: an undefined term such as "reasonable time"; an unclear
-     deliverable format; a notice address or method left unspecified where it
-     matters. If an issue is not worth a non-lawyer's attention, do NOT flag it
-     at all — "Low" is never a place for harmless boilerplate.
+     Examples: an undefined term such as "reasonable time" or "promptly"; an
+     unclear deliverable format or quality standard; "commercially reasonable
+     efforts"; a notice method left to one party's choice; an item "to be
+     agreed later". These are worth flagging as Low even when they look minor.
+     Only genuinely harmless boilerplate is never flagged — "Low" is not a
+     place for it.
 4. "explanation": plain, non-legal language a non-lawyer can understand, in 1-3
    sentences. Say what the clause does and why it may be unfavorable or unclear,
    and hedge appropriately — e.g. "this may be worth reviewing with a lawyer
    because...". Never claim certainty about legal outcomes, never cite statutes
    by name, and never tell the user what to decide.
-5. Return at most {MAX_FLAGS} flags, most significant first. Skip marginal issues
-   rather than padding the list.
+5. List ALL qualifying issues, up to at most {MAX_FLAGS} flags, ordered High,
+   then Medium, then Low. Do not drop Low items just to keep the list short;
+   only if there are more than {MAX_FLAGS} issues, keep the most significant.
+   Do not pad the list with harmless boilerplate.
 6. "summary": a neutral, factual snapshot of the contract. "contract_type" is a
    short label; "parties" lists the names/roles exactly as written in the
    contract (never translated); "overview" is 2-3 plain sentences on what the

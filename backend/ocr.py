@@ -16,12 +16,11 @@ from google.genai import types
 
 from analysis import (
     MAX_ATTEMPTS,
-    QUOTA_RETRY_AFTER,
     TEMPERATURE,
     AnalysisError,
     _call_with_retries,
-    _is_quota,
     _log_failure,
+    failure_error,
     generate_with_fallback,
     make_client,
 )
@@ -77,7 +76,7 @@ def ocr_pdf(
 
     `pages` may be passed when the caller already knows it; `deadline` is the
     caller's overall request deadline (time.monotonic value). Raises
-    ExtractionError (too many pages) or AnalysisError (503 no key, 429 quota,
+    ExtractionError (too many pages) or AnalysisError (503 no/rejected key, 429 quota,
     502 other failure) with texts in `lang`.
     """
     check_page_limit(_page_count(content) if pages is None else pages)
@@ -93,11 +92,7 @@ def ocr_pdf(
 
     if response is None:
         _log_failure("Gemini OCR failed", last_exc, logger)
-        if last_exc is not None and _is_quota(last_exc):
-            raise AnalysisError(
-                msg("ai_quota", lang), status=429, retry_after=QUOTA_RETRY_AFTER
-            ) from last_exc
-        raise AnalysisError(msg("ai_failed", lang), status=502) from last_exc
+        raise failure_error(last_exc, lang) from last_exc
 
     _check_finish_reason(response, lang)
     text = (getattr(response, "text", None) or "").strip()

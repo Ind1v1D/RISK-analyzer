@@ -1,0 +1,1241 @@
+{
+ "meta": {
+  "timestamp": "2026-12-02 12:28:26",
+  "model": "gemini-3.5-flash-lite",
+  "lang": "en",
+  "runs": 2,
+  "reference_version": "v2"
+ },
+ "summary": {
+  "all": {
+   "contracts": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5"
+   ],
+   "runs_ok": 10,
+   "errors": 0,
+   "risky_total": 80,
+   "found": 52,
+   "recall": 0.65,
+   "recall_by_level": {
+    "High": {
+     "total": 20,
+     "found": 20,
+     "recall": 1.0
+    },
+    "Medium": {
+     "total": 30,
+     "found": 30,
+     "recall": 1.0
+    },
+    "Low": {
+     "total": 30,
+     "found": 2,
+     "recall": 0.06666666666666667
+    }
+   },
+   "level_exact": 0.6923076923076923,
+   "level_within_one": 1.0,
+   "level_exact_count": 36,
+   "level_within_one_count": 52,
+   "flags_total": 52,
+   "low_flags": 2,
+   "unmatched_flags": 0,
+   "negatives_total": 50,
+   "negatives_flagged": 0,
+   "false_positive_rate": 0.0,
+   "level_mismatches": [
+    {
+     "item": "c1-r7",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "waiver"
+    },
+    {
+     "item": "c2-r1",
+     "expected": "High",
+     "got": "Medium",
+     "count": 2,
+     "type": "auto_renewal"
+    },
+    {
+     "item": "c2-r3",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "waiver"
+    },
+    {
+     "item": "c2-r5",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "unlimited_liability"
+    },
+    {
+     "item": "c3-r5",
+     "expected": "High",
+     "got": "Medium",
+     "count": 2,
+     "type": "ip_transfer"
+    },
+    {
+     "item": "c4-r2",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "unilateral_changes"
+    },
+    {
+     "item": "c4-r6",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "non_compete"
+    },
+    {
+     "item": "c5-r5",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "unlimited_liability"
+    }
+   ]
+  },
+  "splits": {
+   "tune": {
+    "contracts": [
+     "c1",
+     "c2",
+     "c3"
+    ],
+    "runs_ok": 6,
+    "errors": 0,
+    "risky_total": 48,
+    "found": 32,
+    "recall": 0.6666666666666666,
+    "recall_by_level": {
+     "High": {
+      "total": 12,
+      "found": 12,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 18,
+      "found": 18,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 18,
+      "found": 2,
+      "recall": 0.1111111111111111
+     }
+    },
+    "level_exact": 0.6875,
+    "level_within_one": 1.0,
+    "level_exact_count": 22,
+    "level_within_one_count": 32,
+    "flags_total": 32,
+    "low_flags": 2,
+    "unmatched_flags": 0,
+    "negatives_total": 30,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c1-r7",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "waiver"
+     },
+     {
+      "item": "c2-r1",
+      "expected": "High",
+      "got": "Medium",
+      "count": 2,
+      "type": "auto_renewal"
+     },
+     {
+      "item": "c2-r3",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "waiver"
+     },
+     {
+      "item": "c2-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "unlimited_liability"
+     },
+     {
+      "item": "c3-r5",
+      "expected": "High",
+      "got": "Medium",
+      "count": 2,
+      "type": "ip_transfer"
+     }
+    ]
+   },
+   "heldout": {
+    "contracts": [
+     "c4",
+     "c5"
+    ],
+    "runs_ok": 4,
+    "errors": 0,
+    "risky_total": 32,
+    "found": 20,
+    "recall": 0.625,
+    "recall_by_level": {
+     "High": {
+      "total": 8,
+      "found": 8,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 12,
+      "found": 12,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 12,
+      "found": 0,
+      "recall": 0.0
+     }
+    },
+    "level_exact": 0.7,
+    "level_within_one": 1.0,
+    "level_exact_count": 14,
+    "level_within_one_count": 20,
+    "flags_total": 20,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 20,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c4-r2",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "unilateral_changes"
+     },
+     {
+      "item": "c4-r6",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "non_compete"
+     },
+     {
+      "item": "c5-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "unlimited_liability"
+     }
+    ]
+   }
+  },
+  "contracts": {
+   "c1": {
+    "contracts": [
+     "c1"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 16,
+    "found": 10,
+    "recall": 0.625,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 6,
+      "found": 0,
+      "recall": 0.0
+     }
+    },
+    "level_exact": 0.8,
+    "level_within_one": 1.0,
+    "level_exact_count": 8,
+    "level_within_one_count": 10,
+    "flags_total": 10,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c1-r7",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "waiver"
+     }
+    ]
+   },
+   "c2": {
+    "contracts": [
+     "c2"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 16,
+    "found": 12,
+    "recall": 0.75,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 6,
+      "found": 2,
+      "recall": 0.3333333333333333
+     }
+    },
+    "level_exact": 0.5,
+    "level_within_one": 1.0,
+    "level_exact_count": 6,
+    "level_within_one_count": 12,
+    "flags_total": 12,
+    "low_flags": 2,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c2-r1",
+      "expected": "High",
+      "got": "Medium",
+      "count": 2,
+      "type": "auto_renewal"
+     },
+     {
+      "item": "c2-r3",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "waiver"
+     },
+     {
+      "item": "c2-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "unlimited_liability"
+     }
+    ]
+   },
+   "c3": {
+    "contracts": [
+     "c3"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 16,
+    "found": 10,
+    "recall": 0.625,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 6,
+      "found": 0,
+      "recall": 0.0
+     }
+    },
+    "level_exact": 0.8,
+    "level_within_one": 1.0,
+    "level_exact_count": 8,
+    "level_within_one_count": 10,
+    "flags_total": 10,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c3-r5",
+      "expected": "High",
+      "got": "Medium",
+      "count": 2,
+      "type": "ip_transfer"
+     }
+    ]
+   },
+   "c4": {
+    "contracts": [
+     "c4"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 16,
+    "found": 10,
+    "recall": 0.625,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 6,
+      "found": 0,
+      "recall": 0.0
+     }
+    },
+    "level_exact": 0.6,
+    "level_within_one": 1.0,
+    "level_exact_count": 6,
+    "level_within_one_count": 10,
+    "flags_total": 10,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c4-r2",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "unilateral_changes"
+     },
+     {
+      "item": "c4-r6",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "non_compete"
+     }
+    ]
+   },
+   "c5": {
+    "contracts": [
+     "c5"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 16,
+    "found": 10,
+    "recall": 0.625,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 6,
+      "found": 0,
+      "recall": 0.0
+     }
+    },
+    "level_exact": 0.8,
+    "level_within_one": 1.0,
+    "level_exact_count": 8,
+    "level_within_one_count": 10,
+    "flags_total": 10,
+    "low_flags": 0,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c5-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "unlimited_liability"
+     }
+    ]
+   }
+  },
+  "stability": {
+   "per_contract": {
+    "c1": true,
+    "c2": true,
+    "c3": true,
+    "c4": true,
+    "c5": true
+   },
+   "stable": 5,
+   "compared": 5,
+   "rate": 1.0
+  },
+  "missed": [
+   {
+    "id": "c1-r1",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "within a reasonable time after receiving Client's content"
+   },
+   {
+    "id": "c1-r2",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "in a format that Studio considers suitable"
+   },
+   {
+    "id": "c1-r8",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "Notices under this Agreement may be given by any means that Studio finds suitable."
+   },
+   {
+    "id": "c2-r6",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "Арендодатель устранит неисправности в разумный срок после обращения Арендатора."
+   },
+   {
+    "id": "c2-r7",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "перечень мебели будет согласован сторонами позднее"
+   },
+   {
+    "id": "c3-r1",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "promptly after each Order is confirmed"
+   },
+   {
+    "id": "c3-r4",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "within a reasonable period after delivery"
+   },
+   {
+    "id": "c3-r8",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "in a form to be specified by Buyer later"
+   },
+   {
+    "id": "c4-r3",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "Қызметкер басшылықтың қосымша тапсырмаларын ақылға қонымды мерзімде орындайды."
+   },
+   {
+    "id": "c4-r7",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "Қызметкерге қажетті жабдықтар Жұмыс беруші қолайлы деп санайтын мерзімде беріледі."
+   },
+   {
+    "id": "c4-r8",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "Хабарламалар Жұмыс беруші таңдаған кез келген тәсілмен жіберіледі."
+   },
+   {
+    "id": "c5-r6",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "Provider will respond to support requests within a reasonable time."
+   },
+   {
+    "id": "c5-r7",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "Provider will use commercially reasonable efforts to keep the Service available."
+   },
+   {
+    "id": "c5-r8",
+    "level": "Low",
+    "type": "vague_terms",
+    "missed_runs": 2,
+    "runs": 2,
+    "excerpt": "Notices to Customer will be given in the way Provider decides"
+   }
+  ],
+  "negatives_flagged": []
+ },
+ "records": [
+  {
+   "contract": "c1",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "Any invoice unpaid after its due date will incur a late fee of 5% of the invoice amount for each week of delay, with no maximum.",
+     "risk_level": "High",
+     "explanation": "A 5% weekly late fee compounds very quickly and has no cap, which could result in massive penalties if an invoice is delayed by even a few months. This may be worth negotiating to a more standard, capped percentage or a one-time late fee."
+    },
+    {
+     "clause_text": "Studio may terminate this Agreement at any time without notice and keep all fees paid, while Client may not terminate before the Website is launched.",
+     "risk_level": "High",
+     "explanation": "This clause is heavily one-sided, allowing the studio to walk away at any moment with all of your money while trapping you in the contract until the site launches. This may be worth reviewing with a lawyer because it lacks basic fairness and protection for your investment."
+    },
+    {
+     "clause_text": "Client waives all claims for defects or errors that are not reported in writing within three days after launch.",
+     "risk_level": "High",
+     "explanation": "Three days is an extremely short window to thoroughly test a website and find all potential bugs or errors. This may be worth negotiating to give you more time, as you could easily miss hidden defects within that timeframe."
+    },
+    {
+     "clause_text": "Studio may change the scope, the schedule or its hourly rates for additional work at any time by giving Client seven days' notice by email.",
+     "risk_level": "Medium",
+     "explanation": "This gives the studio the unilateral power to alter project terms, timelines, or pricing with very little warning. This may be worth discussing to ensure you have a say in any scope or fee changes."
+    },
+    {
+     "clause_text": "For 24 months after launch, Client shall not engage any other designer or agency to modify or redesign the Website.",
+     "risk_level": "Medium",
+     "explanation": "Preventing you from hiring anyone else to touch your website for two full years limits your operational flexibility if your relationship with this studio sours. This may be worth narrowing or removing if you want the freedom to work with other providers."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c1-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c1-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c1-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c1-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c1-r6",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c1",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "Any invoice unpaid after its due date will incur a late fee of 5% of the invoice amount for each week of delay, with no maximum.",
+     "risk_level": "High",
+     "explanation": "A 5% weekly late fee compounds very quickly and has no cap, which could result in massive penalties if an invoice is delayed by even a few months. This may be worth negotiating to a more standard, capped percentage or a one-time late fee."
+    },
+    {
+     "clause_text": "Studio may terminate this Agreement at any time without notice and keep all fees paid, while Client may not terminate before the Website is launched.",
+     "risk_level": "High",
+     "explanation": "This clause is heavily one-sided, allowing the studio to walk away at any moment with all of your money while trapping you in the contract until the site launches. This may be worth reviewing with a lawyer because it lacks basic fairness and protection for your investment."
+    },
+    {
+     "clause_text": "Client waives all claims for defects or errors that are not reported in writing within three days after launch.",
+     "risk_level": "High",
+     "explanation": "Three days is an extremely short window to thoroughly test a website and find all potential bugs or errors. This may be worth negotiating to give you more time, as you could easily miss hidden defects within that timeframe."
+    },
+    {
+     "clause_text": "Studio may change the scope, the schedule or its hourly rates for additional work at any time by giving Client seven days' notice by email.",
+     "risk_level": "Medium",
+     "explanation": "This gives the studio the unilateral power to alter project terms, timelines, or pricing with very little warning. This may be worth discussing to ensure you have a say in any scope or fee changes."
+    },
+    {
+     "clause_text": "For 24 months after launch, Client shall not engage any other designer or agency to modify or redesign the Website.",
+     "risk_level": "Medium",
+     "explanation": "Preventing you from hiring anyone else to touch your website for two full years limits your operational flexibility if your relationship with this studio sours. This may be worth narrowing or removing if you want the freedom to work with other providers."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c1-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c1-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c1-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c1-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c1-r6",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c2",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "Арендатор отказывается от права оспаривать любые удержания из обеспечительного платежа, произведенные Арендодателем.",
+     "risk_level": "High",
+     "explanation": "By agreeing to this, the tenant gives up the right to challenge any deductions the landlord decides to make from the security deposit. This could lead to unfair withholding of funds without recourse, and you may want to consult a lawyer about its implications."
+    },
+    {
+     "clause_text": "Арендодатель вправе расторгнуть договор в любое время без предупреждения и без возврата арендной платы за текущий месяц, а Арендатор такого права не имеет.",
+     "risk_level": "High",
+     "explanation": "This clause allows the landlord to cancel the agreement instantly at any time without notice or refunding the current month's rent, while denying the tenant any matching right to terminate. This is heavily one-sided and may be worth reviewing with a lawyer because it creates significant financial and living instability."
+    },
+    {
+     "clause_text": "Ответственность Арендодателя ограничена суммой одной месячной арендной платы, а ответственность Арендатора за любой ущерб не ограничена.",
+     "risk_level": "High",
+     "explanation": "This creates an asymmetrical liability limit where the landlord's financial responsibility is capped, but the tenant's liability for any damage is completely unlimited. This may expose the tenant to disproportionate financial risk, so it could be worth discussing with a lawyer."
+    },
+    {
+     "clause_text": "Договор заключается на 12 месяцев и автоматически продлевается на каждый следующий 12-месячный срок, если Арендатор не уведомит Арендодателя об отказе в течение пяти дней, начиная с 90-го дня до окончания срока.",
+     "risk_level": "Medium",
+     "explanation": "This creates a very narrow five-day window (between 90 and 85 days before the end of the term) during which the tenant must give notice not to renew, otherwise the lease automatically extends for another year. Missing this specific window could lock the tenant into another full term."
+    },
+    {
+     "clause_text": "Арендодатель вправе в одностороннем порядке увеличить арендную плату, уведомив Арендатора за 10 дней.",
+     "risk_level": "Medium",
+     "explanation": "This gives the landlord the power to raise the rent with very little notice (10 days) and without the tenant's consent. This may create sudden budgeting pressures, so it could be worth negotiating a longer notice period or limits on increases."
+    },
+    {
+     "clause_text": "Уведомления направляются любым способом, удобным для Арендодателя.",
+     "risk_level": "Low",
+     "explanation": "This leaves the method of giving official notices entirely up to the landlord's convenience, which could lead to uncertainty regarding whether a notice was properly or timely delivered. It may be helpful to clarify specific approved communication channels."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c2-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c2-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c2-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c2-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c2-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c2-r8",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c2",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "Арендатор отказывается от права оспаривать любые удержания из обеспечительного платежа, произведенные Арендодателем.",
+     "risk_level": "High",
+     "explanation": "By agreeing to this, the tenant gives up the right to challenge any deductions the landlord decides to make from the security deposit. This could lead to unfair withholding of funds without recourse, and you may want to consult a lawyer about its implications."
+    },
+    {
+     "clause_text": "Арендодатель вправе расторгнуть договор в любое время без предупреждения и без возврата арендной платы за текущий месяц, а Арендатор такого права не имеет.",
+     "risk_level": "High",
+     "explanation": "This clause allows the landlord to cancel the agreement instantly at any time without notice or refunding the current month's rent, while denying the tenant any matching right to terminate. This is heavily one-sided and may be worth reviewing with a lawyer because it creates significant financial and living instability."
+    },
+    {
+     "clause_text": "Ответственность Арендодателя ограничена суммой одной месячной арендной платы, а ответственность Арендатора за любой ущерб не ограничена.",
+     "risk_level": "High",
+     "explanation": "This creates an asymmetrical liability limit where the landlord's financial responsibility is capped, but the tenant's liability for any damage is completely unlimited. This may expose the tenant to disproportionate financial risk, so it could be worth discussing with a lawyer."
+    },
+    {
+     "clause_text": "Договор заключается на 12 месяцев и автоматически продлевается на каждый следующий 12-месячный срок, если Арендатор не уведомит Арендодателя об отказе в течение пяти дней, начиная с 90-го дня до окончания срока.",
+     "risk_level": "Medium",
+     "explanation": "This creates a very narrow five-day window (between 90 and 85 days before the end of the term) during which the tenant must give notice not to renew, otherwise the lease automatically extends for another year. Missing this specific window could lock the tenant into another full term."
+    },
+    {
+     "clause_text": "Арендодатель вправе в одностороннем порядке увеличить арендную плату, уведомив Арендатора за 10 дней.",
+     "risk_level": "Medium",
+     "explanation": "This gives the landlord the power to raise the rent with very little notice (10 days) and without the tenant's consent. This may create sudden budgeting pressures, so it could be worth negotiating a longer notice period or limits on increases."
+    },
+    {
+     "clause_text": "Уведомления направляются любым способом, удобным для Арендодателя.",
+     "risk_level": "Low",
+     "explanation": "This leaves the method of giving official notices entirely up to the landlord's convenience, which could lead to uncertainty regarding whether a notice was properly or timely delivered. It may be helpful to clarify specific approved communication channels."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c2-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c2-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c2-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c2-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c2-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c2-r8",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c3",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "Supplier shall be liable for all losses, costs and damages of Buyer arising from the Goods, whether direct or indirect, without any limit.",
+     "risk_level": "High",
+     "explanation": "This clause makes the supplier responsible for an unlimited amount of damages, including indirect losses, which could pose a severe financial risk if something goes wrong. This may be worth reviewing with a lawyer to negotiate a liability cap."
+    },
+    {
+     "clause_text": "Buyer will pay each invoice within seventy-five (75) days after the date of the invoice.",
+     "risk_level": "Medium",
+     "explanation": "Payment terms of 75 days are quite long and may cause cash flow challenges for a small business. This delay may be worth negotiating to a shorter timeframe."
+    },
+    {
+     "clause_text": "Buyer may change the ordered quantities, delivery dates or unit prices at any time by giving Supplier five days' written notice.",
+     "risk_level": "Medium",
+     "explanation": "This allows the buyer to unilaterally change unit prices and order terms with very short notice. This may create financial unpredictability for the supplier, and you may want to seek legal advice on whether mutual agreement should be required."
+    },
+    {
+     "clause_text": "Supplier assigns to Buyer all rights in any designs, patterns, molds and specifications that Supplier creates for the Goods, and no additional payment is due for this assignment.",
+     "risk_level": "Medium",
+     "explanation": "All intellectual property created for the goods is automatically transferred to the buyer without any extra compensation. This may be worth reviewing if you intend to retain ownership of your designs or molds for other clients."
+    },
+    {
+     "clause_text": "During this Agreement and for three years afterwards, Supplier shall not sell similar goods to any other retailer in the United Kingdom.",
+     "risk_level": "Medium",
+     "explanation": "This non-compete restriction lasts for three years after the contract ends and covers the entire United Kingdom. This may significantly limit the supplier's future business opportunities and could be worth discussing with a lawyer."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c3-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c3-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c3-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c3-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c3-r6",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c3",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "Supplier shall be liable for all losses, costs and damages of Buyer arising from the Goods, whether direct or indirect, without any limit.",
+     "risk_level": "High",
+     "explanation": "This clause makes the supplier responsible for an unlimited amount of damages, including indirect losses, which could pose a severe financial risk if something goes wrong. This may be worth reviewing with a lawyer to negotiate a liability cap."
+    },
+    {
+     "clause_text": "Buyer will pay each invoice within seventy-five (75) days after the date of the invoice.",
+     "risk_level": "Medium",
+     "explanation": "Payment terms of 75 days are quite long and may cause cash flow challenges for a small business. This delay may be worth negotiating to a shorter timeframe."
+    },
+    {
+     "clause_text": "Buyer may change the ordered quantities, delivery dates or unit prices at any time by giving Supplier five days' written notice.",
+     "risk_level": "Medium",
+     "explanation": "This allows the buyer to unilaterally change unit prices and order terms with very short notice. This may create financial unpredictability for the supplier, and you may want to seek legal advice on whether mutual agreement should be required."
+    },
+    {
+     "clause_text": "Supplier assigns to Buyer all rights in any designs, patterns, molds and specifications that Supplier creates for the Goods, and no additional payment is due for this assignment.",
+     "risk_level": "Medium",
+     "explanation": "All intellectual property created for the goods is automatically transferred to the buyer without any extra compensation. This may be worth reviewing if you intend to retain ownership of your designs or molds for other clients."
+    },
+    {
+     "clause_text": "During this Agreement and for three years afterwards, Supplier shall not sell similar goods to any other retailer in the United Kingdom.",
+     "risk_level": "Medium",
+     "explanation": "This non-compete restriction lasts for three years after the contract ends and covers the entire United Kingdom. This may significantly limit the supplier's future business opportunities and could be worth discussing with a lawyer."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c3-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c3-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c3-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c3-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c3-r6",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c4",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "Жұмыс беруші Қызметкерге үш күн бұрын хабарлап, жалақы мөлшерін, жұмыс орнын және лауазымдық міндеттерін біржақты тәртіппен өзгерте алады.",
+     "risk_level": "High",
+     "explanation": "This provision gives the employer the unilateral right to change the employee's salary, location, and duties with only three days' notice. This may be worth reviewing with a lawyer because it creates a significant risk of sudden pay cuts or unfavorable changes to the job."
+    },
+    {
+     "clause_text": "Жұмыс беруші шартты кез келген уақытта ескертусіз және өтемақысыз тоқтата алады, ал Қызметкер шартты тоқтату үшін екі ай бұрын жазбаша хабарлауға тиіс.",
+     "risk_level": "High",
+     "explanation": "This creates a severe imbalance by allowing the employer to terminate the contract immediately without notice or compensation, while requiring the employee to give two months' notice. This may be worth reviewing with a lawyer as it leaves the employee without job security."
+    },
+    {
+     "clause_text": "Қызметкер шартты мерзімінен бұрын бұзған жағдайда, Жұмыс берушіге бес айлық жалақы мөлшерінде айыппұл төлейді.",
+     "risk_level": "High",
+     "explanation": "This clause imposes a heavy penalty of five months' salary if the employee ends the contract early. This may be worth reviewing with a lawyer because it could financially trap the employee in the job."
+    },
+    {
+     "clause_text": "Шарт тоқтатылғаннан кейін үш жыл бойы Қызметкер Қазақстан Республикасының аумағында ұқсас қызметпен айналысатын ешбір ұйымда жұмыс істей алмайды.",
+     "risk_level": "High",
+     "explanation": "This is a very broad, three-year nationwide non-compete clause covering all similar organizations in the country. This may be worth reviewing with a lawyer as it could severely limit future employment opportunities."
+    },
+    {
+     "clause_text": "Жалақы есепті айдан кейін 60 күннің ішінде төленеді.",
+     "risk_level": "Medium",
+     "explanation": "This clause allows the employer up to 60 days after the end of the month to pay wages, which is an unusually long delay. This may be worth reviewing with a lawyer because it could create financial strain for the employee."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c4-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c4-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c4-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c4-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c4-r1",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c4",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "Жұмыс беруші Қызметкерге үш күн бұрын хабарлап, жалақы мөлшерін, жұмыс орнын және лауазымдық міндеттерін біржақты тәртіппен өзгерте алады.",
+     "risk_level": "High",
+     "explanation": "This provision gives the employer the unilateral right to change the employee's salary, location, and duties with only three days' notice. This may be worth reviewing with a lawyer because it creates a significant risk of sudden pay cuts or unfavorable changes to the job."
+    },
+    {
+     "clause_text": "Жұмыс беруші шартты кез келген уақытта ескертусіз және өтемақысыз тоқтата алады, ал Қызметкер шартты тоқтату үшін екі ай бұрын жазбаша хабарлауға тиіс.",
+     "risk_level": "High",
+     "explanation": "This creates a severe imbalance by allowing the employer to terminate the contract immediately without notice or compensation, while requiring the employee to give two months' notice. This may be worth reviewing with a lawyer as it leaves the employee without job security."
+    },
+    {
+     "clause_text": "Қызметкер шартты мерзімінен бұрын бұзған жағдайда, Жұмыс берушіге бес айлық жалақы мөлшерінде айыппұл төлейді.",
+     "risk_level": "High",
+     "explanation": "This clause imposes a heavy penalty of five months' salary if the employee ends the contract early. This may be worth reviewing with a lawyer because it could financially trap the employee in the job."
+    },
+    {
+     "clause_text": "Шарт тоқтатылғаннан кейін үш жыл бойы Қызметкер Қазақстан Республикасының аумағында ұқсас қызметпен айналысатын ешбір ұйымда жұмыс істей алмайды.",
+     "risk_level": "High",
+     "explanation": "This is a very broad, three-year nationwide non-compete clause covering all similar organizations in the country. This may be worth reviewing with a lawyer as it could severely limit future employment opportunities."
+    },
+    {
+     "clause_text": "Жалақы есепті айдан кейін 60 күннің ішінде төленеді.",
+     "risk_level": "Medium",
+     "explanation": "This clause allows the employer up to 60 days after the end of the month to pay wages, which is an unusually long delay. This may be worth reviewing with a lawyer because it could create financial strain for the employee."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c4-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c4-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c4-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c4-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c4-r1",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c5",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "The initial term is twelve months and renews automatically for successive twelve-month terms unless Customer cancels through the account settings page between 30 and 25 days before the renewal date.",
+     "risk_level": "High",
+     "explanation": "This sets up a narrow five-day window to cancel before your annual renewal, or you will be locked into another full year. This may be worth reviewing with a lawyer because missing this exact window can result in unintended contract renewal and charges."
+    },
+    {
+     "clause_text": "Customer assigns to Provider all rights in Customer Data and in any reports or outputs generated from it, and Provider owes no payment for this assignment.",
+     "risk_level": "High",
+     "explanation": "This clause transfers all your data rights and generated reports to the provider for free. This may be worth reviewing with a lawyer because it could mean you lose ownership of your own business information and outputs."
+    },
+    {
+     "clause_text": "Provider's total liability is limited to the fees paid in the last month, while Customer is liable for all damages arising from its use of the Service without limit.",
+     "risk_level": "High",
+     "explanation": "This creates an unfair balance by strictly limiting the provider's financial responsibility while holding you completely responsible for any damages without any cap. This may be worth reviewing with a lawyer because it exposes your business to significant financial risk."
+    },
+    {
+     "clause_text": "Provider may increase the fees or change the features of the Service at any time by sending Customer an email fourteen days in advance.",
+     "risk_level": "Medium",
+     "explanation": "This allows the provider to raise your prices or alter the software features with only two weeks' notice. This may be worth reviewing with a lawyer because it gives you limited time to react to unexpected cost increases."
+    },
+    {
+     "clause_text": "Customer waives any right to a refund or to claim compensation for downtime, data loss or interruption of the Service.",
+     "risk_level": "Medium",
+     "explanation": "This completely blocks you from seeking refunds or compensation if the software goes down or loses your data. This may be worth reviewing with a lawyer to understand your practical protections if the service fails."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c5-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c5-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c5-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c5-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c5-r3",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c5",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "The initial term is twelve months and renews automatically for successive twelve-month terms unless Customer cancels through the account settings page between 30 and 25 days before the renewal date.",
+     "risk_level": "High",
+     "explanation": "This sets up a narrow five-day window to cancel before your annual renewal, or you will be locked into another full year. This may be worth reviewing with a lawyer because missing this exact window can result in unintended contract renewal and charges."
+    },
+    {
+     "clause_text": "Customer assigns to Provider all rights in Customer Data and in any reports or outputs generated from it, and Provider owes no payment for this assignment.",
+     "risk_level": "High",
+     "explanation": "This clause transfers all your data rights and generated reports to the provider for free. This may be worth reviewing with a lawyer because it could mean you lose ownership of your own business information and outputs."
+    },
+    {
+     "clause_text": "Provider's total liability is limited to the fees paid in the last month, while Customer is liable for all damages arising from its use of the Service without limit.",
+     "risk_level": "High",
+     "explanation": "This creates an unfair balance by strictly limiting the provider's financial responsibility while holding you completely responsible for any damages without any cap. This may be worth reviewing with a lawyer because it exposes your business to significant financial risk."
+    },
+    {
+     "clause_text": "Provider may increase the fees or change the features of the Service at any time by sending Customer an email fourteen days in advance.",
+     "risk_level": "Medium",
+     "explanation": "This allows the provider to raise your prices or alter the software features with only two weeks' notice. This may be worth reviewing with a lawyer because it gives you limited time to react to unexpected cost increases."
+    },
+    {
+     "clause_text": "Customer waives any right to a refund or to claim compensation for downtime, data loss or interruption of the Service.",
+     "risk_level": "Medium",
+     "explanation": "This completely blocks you from seeking refunds or compensation if the software goes down or loses your data. This may be worth reviewing with a lawyer to understand your practical protections if the service fails."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c5-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c5-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c5-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c5-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c5-r3",
+     "score": 1.0
+    }
+   ]
+  }
+ ]
+}

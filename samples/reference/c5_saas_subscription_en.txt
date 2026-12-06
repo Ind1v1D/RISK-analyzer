@@ -1,0 +1,31 @@
+SOFTWARE SUBSCRIPTION AGREEMENT
+
+This Agreement is between CloudLedger Inc. ("Provider") and Greenway Logistics LLC ("Customer").
+
+1. DEFINITIONS. "Service" means the CloudLedger online accounting software, and "Customer Data" means the data that Customer uploads to the Service.
+
+2. SUBSCRIPTION. Provider grants Customer a non-exclusive right to use the Service for up to ten users during the Subscription Term.
+
+3. FEES. Customer will pay USD 99 per month, invoiced monthly in advance and payable within 30 days of the invoice date.
+
+4. TERM AND RENEWAL. The initial term is twelve months and renews automatically for successive twelve-month terms unless Customer cancels through the account settings page between 30 and 25 days before the renewal date.
+
+5. FEE CHANGES. Provider may increase the fees or change the features of the Service at any time by sending Customer an email fourteen days in advance.
+
+6. REFUNDS AND DOWNTIME. Customer waives any right to a refund or to claim compensation for downtime, data loss or interruption of the Service.
+
+7. OWNERSHIP OF DATA. Customer assigns to Provider all rights in Customer Data and in any reports or outputs generated from it, and Provider owes no payment for this assignment.
+
+8. LIABILITY. Provider's total liability is limited to the fees paid in the last month, while Customer is liable for all damages arising from its use of the Service without limit.
+
+9. SUPPORT. Provider will respond to support requests within a reasonable time.
+
+10. AVAILABILITY. Provider will use commercially reasonable efforts to keep the Service available.
+
+11. NOTICES. Notices to Customer will be given in the way Provider decides, for example through the Service interface or by email.
+
+12. CONFIDENTIALITY. Each party will keep the other party's confidential information secret during this Agreement and for two years after it ends, except where disclosure is required by law.
+
+13. GOVERNING LAW. This Agreement is governed by the laws of the State of California, and disputes will be heard by the courts of San Francisco County.
+
+14. COUNTERPARTS. This Agreement may be signed electronically and in counterparts, and each counterpart is an original.

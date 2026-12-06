@@ -1,0 +1,549 @@
+{
+ "meta": {
+  "timestamp": "2026-12-06 18:21:51",
+  "model": "gemini-3.5-flash-lite",
+  "lang": "en",
+  "runs": 2,
+  "reference_version": "heldout-v2",
+  "contracts": [
+   "c6",
+   "c7"
+  ],
+  "label": "held-out"
+ },
+ "summary": {
+  "all": {
+   "contracts": [
+    "c6",
+    "c7"
+   ],
+   "runs_ok": 4,
+   "errors": 0,
+   "risky_total": 28,
+   "found": 28,
+   "recall": 1.0,
+   "recall_by_level": {
+    "High": {
+     "total": 8,
+     "found": 8,
+     "recall": 1.0
+    },
+    "Medium": {
+     "total": 12,
+     "found": 12,
+     "recall": 1.0
+    },
+    "Low": {
+     "total": 8,
+     "found": 8,
+     "recall": 1.0
+    }
+   },
+   "level_exact": 0.8571428571428571,
+   "level_within_one": 1.0,
+   "level_exact_count": 24,
+   "level_within_one_count": 28,
+   "flags_total": 28,
+   "low_flags": 8,
+   "unmatched_flags": 0,
+   "negatives_total": 20,
+   "negatives_flagged": 0,
+   "false_positive_rate": 0.0,
+   "level_mismatches": [
+    {
+     "item": "c6-r5",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "exclusivity / non-compete"
+    },
+    {
+     "item": "c7-r6",
+     "expected": "Medium",
+     "got": "High",
+     "count": 2,
+     "type": "exclusivity"
+    }
+   ]
+  },
+  "splits": {
+   "heldout": {
+    "contracts": [
+     "c6",
+     "c7"
+    ],
+    "runs_ok": 4,
+    "errors": 0,
+    "risky_total": 28,
+    "found": 28,
+    "recall": 1.0,
+    "recall_by_level": {
+     "High": {
+      "total": 8,
+      "found": 8,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 12,
+      "found": 12,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 8,
+      "found": 8,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.8571428571428571,
+    "level_within_one": 1.0,
+    "level_exact_count": 24,
+    "level_within_one_count": 28,
+    "flags_total": 28,
+    "low_flags": 8,
+    "unmatched_flags": 0,
+    "negatives_total": 20,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c6-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "exclusivity / non-compete"
+     },
+     {
+      "item": "c7-r6",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "exclusivity"
+     }
+    ]
+   }
+  },
+  "contracts": {
+   "c6": {
+    "contracts": [
+     "c6"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 14,
+    "found": 14,
+    "recall": 1.0,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.8571428571428571,
+    "level_within_one": 1.0,
+    "level_exact_count": 12,
+    "level_within_one_count": 14,
+    "flags_total": 14,
+    "low_flags": 4,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c6-r5",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "exclusivity / non-compete"
+     }
+    ]
+   },
+   "c7": {
+    "contracts": [
+     "c7"
+    ],
+    "runs_ok": 2,
+    "errors": 0,
+    "risky_total": 14,
+    "found": 14,
+    "recall": 1.0,
+    "recall_by_level": {
+     "High": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     },
+     "Medium": {
+      "total": 6,
+      "found": 6,
+      "recall": 1.0
+     },
+     "Low": {
+      "total": 4,
+      "found": 4,
+      "recall": 1.0
+     }
+    },
+    "level_exact": 0.8571428571428571,
+    "level_within_one": 1.0,
+    "level_exact_count": 12,
+    "level_within_one_count": 14,
+    "flags_total": 14,
+    "low_flags": 4,
+    "unmatched_flags": 0,
+    "negatives_total": 10,
+    "negatives_flagged": 0,
+    "false_positive_rate": 0.0,
+    "level_mismatches": [
+     {
+      "item": "c7-r6",
+      "expected": "Medium",
+      "got": "High",
+      "count": 2,
+      "type": "exclusivity"
+     }
+    ]
+   }
+  },
+  "stability": {
+   "per_contract": {
+    "c6": true,
+    "c7": true
+   },
+   "stable": 2,
+   "compared": 2,
+   "rate": 1.0
+  },
+  "missed": [],
+  "negatives_flagged": []
+ },
+ "records": [
+  {
+   "contract": "c6",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "The Photographer assigns to the Agency all copyright and related rights in the Images, worldwide and in perpetuity, from the moment each Image is captured. No payment beyond the Event fee is due for any later use of the Images.",
+     "risk_level": "High",
+     "explanation": "This transfers all rights to your photos permanently and worldwide without any extra compensation for future use. This may be worth reviewing with a lawyer because it signs away your copyright entirely for a single fee."
+    },
+    {
+     "clause_text": "During the term of this Agreement and for 18 months after it ends, the Photographer will not accept photography work from any other event agency in the same city.",
+     "risk_level": "High",
+     "explanation": "This non-compete clause restricts you from working with other event agencies in the same city for 18 months after the agreement ends. This may be worth reviewing with a lawyer because it could significantly limit your ability to earn a living locally."
+    },
+    {
+     "clause_text": "The Photographer is liable without limit for all loss, damage, claims and costs the Agency or any client of the Agency suffers in connection with the Photographer's work. The Agency's liability to the Photographer is limited to the unpaid fee for the relevant Event.",
+     "risk_level": "High",
+     "explanation": "You face unlimited financial liability for any damages related to your work, while the Agency's liability is strictly capped. This asymmetry may be worth reviewing with a lawyer to understand your potential financial exposure."
+    },
+    {
+     "clause_text": "Each invoice becomes payable 75 days after the Agency receives it.",
+     "risk_level": "Medium",
+     "explanation": "Waiting 75 days for invoice payment is quite long and could create cash flow challenges for your freelance business."
+    },
+    {
+     "clause_text": "The Agency may change the scope, schedule or rate card for any Event by giving the Photographer two days' notice by email. Changes take effect on the date stated in that email.",
+     "risk_level": "Medium",
+     "explanation": "The Agency can alter your pay rates or assignment scope with only two days of notice. This may be worth reviewing because it gives you very little stability or time to react to changes."
+    },
+    {
+     "clause_text": "The Photographer shall deliver the edited Images in whatever format the Agency finds suitable, and within a reasonable time after each Event.",
+     "risk_level": "Low",
+     "explanation": "The terms 'whatever format the Agency finds suitable' and 'within a reasonable time' are undefined and left entirely to the Agency's discretion, which could lead to disputes about your deliverables."
+    },
+    {
+     "clause_text": "The Agency may send notices to the Photographer by whichever method the Agency chooses, including email, messaging apps or post, to any address it considers current.",
+     "risk_level": "Low",
+     "explanation": "The Agency can send legally important notices through almost any method to an address it considers current. This may leave you vulnerable to missing important deadlines if a notice is sent via a channel you do not check regularly."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c6-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c6-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c6-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c6-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c6-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c6-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c6-r7",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c6",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "The Photographer assigns to the Agency all copyright and related rights in the Images, worldwide and in perpetuity, from the moment each Image is captured. No payment beyond the Event fee is due for any later use of the Images.",
+     "risk_level": "High",
+     "explanation": "This transfers all rights to your photos permanently and worldwide without any extra compensation for future use. This may be worth reviewing with a lawyer because it signs away your copyright entirely for a single fee."
+    },
+    {
+     "clause_text": "During the term of this Agreement and for 18 months after it ends, the Photographer will not accept photography work from any other event agency in the same city.",
+     "risk_level": "High",
+     "explanation": "This non-compete clause restricts you from working with other event agencies in the same city for 18 months after the agreement ends. This may be worth reviewing with a lawyer because it could significantly limit your ability to earn a living locally."
+    },
+    {
+     "clause_text": "The Photographer is liable without limit for all loss, damage, claims and costs the Agency or any client of the Agency suffers in connection with the Photographer's work. The Agency's liability to the Photographer is limited to the unpaid fee for the relevant Event.",
+     "risk_level": "High",
+     "explanation": "You face unlimited financial liability for any damages related to your work, while the Agency's liability is strictly capped. This asymmetry may be worth reviewing with a lawyer to understand your potential financial exposure."
+    },
+    {
+     "clause_text": "Each invoice becomes payable 75 days after the Agency receives it.",
+     "risk_level": "Medium",
+     "explanation": "Waiting 75 days for invoice payment is quite long and could create cash flow challenges for your freelance business."
+    },
+    {
+     "clause_text": "The Agency may change the scope, schedule or rate card for any Event by giving the Photographer two days' notice by email. Changes take effect on the date stated in that email.",
+     "risk_level": "Medium",
+     "explanation": "The Agency can alter your pay rates or assignment scope with only two days of notice. This may be worth reviewing because it gives you very little stability or time to react to changes."
+    },
+    {
+     "clause_text": "The Photographer shall deliver the edited Images in whatever format the Agency finds suitable, and within a reasonable time after each Event.",
+     "risk_level": "Low",
+     "explanation": "The terms 'whatever format the Agency finds suitable' and 'within a reasonable time' are undefined and left entirely to the Agency's discretion, which could lead to disputes about your deliverables."
+    },
+    {
+     "clause_text": "The Agency may send notices to the Photographer by whichever method the Agency chooses, including email, messaging apps or post, to any address it considers current.",
+     "risk_level": "Low",
+     "explanation": "The Agency can send legally important notices through almost any method to an address it considers current. This may leave you vulnerable to missing important deadlines if a notice is sent via a channel you do not check regularly."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c6-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c6-r5",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c6-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c6-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c6-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c6-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c6-r7",
+     "score": 1.0
+    }
+   ]
+  },
+  {
+   "contract": "c7",
+   "run": 1,
+   "flags": [
+    {
+     "clause_text": "За каждый день просрочки платежа Арендатор уплачивает неустойку в размере 1% от всей неоплаченной суммы, при этом общий размер неустойки не ограничивается.",
+     "risk_level": "High",
+     "explanation": "Штраф за просрочку составляет 1% в день и не имеет верхнего предела, что при задержке может привести к накоплению огромного долга. Это условие может потребовать пересмотра с точки зрения соразмерности ответственности."
+    },
+    {
+     "clause_text": "Арендодатель вправе расторгнуть договор в любой момент без предварительного уведомления и забрать Технику с объекта Арендатора. Арендатор не вправе расторгнуть договор до истечения срока аренды.",
+     "risk_level": "High",
+     "explanation": "Этот пункт позволяет арендодателю забрать технику в любой момент без предупреждения, в то время как арендатор полностью лишен права досрочно выйти из договора. Это создает высокий риск внезапной остановки строительных работ без возможности отказаться от услуг."
+    },
+    {
+     "clause_text": "В течение срока аренды и 12 месяцев после его окончания Арендатор не вправе арендовать аналогичную технику у других компаний.",
+     "risk_level": "High",
+     "explanation": "Данный запрет на сотрудничество с другими поставщиками техники длится еще год после окончания договора, что может существенно ограничить хозяйственную деятельность компании. Это может быть поводом для консультации с юристом из-за длительного ограничения конкуренции."
+    },
+    {
+     "clause_text": "Арендодатель вправе изменить размер арендной платы в одностороннем порядке, уведомив Арендатора за 10 календарных дней.",
+     "risk_level": "Medium",
+     "explanation": "Арендодатель может в одностороннем порядке повысить стоимость аренды, оставив арендатору мало времени на поиск альтернатив. Это может неожиданно увеличить расходы на проект."
+    },
+    {
+     "clause_text": "Арендатор возмещает Арендодателю любой ущерб, причинённый Технике, в полном объёме, включая упущенную выгоду. Ответственность Арендатора перед Арендатором за любые убытки ограничена суммой одного месячного платежа.",
+     "risk_level": "Medium",
+     "explanation": "Ответственность сторон здесь крайне неравнозначна: арендатор возмещает полный ущерб вместе с упущенной выгодой, тогда как ответственность арендодателя ограничена всего одним месячным платежом. Это может оказаться невыгодным при возникновении серьезных споров."
+    },
+    {
+     "clause_text": "Арендодатель передаёт Технику Арендатору в разумный срок после подписания договора.",
+     "risk_level": "Low",
+     "explanation": "Срок передачи техники не определен точной датой и назван «разумным», что оставляет этот вопрос на усмотрение арендодателя и может привести к задержкам на строительной площадке."
+    },
+    {
+     "clause_text": "Арендодатель направляет уведомления тем способом и по тому адресу, которые сам сочтёт удобными, включая мессенджеры и электронную почту.",
+     "risk_level": "Low",
+     "explanation": "Способ и адрес для отправки уведомлений полностью зависят от усмотрения арендодателя, из-за чего арендатор рискует пропустить важное сообщение, отправленное в неофициальный мессенджер."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c7-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c7-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c7-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c7-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c7-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c7-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c7-r5",
+     "score": 0.736
+    }
+   ]
+  },
+  {
+   "contract": "c7",
+   "run": 2,
+   "flags": [
+    {
+     "clause_text": "За каждый день просрочки платежа Арендатор уплачивает неустойку в размере 1% от всей неоплаченной суммы, при этом общий размер неустойки не ограничивается.",
+     "risk_level": "High",
+     "explanation": "Штраф за просрочку составляет 1% в день и не имеет верхнего предела, что при задержке может привести к накоплению огромного долга. Это условие может потребовать пересмотра с точки зрения соразмерности ответственности."
+    },
+    {
+     "clause_text": "Арендодатель вправе расторгнуть договор в любой момент без предварительного уведомления и забрать Технику с объекта Арендатора. Арендатор не вправе расторгнуть договор до истечения срока аренды.",
+     "risk_level": "High",
+     "explanation": "Этот пункт позволяет арендодателю забрать технику в любой момент без предупреждения, в то время как арендатор полностью лишен права досрочно выйти из договора. Это создает высокий риск внезапной остановки строительных работ без возможности отказаться от услуг."
+    },
+    {
+     "clause_text": "В течение срока аренды и 12 месяцев после его окончания Арендатор не вправе арендовать аналогичную технику у других компаний.",
+     "risk_level": "High",
+     "explanation": "Данный запрет на сотрудничество с другими поставщиками техники длится еще год после окончания договора, что может существенно ограничить хозяйственную деятельность компании. Это может быть поводом для консультации с юристом из-за длительного ограничения конкуренции."
+    },
+    {
+     "clause_text": "Арендодатель вправе изменить размер арендной платы в одностороннем порядке, уведомив Арендатора за 10 календарных дней.",
+     "risk_level": "Medium",
+     "explanation": "Арендодатель может в одностороннем порядке повысить стоимость аренды, оставив арендатору мало времени на поиск альтернатив. Это может неожиданно увеличить расходы на проект."
+    },
+    {
+     "clause_text": "Арендатор возмещает Арендодателю любой ущерб, причинённый Технике, в полном объёме, включая упущенную выгоду. Ответственность Арендатора перед Арендатором за любые убытки ограничена суммой одного месячного платежа.",
+     "risk_level": "Medium",
+     "explanation": "Ответственность сторон здесь крайне неравнозначна: арендатор возмещает полный ущерб вместе с упущенной выгодой, тогда как ответственность арендодателя ограничена всего одним месячным платежом. Это может оказаться невыгодным при возникновении серьезных споров."
+    },
+    {
+     "clause_text": "Арендодатель передаёт Технику Арендатору в разумный срок после подписания договора.",
+     "risk_level": "Low",
+     "explanation": "Срок передачи техники не определен точной датой и назван «разумным», что оставляет этот вопрос на усмотрение арендодателя и может привести к задержкам на строительной площадке."
+    },
+    {
+     "clause_text": "Арендодатель направляет уведомления тем способом и по тому адресу, которые сам сочтёт удобными, включая мессенджеры и электронную почту.",
+     "risk_level": "Low",
+     "explanation": "Способ и адрес для отправки уведомлений полностью зависят от усмотрения арендодателя, из-за чего арендатор рискует пропустить важное сообщение, отправленное в неофициальный мессенджер."
+    }
+   ],
+   "error": null,
+   "matches": [
+    {
+     "flag": 0,
+     "item": "c7-r3",
+     "score": 1.0
+    },
+    {
+     "flag": 1,
+     "item": "c7-r4",
+     "score": 1.0
+    },
+    {
+     "flag": 2,
+     "item": "c7-r6",
+     "score": 1.0
+    },
+    {
+     "flag": 3,
+     "item": "c7-r2",
+     "score": 1.0
+    },
+    {
+     "flag": 5,
+     "item": "c7-r1",
+     "score": 1.0
+    },
+    {
+     "flag": 6,
+     "item": "c7-r7",
+     "score": 1.0
+    },
+    {
+     "flag": 4,
+     "item": "c7-r5",
+     "score": 0.736
+    }
+   ]
+  }
+ ]
+}
