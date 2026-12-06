@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { User } from 'lucide-react'
 import '../styles/Account.css'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import { hasLimit } from '../lib/usage.js'
 import UsageMeter from './UsageMeter.jsx'
-
-const UserIcon = () => (
-  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="2" />
-    <path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-)
+import Icon from './Icon.jsx'
 
 export function PlanBadge({ plan }) {
   const { t } = useI18n()
@@ -70,7 +65,7 @@ export default function AccountMenu({ account, onSignIn, onPlans, onSignOut }) {
         title={account.email}
         onClick={() => setOpen((v) => !v)}
       >
-        <UserIcon />
+        <Icon as={User} />
         <PlanBadge plan={account.plan} />
       </button>
 

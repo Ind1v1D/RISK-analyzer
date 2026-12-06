@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { CheckCircle2 } from 'lucide-react'
 import { useI18n } from '../i18n/I18nContext.jsx'
+import Icon from './Icon.jsx'
 
 // Quotes longer than this don't fit the two-line preview, so they get a toggle.
 const PREVIEW_CHARS = 90
@@ -25,6 +27,7 @@ export default function FlagPanel({ flags, activeIndex, onSelect, unmatchedCount
     return (
       <aside className="flag-panel">
         <div className="empty-state">
+          <Icon as={CheckCircle2} size={20} className="empty-state__icon" />
           <strong>{t('panel.emptyTitle')}</strong>
           <p>{t('panel.emptyBody')}</p>
         </div>
