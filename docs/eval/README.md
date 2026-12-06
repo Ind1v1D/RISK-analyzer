@@ -8,7 +8,7 @@ All runs use `backend/scripts/recall_eval.py` against the answer key
 | Baseline | 02.12 | c1-c5 (all) | `docs/eval/recall-*` | Reference point before any prompt change. |
 | Calibration | 02.12 | c1-c3 | `docs/eval/tuning/` | Prompt tuned on these contracts. |
 | Post-calibration | 02.12 | c4-c5 | `docs/eval/post-calibration-c4-c5/` | NOT held-out, see below. |
-| True held-out | to be run 03.12 after the prompt is frozen | new contracts c6-c7 | to be added | Independent result. |
+| True held-out | 06.12 | c6-c7 (`reference_heldout_v2.json`) | `docs/eval/heldout-c6-c7/` | Recall 100% (28/28), 0/20 fair clauses flagged, exact level 86% (exclusivity Medium → High on c6-r5, c7-r6). Answer key still DRAFT. |
 
 ## Contamination note for c4-c5
 
@@ -28,8 +28,8 @@ Post-calibration check on c4-c5:
 
     python -m scripts.recall_eval --contracts c4 c5 --runs 2 --lang en --label post-calibration --out ../docs/eval/post-calibration-c4-c5
 
-True held-out test on c6-c7 (once, after the prompt is frozen):
+True held-out test on c6-c7 (once, after the prompt is frozen; done 06.12, do not re-run):
 
-    python -m scripts.recall_eval --contracts c6 c7 --runs 2 --lang en --label held-out --out ../docs/eval/heldout-c6-c7
+    python -m scripts.recall_eval --reference ../samples/reference/reference_heldout_v2.json --contracts c6 c7 --runs 2 --lang en --label held-out --out ../docs/eval/heldout-c6-c7
 
 Each report header shows the contracts evaluated and the optional label.

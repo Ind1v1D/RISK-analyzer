@@ -237,7 +237,7 @@ def render_markdown(ref: dict, records: list[dict], summary: dict, meta: dict) -
     L.append(f"- Contracts evaluated: {', '.join(meta.get('contracts') or list(ref['contracts']))}")
     L.append(f"- Model: `{meta['model']}`, explanation language: `{meta['lang']}`, runs per contract: {meta['runs']}")
     L.append(f"- Answer key status: {ref['status']}")
-    L.append(f"- Rubric: {ref['rubric']}")
+    L.append(f"- Rubric: {ref.get('rubric', 'backend/prompts.py rule 3')}")
     L.append("")
     L.append("## Headline")
     L.append("")
