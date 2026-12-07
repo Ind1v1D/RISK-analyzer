@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { AlertTriangle, FileDown, Info, Lock } from 'lucide-react'
 import HighlightedText from './HighlightedText.jsx'
 import Icon from './Icon.jsx'
 import FlagPanel from './FlagPanel.jsx'
+import MiniMap from './MiniMap.jsx'
+import RiskOverview from './RiskOverview.jsx'
 import SummaryCard from './SummaryCard.jsx'
 import { locateFlags } from '../lib/spans.js'
 import { canUse } from '../lib/usage.js'
@@ -10,6 +12,13 @@ import { useI18n } from '../i18n/I18nContext.jsx'
 import '../styles/Results.css'
 
 const pad = (n) => String(n).padStart(2, '0')
+
+/** Scrolls `el` to the middle of `box` (a scrolling panel) without moving the page. */
+function scrollWithin(box, el, behavior) {
+  if (!box || !el || box.scrollHeight <= box.clientHeight) return
+  const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
+  box.scrollTo({ top: top - (box.clientHeight - el.offsetHeight) / 2, behavior })
+}
 
 /** Opens the browser print dialog with a dated document title (-> PDF file name). */
 function printReport() {
@@ -58,6 +67,7 @@ export default function Results({ result, onReset, account, onSeePlans }) {
   const accountHas = (feature) => account?.features?.[feature] === true
   const { full_text: fullText, flags } = result
   const [activeIndex, setActiveIndex] = useState(null)
+  const docRef = useRef(null)
 
   const located = useMemo(() => locateFlags(fullText, flags), [fullText, flags])
   // Only flags that truly couldn't be found; overlapped ones are still highlighted.
@@ -65,34 +75,31 @@ export default function Results({ result, onReset, account, onSeePlans }) {
   // The mark that visually represents the selected flag (itself, or the one it overlaps).
   const activeMark = activeIndex === null ? null : (located.hostOf.get(activeIndex) ?? null)
 
-  const counts = useMemo(() => {
-    const c = { High: 0, Medium: 0, Low: 0 }
-    flags.forEach((f) => {
-      c[f.risk_level] = (c[f.risk_level] || 0) + 1
-    })
-    return c
-  }, [flags])
-
-  /** Select a flag and scroll the *other* column to it. */
+  /**
+   * Select a flag and bring it into view.
+   *   from 'mark'  (a highlight in the text): scroll the flag list to its card.
+   *   from 'panel' (a card): scroll the document to the clause.
+   *   from 'overview' / 'map': scroll the document, and the flag list inside itself.
+   * A flag whose clause wasn't found in the text has only its card to go to.
+   */
   function select(index, from) {
     setActiveIndex(index)
-    const markIndex = located.hostOf.get(index) ?? index
-    const target =
-      from === 'panel' ? document.getElementById(`flag-${markIndex}`) : document.getElementById(`panel-${index}`)
-    target?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const behavior = 'smooth'
+    const card = document.getElementById(`panel-${index}`)
+    const markIndex = located.hostOf.get(index)
+    const mark = markIndex === undefined ? null : document.getElementById(`flag-${markIndex}`)
+    if (from === 'mark' || !mark) {
+      card?.scrollIntoView({ behavior, block: 'center' })
+      return
+    }
+    mark.scrollIntoView({ behavior, block: 'center' })
+    if (from !== 'panel') scrollWithin(card?.closest('.flag-panel'), card, behavior)
   }
 
   return (
     <section className="results">
       <header className="results__bar">
-        <div>
-          <h1 className="results__title">{t('results.title')}</h1>
-          <div className="results__counts">
-            <span className="count-pill count-pill--high">{t('results.countHigh', { count: counts.High })}</span>
-            <span className="count-pill count-pill--medium">{t('results.countMedium', { count: counts.Medium })}</span>
-            <span className="count-pill count-pill--low">{t('results.countLow', { count: counts.Low })}</span>
-          </div>
-        </div>
+        <h1 className="results__title">{t('results.title')}</h1>
         <div className="results__actions">
           {pdfAllowed ? (
             <button className="btn-secondary" onClick={printReport}>
@@ -116,6 +123,8 @@ export default function Results({ result, onReset, account, onSeePlans }) {
           </button>
         </div>
       </header>
+
+      <RiskOverview flags={flags} onJump={(i) => select(i, 'overview')} />
 
       <div className="results__banner" role="note">
         <Icon as={Info} />
@@ -143,7 +152,7 @@ export default function Results({ result, onReset, account, onSeePlans }) {
         <LockedSummary upgraded={accountHas('summary')} onSeePlans={onSeePlans} />
       )}
 
-      <div className="results__grid">
+      <div className="results__grid results__grid--map">
         <section className="doc-panel">
           <p className="doc-panel__label">{t('results.docLabel')}</p>
           <HighlightedText
@@ -151,8 +160,17 @@ export default function Results({ result, onReset, account, onSeePlans }) {
             spans={located.spans}
             activeIndex={activeMark}
             onSelect={select}
+            textRef={docRef}
           />
         </section>
+
+        <MiniMap
+          docRef={docRef}
+          spans={located.spans}
+          textLength={fullText.length}
+          activeMark={activeMark}
+          onJump={(i) => select(i, 'map')}
+        />
 
         <FlagPanel
           flags={flags}

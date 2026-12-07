@@ -101,23 +101,268 @@ mark.mark {
   transition: box-shadow 0.15s;
 }
 
+.mark--active {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Results highlights are calm: a 2 px underline in the risk colour and a dot
+   in the left margin on the clause's first line. Only the selected clause
+   gets the background tint. (Compare marks keep their own styles.) */
 .mark--high {
-  background: var(--mark-high-bg);
-  border-bottom: 2px solid var(--mark-high-line);
+  --mark-line: var(--mark-high-line);
+  --mark-bg: var(--mark-high-bg);
 }
 
 .mark--medium {
-  background: var(--mark-med-bg);
-  border-bottom: 2px solid var(--mark-med-line);
+  --mark-line: var(--mark-med-line);
+  --mark-bg: var(--mark-med-bg);
 }
 
 .mark--low {
-  background: var(--mark-low-bg);
-  border-bottom: 2px solid var(--mark-low-line);
+  --mark-line: var(--mark-low-line);
+  --mark-bg: var(--mark-low-bg);
 }
 
-.mark--active {
-  box-shadow: 0 0 0 2px var(--accent);
+mark.mark--risk {
+  background: transparent;
+  padding: 0;
+  border-radius: 2px;
+  text-decoration-line: underline;
+  text-decoration-color: var(--mark-line);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 0.2s, text-decoration-thickness 0.15s;
+}
+
+mark.mark--risk:hover {
+  text-decoration-thickness: 3px;
+}
+
+mark.mark--risk.mark--active {
+  background: var(--mark-bg);
+  box-shadow: none;
+}
+
+/* The containing block is .doc-text--results (position: relative); with no
+   `top`, the dot keeps the vertical position of the clause's first line. */
+.mark-dot {
+  position: absolute;
+  left: calc(var(--doc-gutter) - 18px);
+  width: 8px;
+  height: 1.7em;
+  height: 1lh;
+  /* Inline-level on purpose: an absolutely positioned box that was inline
+     keeps its static position on the current line; a block one drops below. */
+  display: inline-flex;
+  align-items: center;
+  vertical-align: top;
+  pointer-events: none;
+}
+
+.mark-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mark-line);
+}
+
+.doc-text--results {
+  --doc-gutter: 28px;
+  position: relative;
+  padding-left: var(--doc-gutter);
+}
+
+/* ----------------------- Overview ("start here") ----------------------- */
+
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.overview__bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  max-width: 720px;
+}
+
+.overview__seg {
+  flex-basis: 0;
+  min-width: 6px;
+}
+
+.overview__seg--high {
+  background: var(--mark-high-line);
+}
+
+.overview__seg--medium {
+  background: var(--mark-med-line);
+}
+
+.overview__seg--low {
+  background: var(--mark-low-line);
+}
+
+.overview__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  color: var(--ink-body);
+}
+
+.overview__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.overview__legend--zero {
+  color: var(--ink-soft);
+}
+
+.overview__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.overview__legend--zero .overview__swatch {
+  opacity: 0.35;
+}
+
+.overview__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.overview__start > span {
+  margin-right: 2px;
+}
+
+.overview__jump {
+  min-width: 36px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--jump-line);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.overview__jump:hover {
+  background: var(--surface-alt);
+  border-color: var(--line-strong);
+  border-left-color: var(--jump-line);
+}
+
+.overview__jump--high {
+  --jump-line: var(--mark-high-line);
+}
+
+.overview__jump--medium {
+  --jump-line: var(--mark-med-line);
+}
+
+.overview__jump--low {
+  --jump-line: var(--mark-low-line);
+}
+
+/* ------------------------------ Mini-map ------------------------------ */
+
+.results__grid--map {
+  grid-template-columns: minmax(0, 1.7fr) 14px minmax(0, 1fr);
+  grid-template-areas: 'doc map panel';
+  column-gap: 12px;
+}
+
+.results__grid--map > .doc-panel {
+  grid-area: doc;
+}
+
+.results__grid--map > .flag-panel {
+  grid-area: panel;
+}
+
+.minimap {
+  grid-area: map;
+  align-self: stretch;
+}
+
+/* Sticks beside the viewport while the document scrolls; never taller than the document. */
+.minimap__track {
+  position: sticky;
+  top: 16px;
+  height: calc(100vh - 48px);
+  max-height: 100%;
+  border-radius: 7px;
+  background: var(--surface-alt);
+  border: 1px solid var(--line);
+}
+
+.minimap__tick {
+  position: absolute;
+  left: -1px;
+  right: -1px;
+  height: 12px;
+  margin-top: -6px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.minimap__tick::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tick);
+  transition: transform 0.15s;
+}
+
+.minimap__tick:hover::before,
+.minimap__tick--active::before {
+  transform: scaleY(1.75);
+}
+
+.minimap__tick--active::before {
+  box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px var(--tick);
+}
+
+.minimap__tick--high {
+  --tick: var(--mark-high-line);
+}
+
+.minimap__tick--medium {
+  --tick: var(--mark-med-line);
+}
+
+.minimap__tick--low {
+  --tick: var(--mark-low-line);
 }
 
 /* ----------------------------- Flag panel ----------------------------- */
@@ -287,8 +532,14 @@ mark.mark {
 /* ----------------------------- Responsive ----------------------------- */
 
 @media (max-width: 900px) {
-  .results__grid {
+  .results__grid,
+  .results__grid--map {
     grid-template-columns: 1fr;
+    grid-template-areas: 'doc' 'panel';
+  }
+
+  .minimap {
+    display: none;
   }
 
   .flag-panel {
