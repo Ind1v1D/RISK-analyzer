@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
-import { findSoftBreaks, isLineStart } from '../lib/clauseNumbers.js'
+import { clauseNumberAt, findSoftBreaks, isLineStart } from '../lib/clauseNumbers.js'
 import DocPieces from './DocPieces.jsx'
 
 /**
@@ -13,7 +13,7 @@ import DocPieces from './DocPieces.jsx'
  * `pulseIndex` briefly animates the clause the user just jumped to.
  */
 export default function HighlightedText({ fullText, spans, activeIndex, pulseIndex = null, onSelect, textRef }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const soft = useMemo(() => findSoftBreaks(fullText), [fullText])
 
   const nodes = []
@@ -34,6 +34,11 @@ export default function HighlightedText({ fullText, spans, activeIndex, pulseInd
     const level = span.flag.risk_level.toLowerCase()
     const risk = t(`risk.${level}`)
     const active = activeIndex === span.index
+    // A short accessible name instead of the whole clause text.
+    const clause = clauseNumberAt(fullText, span.start)
+    const label = clause
+      ? t('mark.labelClause', { n: clause, risk: risk.toLocaleLowerCase(lang) })
+      : t('mark.labelFlag', { n: span.index + 1, risk: risk.toLocaleLowerCase(lang) })
     nodes.push(
       <mark
         key={`m${span.index}`}
@@ -43,6 +48,7 @@ export default function HighlightedText({ fullText, spans, activeIndex, pulseInd
         }`}
         role="button"
         tabIndex={0}
+        aria-label={label}
         aria-current={active ? 'true' : undefined}
         onClick={() => onSelect(span.index, 'mark')}
         onKeyDown={(e) => {

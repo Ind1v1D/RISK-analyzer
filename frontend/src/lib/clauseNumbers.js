@@ -124,3 +124,23 @@ export function splitDocText(text, { atLineStart = true, offset = 0, soft = null
   }
   return out
 }
+
+/**
+ * The clause number ("7", "2.1") of the paragraph that contains `index`: the
+ * nearest line at or above it that starts with a clause number, without
+ * crossing a blank line. Returns null when the paragraph is unnumbered.
+ */
+export function clauseNumberAt(text, index) {
+  const source = String(text ?? '')
+  let lineStart = source.lastIndexOf('\n', Math.max(0, index - 1)) + 1
+  if (index === 0) lineStart = 0
+  for (;;) {
+    const eol = source.indexOf('\n', lineStart)
+    const line = source.slice(lineStart, eol === -1 ? source.length : eol)
+    if (line.trim() === '') return null
+    const match = CLAUSE_NUMBER.exec(line)
+    if (match) return match[2].replace(/[.)]$/, '')
+    if (lineStart === 0) return null
+    lineStart = source.lastIndexOf('\n', lineStart - 2) + 1
+  }
+}

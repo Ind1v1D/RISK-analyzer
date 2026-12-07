@@ -117,14 +117,11 @@
   user-select: text;
 }
 
-/* The spaces around a hanging number stay in the text (copy, offsets) but take no room. */
+/* The spaces around a hanging number stay in the text (copy, offsets) but take no room.
+   font-size: 0 is intentional: it keeps the space for assistive tech and copy.
+   Don't replace it with display: none, which would drop it ("1.SERVICES"). */
 .clause-gap {
   font-size: 0;
-}
-
-/* A newline that only marks where the source text was hard-wrapped: shown as a space. */
-.soft-break {
-  white-space: normal;
 }
 
 mark.mark {

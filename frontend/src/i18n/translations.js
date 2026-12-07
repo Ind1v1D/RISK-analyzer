@@ -204,6 +204,8 @@ const en = {
   'risk.medium': 'Medium risk',
   'risk.low': 'Low risk',
   'mark.title': '{risk} — click to view explanation',
+  'mark.labelClause': 'Clause {n}, {risk} — show explanation',
+  'mark.labelFlag': 'Flag #{n}, {risk} — show explanation',
 
   'how.title': 'How it works',
   'how.step1.title': 'Upload or paste.',
@@ -530,6 +532,8 @@ const ru = {
   'risk.medium': 'Средний риск',
   'risk.low': 'Низкий риск',
   'mark.title': '{risk} — нажмите, чтобы увидеть пояснение',
+  'mark.labelClause': 'Пункт {n}, {risk} — показать пояснение',
+  'mark.labelFlag': 'Отметка #{n}, {risk} — показать пояснение',
 
   'how.title': 'Как это работает',
   'how.step1.title': 'Загрузите или вставьте.',
@@ -808,6 +812,8 @@ const kk = {
   'risk.medium': 'Орташа тәуекел',
   'risk.low': 'Төмен тәуекел',
   'mark.title': '{risk} — түсініктемені көру үшін басыңыз',
+  'mark.labelClause': '{n}-тармақ, {risk} — түсініктемені көрсету',
+  'mark.labelFlag': '#{n} белгі, {risk} — түсініктемені көрсету',
 
   'how.title': 'Қалай жұмыс істейді',
   'how.step1.title': 'Жүктеңіз немесе қойыңыз.',

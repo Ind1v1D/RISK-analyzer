@@ -9,12 +9,14 @@
    (see Hero.css), never the accent.
 ------------------------------------------------------------------- */
 
-/* Garet is a commercial font and is not bundled. If licensed files are later
-   placed in public/fonts/, they are picked up; until then the browser falls
-   back to Manrope (see --font-landing). */
+/* Garet is a commercial font and is not bundled. It is used only when
+   installed locally (no network request, no 404); otherwise the browser falls
+   back to Manrope (see --font-landing). When licensed public/fonts/Garet-*.woff2
+   are added, append `, url('/fonts/Garet-Book.woff2') format('woff2')` to the
+   first src and `, url('/fonts/Garet-Heavy.woff2') format('woff2')` to the second. */
 @font-face {
   font-family: 'Garet';
-  src: url('/fonts/Garet-Book.woff2') format('woff2');
+  src: local('Garet Book'), local('Garet-Book');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -22,7 +24,7 @@
 
 @font-face {
   font-family: 'Garet';
-  src: url('/fonts/Garet-Heavy.woff2') format('woff2');
+  src: local('Garet Heavy'), local('Garet-Heavy');
   font-weight: 800;
   font-style: normal;
   font-display: swap;

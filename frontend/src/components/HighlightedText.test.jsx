@@ -4,6 +4,7 @@ import HighlightedText from './HighlightedText.jsx'
 import RiskOverview from './RiskOverview.jsx'
 import { I18nProvider } from '../i18n/I18nContext.jsx'
 import { locateFlags } from '../lib/spans.js'
+import { findSoftBreaks } from '../lib/clauseNumbers.js'
 import { translate } from '../i18n/translate.js'
 
 const decode = (s) =>
@@ -34,9 +35,28 @@ describe('HighlightedText', () => {
   const { spans } = locateFlags(fullText, flags)
   const html = render(<HighlightedText fullText={fullText} spans={spans} activeIndex={0} onSelect={() => {}} />)
 
-  it('renders the contract text exactly, character for character', () => {
+  it('renders the contract text exactly, with hard-wrap newlines as spaces', () => {
     expect(spans).toHaveLength(2)
-    expect(textOf(html)).toBe(fullText)
+    const soft = findSoftBreaks(fullText)
+    expect(soft.size).toBeGreaterThan(0)
+    const expected = fullText.split('').map((ch, i) => (soft.has(i) ? ' ' : ch)).join('') // UTF-16 units, like the offsets
+    expect(textOf(html)).toBe(expected)
+  })
+
+  it('keeps a real space where a hard-wrapped line is joined', () => {
+    const text = [
+      'This Agreement shall be governed by the laws of the State',
+      'of Delaware, and Contractor consents to the exclusive jurisdiction of',
+      'its courts for any dispute arising under this Agreement in any form.',
+    ].join('\n')
+    const out = textOf(render(<HighlightedText fullText={text} spans={[]} activeIndex={null} onSelect={() => {}} />))
+    expect(out).toContain('the State of Delaware')
+    expect(out).not.toContain('Stateof')
+  })
+
+  it('gives each highlight a short accessible name', () => {
+    expect(html).toContain('aria-label="Clause 2, high risk — show explanation"')
+    expect(html).toContain('aria-label="Clause 2.1, low risk — show explanation"')
   })
 
   it('hangs clause numbers, including one inside a highlight', () => {

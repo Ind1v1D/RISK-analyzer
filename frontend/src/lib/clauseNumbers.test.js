@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findSoftBreaks, isLineStart, splitClauseNumbers, splitDocText } from './clauseNumbers.js'
+import { clauseNumberAt, findSoftBreaks, isLineStart, splitClauseNumbers, splitDocText } from './clauseNumbers.js'
 
 const join = (pieces) => pieces.map((p) => p.text).join('')
 const nums = (pieces) => pieces.filter((p) => p.kind === 'num').map((p) => p.text)
@@ -102,5 +102,18 @@ describe('splitDocText', () => {
       { kind: 'soft', text: '\n' },
       { kind: 'text', text: 'ghi' },
     ])
+  })
+})
+
+describe('clauseNumberAt', () => {
+  const text = 'TITLE\n\n7. FEES. Client pays\nwithin ninety days.\n\nUnnumbered paragraph here.\n\n2.1 The Term starts'
+  it('finds the number of the paragraph that holds the position', () => {
+    expect(clauseNumberAt(text, text.indexOf('ninety'))).toBe('7')
+    expect(clauseNumberAt(text, text.indexOf('Client'))).toBe('7')
+    expect(clauseNumberAt(text, text.indexOf('Term'))).toBe('2.1')
+  })
+  it('does not cross a blank line', () => {
+    expect(clauseNumberAt(text, text.indexOf('Unnumbered'))).toBeNull()
+    expect(clauseNumberAt(text, 0)).toBeNull()
   })
 })

@@ -40,10 +40,22 @@ export default function MiniMap({ docRef, spans, textLength, activeMark, onJump 
       setTicks(minimapTicks(items, box.height))
     }
     measure()
-    if (typeof ResizeObserver === 'undefined') return undefined
+    // Web fonts change line breaks; measure again once they have loaded.
+    let live = true
+    document.fonts?.ready.then(() => {
+      if (live) measure()
+    })
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        live = false
+      }
+    }
     const observer = new ResizeObserver(measure)
     observer.observe(doc)
-    return () => observer.disconnect()
+    return () => {
+      live = false
+      observer.disconnect()
+    }
   }, [docRef, spans])
 
   if (ticks.length === 0) return null
