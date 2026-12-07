@@ -40,6 +40,8 @@ export default function App() {
   const pending = useRef({ id: 0, controller: null })
 
   const loading = screen === 'loading'
+  // The landing (and its loading state) is the screen that renders <Hero>; it is monochrome.
+  const landing = screen !== 'compare' && !(screen === 'results' && result)
 
   // The popstate handler is registered once, so it reads the latest result via a ref.
   const resultRef = useRef(null)
@@ -164,7 +166,7 @@ export default function App() {
 
   return (
     <>
-      <div className="app">
+      <div className={landing ? 'app app--landing' : 'app'}>
         <Navbar
           loading={loading}
           onHome={goHome}

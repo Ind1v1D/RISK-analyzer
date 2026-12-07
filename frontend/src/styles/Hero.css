@@ -1,94 +1,154 @@
-/* Landing hero: headline, subline, the input field with its controls,
-   secondary actions, and the loading state that reuses the field shell. */
+/* Landing page: headline, subline, the input field with its controls,
+   secondary actions, and the loading state that takes the field's place.
+
+   MONOCHROME: the landing page uses only black, white and the --mono-* grays
+   (global.css). Instead of restyling every shared control, the colour tokens
+   are remapped inside the landing, so buttons, chips, focus rings and the
+   footer disclaimer all turn monochrome by themselves. The navbar keeps the
+   brand colours. */
+
+.app--landing {
+  background: var(--mono-0);
+}
+
+.app--landing .hero,
+.app--landing .disclaimer {
+  --page: var(--mono-0);
+  --card: var(--mono-0);
+  --surface-alt: var(--mono-1);
+  --line: var(--mono-2);
+  --line-soft: var(--mono-2);
+  --line-strong: var(--mono-4);
+
+  --ink: var(--mono-9);
+  --ink-body: var(--mono-7);
+  --ink-doc: var(--mono-8);
+  --ink-soft: var(--mono-6);
+  --placeholder: var(--mono-5);
+
+  --accent: var(--mono-9);
+  --accent-hover: var(--mono-7);
+  --on-accent: var(--mono-0);
+  --accent-text: var(--mono-9);
+  --accent-soft: var(--mono-1);
+  --accent-tint: var(--mono-2);
+  --accent-border: var(--mono-9);
+
+  --disabled-bg: var(--mono-2);
+  --disabled-fg: var(--mono-5);
+
+  /* Errors on the landing are monochrome too; the icon and wording carry them. */
+  --risk-high-fg: var(--mono-9);
+  --risk-high-bg: var(--mono-0);
+  --risk-high-border: var(--mono-9);
+
+  --mono-rule: 1.5px; /* the strong border: input field, error, preview */
+  --mono-radius: 4px;
+
+  font-family: var(--font-landing);
+}
+
+/* Manrope has no ә, ғ, қ, ң or ұ, so Kazakh words would mix two typefaces
+   letter by letter. Kazakh landing text therefore skips straight to Inter. */
+:lang(kk) .app--landing .hero,
+:lang(kk) .app--landing .disclaimer {
+  font-family: 'Garet', 'Inter', sans-serif;
+}
 
 .hero {
   flex: 1;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: clamp(32px, 7vh, 80px) 20px clamp(40px, 8vh, 80px);
+  padding: clamp(40px, 9vh, 112px) 0 clamp(48px, 10vh, 112px);
 }
 
+/* One column grid shared by every landing block, so all left edges line up. */
+.hero__inner {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: 0 clamp(20px, 5vw, 48px);
+}
+
+/* Archivo Black has a single (black) weight. Asking for 900 makes the RU/KK
+   fallback use Inter Black, and font-synthesis stops the browser from
+   faking an even bolder Archivo Black. */
 .hero__headline {
-  font-weight: 600;
-  font-size: clamp(2rem, 5vw, 3.1rem);
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-  color: var(--ink);
-  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-synthesis: none;
+  font-size: clamp(2.5rem, 1.2rem + 5.4vw, 5.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--mono-9);
+  margin: 0;
+  max-width: 18ch;
   text-wrap: balance;
 }
 
 .hero__sub {
-  color: var(--ink-body);
-  font-size: clamp(0.98rem, 2vw, 1.06rem);
-  line-height: 1.6;
-  max-width: 38rem;
-  margin: 0 auto 32px;
-  /* No single-word last line: balance where pretty is unsupported, pretty where it is. */
-  text-wrap: balance;
+  color: var(--mono-7);
+  font-size: clamp(1.0625rem, 0.95rem + 0.45vw, 1.3125rem);
+  line-height: 1.55;
+  max-width: 40rem;
+  margin: clamp(20px, 3vh, 32px) 0 clamp(32px, 5vh, 48px);
   text-wrap: pretty;
 }
 
 .hero__error {
-  max-width: 680px;
-  width: 100%;
-  background: var(--risk-high-bg);
-  color: var(--risk-high-fg);
-  border: 1px solid var(--risk-high-border);
-  border-radius: var(--radius);
+  max-width: 760px;
+  background: var(--mono-0);
+  color: var(--mono-9);
+  border: var(--mono-rule) solid var(--mono-9);
+  border-radius: var(--mono-radius);
   padding: 12px 16px;
-  font-size: 14px;
-  margin-bottom: 18px;
-  text-align: left;
+  font-size: 15px;
+  margin-bottom: 20px;
 }
 
 /* Secondary actions: a row of plain text links, not buttons in cards. */
 .hero__ctas {
   display: flex;
-  gap: 8px 24px;
+  gap: 8px 28px;
   flex-wrap: wrap;
-  justify-content: center;
   margin-top: 28px;
 }
 
 .text-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 2px;
+  gap: 8px;
+  padding: 4px 0;
   border: none;
   background: none;
-  color: var(--accent-text);
-  font-size: 14px;
+  color: var(--mono-9);
+  font-family: inherit;
+  font-size: 15px;
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 3px;
+  text-decoration-color: var(--mono-4);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
   transition: text-decoration-color 0.15s;
 }
 
 .text-link:hover {
-  text-decoration-color: currentColor;
+  text-decoration-color: var(--mono-9);
 }
 
 /* ---------------------------- Input field ---------------------------- */
 
 .input-card {
   position: relative;
-  width: min(680px, 100%);
-  background: var(--card);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius);
-  padding: 16px 16px 12px;
+  max-width: 760px;
+  background: var(--mono-0);
+  border: var(--mono-rule) solid var(--mono-9);
+  border-radius: var(--mono-radius);
+  padding: 18px 18px 14px;
   text-align: left;
 }
 
 .input-card:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  box-shadow: 0 0 0 var(--mono-rule) var(--mono-9);
 }
 
 .input-card textarea {
@@ -96,11 +156,11 @@
   border: none;
   outline: none;
   resize: vertical;
-  min-height: 160px;
+  min-height: 168px;
   background: transparent;
-  color: var(--ink);
+  color: var(--mono-9);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
 }
 
@@ -109,51 +169,47 @@
 }
 
 .input-card textarea::placeholder {
-  color: var(--placeholder);
+  color: var(--mono-5);
 }
 
 .dropzone {
-  min-height: 160px;
-  border: 1px dashed var(--line-strong);
-  border-radius: var(--radius-control);
+  min-height: 168px;
+  border: 1px dashed var(--mono-4);
+  border-radius: var(--mono-radius);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 6px;
   padding: 20px;
-  color: var(--ink-soft);
-  font-size: 14.5px;
+  color: var(--mono-6);
+  font-size: 15px;
   cursor: pointer;
   text-align: center;
   transition: border-color 0.15s, background 0.15s;
 }
 
 .dropzone strong {
-  color: var(--ink);
-  font-weight: 500;
+  color: var(--mono-9);
+  font-weight: 700;
 }
 
 .dropzone--over {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
-
-.dropzone--over strong {
-  color: var(--accent-text);
+  border-style: solid;
+  border-color: var(--mono-9);
+  background: var(--mono-1);
 }
 
 .file-chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: var(--accent-soft);
-  border: 1px solid var(--accent-border);
-  color: var(--accent-text);
-  border-radius: var(--radius-sm);
+  background: var(--mono-1);
+  border: 1px solid var(--mono-9);
+  color: var(--mono-9);
+  border-radius: var(--mono-radius);
   padding: 6px 6px 6px 12px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   max-width: 100%;
   overflow: hidden;
@@ -162,17 +218,17 @@
 .file-chip__x {
   border: none;
   background: transparent;
-  color: var(--accent-text);
+  color: var(--mono-9);
   width: 24px;
   height: 24px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--mono-radius);
   display: grid;
   place-items: center;
   padding: 0;
 }
 
 .file-chip__x:hover {
-  background: var(--accent-tint);
+  background: var(--mono-2);
 }
 
 .input-card__footer {
@@ -181,8 +237,8 @@
   justify-content: space-between;
   gap: 12px;
   margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  border-top: 1px solid var(--mono-2);
 }
 
 .input-card__chips {
@@ -191,42 +247,63 @@
   flex-wrap: wrap;
 }
 
+.hero .chip {
+  font-family: inherit;
+  font-size: 14px;
+  border-color: var(--mono-3);
+  border-radius: var(--mono-radius);
+  color: var(--mono-7);
+}
+
+.hero .chip:hover {
+  border-color: var(--mono-9);
+  color: var(--mono-9);
+}
+
+.hero .chip--active {
+  background: var(--mono-1);
+  border-color: var(--mono-9);
+  color: var(--mono-9);
+  font-weight: 700;
+}
+
+/* Primary action: black with white text (inverted in dark mode). */
 .submit-btn {
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-control);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--mono-radius);
   border: none;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--mono-9);
+  color: var(--mono-0);
   display: grid;
   place-items: center;
   transition: background 0.15s;
 }
 
 .submit-btn:not(:disabled):hover {
-  background: var(--accent-hover);
+  background: var(--mono-7);
 }
 
 .submit-btn:disabled {
-  background: var(--disabled-bg);
-  color: var(--disabled-fg);
+  background: var(--mono-2);
+  color: var(--mono-5);
   cursor: not-allowed;
 }
 
 /* IMP-1: one-line privacy notice + disclaimer under the input box */
 .input-note {
   margin: 14px 0 0;
-  text-align: center;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
-  color: var(--ink-soft);
+  color: var(--mono-6);
 }
 
 .input-card__error {
   margin: 12px 0 0;
-  color: var(--risk-high-fg);
-  font-size: 13px;
+  color: var(--mono-9);
+  font-size: 14px;
+  font-weight: 700;
 }
 
 /* ---------------------------- Loading state --------------------------- */
@@ -239,15 +316,15 @@
   gap: 8px;
   min-height: 220px;
   text-align: center;
-  border-color: var(--line);
+  border-color: var(--mono-3);
 }
 
 .spinner {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: 3px solid var(--accent-tint);
-  border-top-color: var(--accent);
+  border: 3px solid var(--mono-2);
+  border-top-color: var(--mono-9);
   animation: spin 0.8s linear infinite;
   margin-bottom: 6px;
 }
@@ -267,20 +344,20 @@
 .loading__title {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
+  font-weight: 700;
+  color: var(--mono-9);
 }
 
 .loading__step {
   margin: 0;
-  font-size: 14px;
-  color: var(--accent-text);
+  font-size: 15px;
+  color: var(--mono-7);
 }
 
 .loading__hint {
   margin: 0;
-  font-size: 13px;
-  color: var(--ink-soft);
+  font-size: 14px;
+  color: var(--mono-6);
 }
 
 /* ---------------------- Plans and quota (S4-05) ---------------------- */
@@ -295,7 +372,8 @@
 .hero__error-actions .btn-primary,
 .hero__error-actions .pill-btn {
   padding: 7px 16px;
-  font-size: 13.5px;
+  font-size: 14px;
+  border-radius: var(--mono-radius);
 }
 
 .input-note--plan {
@@ -323,6 +401,7 @@
   align-items: flex-start;
   gap: 8px;
   margin: 0;
+  font-weight: 500;
 }
 
 .hero__error-text .icon {
@@ -330,12 +409,12 @@
 }
 
 .dropzone .icon {
-  color: var(--ink-soft);
+  color: var(--mono-6);
   margin-bottom: 2px;
 }
 
 .dropzone--over .icon {
-  color: var(--accent-text);
+  color: var(--mono-9);
 }
 
 .file-chip__name {

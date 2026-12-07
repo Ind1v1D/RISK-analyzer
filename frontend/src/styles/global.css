@@ -5,7 +5,28 @@
 
    One brand accent (petrol blue). Risk colours are semantic and kept
    separate from it. All surfaces are solid; borders do the separating.
+   The landing page is the exception: it uses only the --mono-* grays
+   (see Hero.css), never the accent.
 ------------------------------------------------------------------- */
+
+/* Garet is a commercial font and is not bundled. If licensed files are later
+   placed in public/fonts/, they are picked up; until then the browser falls
+   back to Manrope (see --font-landing). */
+@font-face {
+  font-family: 'Garet';
+  src: url('/fonts/Garet-Book.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Garet';
+  src: url('/fonts/Garet-Heavy.woff2') format('woff2');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
   color-scheme: light;
@@ -66,6 +87,30 @@
   --shadow-modal: 0 16px 48px rgba(20, 22, 26, 0.2);
 
   --font: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Landing display type. Archivo Black has no Cyrillic, so RU/KK fall back
+     glyph by glyph to Inter, used at weight 900 to match its heaviness. */
+  --font-display: 'Archivo Black', 'Inter', sans-serif;
+  /* Landing body text: Garet if licensed and installed, else Manrope. */
+  --font-landing: 'Garet', 'Manrope', 'Inter', sans-serif;
+  /* Contract text on the results and compare pages. */
+  --font-doc: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+
+  /* Monochrome scale for the landing page (light). Contrast on --mono-0 / --mono-1:
+     mono-4 #949494  3.03 / 2.76  non-text only (field borders, rules)
+     mono-5 #6b6b6b  5.33 / 4.85  smallest text allowed (captions, placeholders)
+     mono-6 #4f4f4f  8.19 / 7.45  secondary text
+     mono-7 #383838 11.73 / 10.66 body text
+     mono-9 #0a0a0a 19.80 / 18.00 headings, primary button fill */
+  --mono-0: #ffffff;
+  --mono-1: #f4f4f4;
+  --mono-2: #e4e4e4;
+  --mono-3: #c8c8c8;
+  --mono-4: #949494;
+  --mono-5: #6b6b6b;
+  --mono-6: #4f4f4f;
+  --mono-7: #383838;
+  --mono-8: #1f1f1f;
+  --mono-9: #0a0a0a;
 }
 
 /* Dark theme — set on <html data-theme="dark"> by ThemeContext / index.html */
@@ -117,6 +162,23 @@
   --shadow-sticky: 0 1px 3px rgba(0, 0, 0, 0.4);
   --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-modal: 0 16px 48px rgba(0, 0, 0, 0.55);
+
+  /* Monochrome scale (dark): the same roles, inverted. On --mono-0 / --mono-1:
+     mono-4 #5e5e5e  3.04 / 2.79  non-text only
+     mono-5 #8f8f8f  6.09 / 5.60  smallest text
+     mono-6 #adadad  8.77 / 8.06  secondary text
+     mono-7 #c9c9c9 11.89 / 10.93 body text
+     mono-9 #fafafa 18.86 / 17.34 headings, primary button fill */
+  --mono-0: #0b0b0b;
+  --mono-1: #161616;
+  --mono-2: #262626;
+  --mono-3: #3a3a3a;
+  --mono-4: #5e5e5e;
+  --mono-5: #8f8f8f;
+  --mono-6: #adadad;
+  --mono-7: #c9c9c9;
+  --mono-8: #e3e3e3;
+  --mono-9: #fafafa;
 }
 
 * {
