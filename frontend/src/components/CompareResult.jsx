@@ -12,9 +12,12 @@ import {
   refLabel,
   verdictSentence,
 } from '../lib/compareText.js'
+import { scrollBehavior } from '../lib/motion.js'
+import { findSoftBreaks, isLineStart } from '../lib/clauseNumbers.js'
+import DocPieces from './DocPieces.jsx'
 import '../styles/Results.css'
 
-const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+const scrollToId = (id) => document.getElementById(id)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' })
 
 const TONE_ICON = { riskier: AlertTriangle, safer: CheckCircle2, same: Equal, identical: CheckCircle2, noise: CheckCircle2 }
 
@@ -72,6 +75,8 @@ function ConclusionCard({ result, onSelect }) {
 function ComparedText({ text, changes, activeIndex, onSelect }) {
   const { t, lang } = useI18n()
   const segments = useMemo(() => buildSegments(text, changes), [text, changes])
+  const soft = useMemo(() => findSoftBreaks(text), [text])
+  let pos = 0
 
   return (
     <section className="doc-panel">
@@ -84,9 +89,19 @@ function ComparedText({ text, changes, activeIndex, onSelect }) {
           </li>
         ))}
       </ul>
-      <div className="doc-text">
+      <div className="doc-text doc-text--numbered">
         {segments.map((segment, i) => {
-          if (segment.type === 'text') return <span key={`t${i}`}>{segment.text}</span>
+          // Segments are consecutive slices of `text` (removed blocks add none),
+          // so the running position tells whether a slice starts a line.
+          const at = pos
+          if (segment.type !== 'removed') pos += segment.text.length
+          if (segment.type === 'text') {
+            return (
+              <span key={`t${i}`}>
+                <DocPieces text={segment.text} atLineStart={isLineStart(text, at)} offset={at} soft={soft} />
+              </span>
+            )
+          }
           const active = activeIndex === segment.index
           if (segment.type === 'removed') {
             const ref = refLabel(segment.change.clause_ref, t, lang)
@@ -117,7 +132,7 @@ function ComparedText({ text, changes, activeIndex, onSelect }) {
               onClick={() => onSelect(segment.index, 'doc')}
               title={t('compare.markTitle', { status: t(`compare.status.${segment.change.status}`) })}
             >
-              {segment.text}
+              <DocPieces text={segment.text} atLineStart={isLineStart(text, at)} offset={at} soft={soft} />
             </mark>
           )
         })}

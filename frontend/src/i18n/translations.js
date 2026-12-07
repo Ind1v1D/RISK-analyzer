@@ -171,9 +171,9 @@ const en = {
   'input.errTooLarge': 'That file is over 10 MB — please upload a smaller one.',
 
   'loading.title': 'Reviewing your contract…',
-  'loading.step1': 'Reading your document…',
-  'loading.step2': 'Looking for risky and unclear clauses…',
-  'loading.step3': 'Writing plain-language explanations…',
+  'loading.step1': 'Reading your document',
+  'loading.step2': 'Finding risky clauses',
+  'loading.step3': 'Writing explanations',
   'loading.hint': 'This can take up to a minute when demand is high.',
 
   'results.title': 'Analysis results',
@@ -475,9 +475,9 @@ const ru = {
   'input.errTooLarge': 'Файл больше 10 МБ — загрузите файл поменьше.',
 
   'loading.title': 'Анализируем ваш договор…',
-  'loading.step1': 'Читаем документ…',
-  'loading.step2': 'Ищем рискованные и неясные пункты…',
-  'loading.step3': 'Готовим объяснения простым языком…',
+  'loading.step1': 'Читаем документ',
+  'loading.step2': 'Ищем рискованные пункты',
+  'loading.step3': 'Пишем объяснения',
   'loading.hint': 'При высокой нагрузке это может занять до минуты.',
 
   'results.title': 'Результаты анализа',
@@ -775,9 +775,9 @@ const kk = {
   'input.errTooLarge': 'Файл 10 МБ-тан үлкен — кішірек файл жүктеңіз.',
 
   'loading.title': 'Шартыңыз талданып жатыр…',
-  'loading.step1': 'Құжат оқылуда…',
-  'loading.step2': 'Тәуекелді және түсініксіз тармақтар анықталуда…',
-  'loading.step3': 'Жеңіл тілмен түсіндірмелер жазылуда…',
+  'loading.step1': 'Құжатты оқимыз',
+  'loading.step2': 'Тәуекелді тармақтарды іздейміз',
+  'loading.step3': 'Түсіндірмелер жазамыз',
   'loading.hint': 'Жүктеме жоғары болса, бұл бір минутқа дейін созылуы мүмкін.',
 
   'results.title': 'Талдау нәтижелері',

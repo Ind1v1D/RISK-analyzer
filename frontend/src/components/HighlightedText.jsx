@@ -1,4 +1,7 @@
+import { useMemo } from 'react'
 import { useI18n } from '../i18n/I18nContext.jsx'
+import { findSoftBreaks, isLineStart } from '../lib/clauseNumbers.js'
+import DocPieces from './DocPieces.jsx'
 
 /**
  * Renders the original contract text with each flagged clause marked by a
@@ -6,15 +9,27 @@ import { useI18n } from '../i18n/I18nContext.jsx'
  * only the selected clause gets a background tint. Highlights act as buttons
  * (click, Enter or Space) that select the matching flag in the side panel.
  * The margin dot names the risk level, so colour is not the only signal.
+ * Clause numbers found at line starts hang in the same margin (DocPieces).
+ * `pulseIndex` briefly animates the clause the user just jumped to.
  */
-export default function HighlightedText({ fullText, spans, activeIndex, onSelect, textRef }) {
+export default function HighlightedText({ fullText, spans, activeIndex, pulseIndex = null, onSelect, textRef }) {
   const { t } = useI18n()
+  const soft = useMemo(() => findSoftBreaks(fullText), [fullText])
 
   const nodes = []
   let cursor = 0
   for (const span of spans) {
     if (span.start > cursor) {
-      nodes.push(<span key={`t${cursor}`}>{fullText.slice(cursor, span.start)}</span>)
+      nodes.push(
+        <span key={`t${cursor}`}>
+          <DocPieces
+            text={fullText.slice(cursor, span.start)}
+            atLineStart={isLineStart(fullText, cursor)}
+            offset={cursor}
+            soft={soft}
+          />
+        </span>,
+      )
     }
     const level = span.flag.risk_level.toLowerCase()
     const risk = t(`risk.${level}`)
@@ -23,7 +38,9 @@ export default function HighlightedText({ fullText, spans, activeIndex, onSelect
       <mark
         key={`m${span.index}`}
         id={`flag-${span.index}`}
-        className={`mark mark--risk mark--${level}${active ? ' mark--active' : ''}`}
+        className={`mark mark--risk mark--${level}${active ? ' mark--active' : ''}${
+          pulseIndex === span.index ? ' mark--pulse' : ''
+        }`}
         role="button"
         tabIndex={0}
         aria-current={active ? 'true' : undefined}
@@ -37,17 +54,26 @@ export default function HighlightedText({ fullText, spans, activeIndex, onSelect
         title={t('mark.title', { risk })}
       >
         <span className="mark-dot" role="img" aria-label={risk} title={risk} />
-        {fullText.slice(span.start, span.end)}
+        <DocPieces
+          text={fullText.slice(span.start, span.end)}
+          atLineStart={isLineStart(fullText, span.start)}
+          offset={span.start}
+          soft={soft}
+        />
       </mark>,
     )
     cursor = span.end
   }
   if (cursor < fullText.length) {
-    nodes.push(<span key={`t${cursor}`}>{fullText.slice(cursor)}</span>)
+    nodes.push(
+      <span key={`t${cursor}`}>
+        <DocPieces text={fullText.slice(cursor)} atLineStart={isLineStart(fullText, cursor)} offset={cursor} soft={soft} />
+      </span>,
+    )
   }
 
   return (
-    <p className="doc-text doc-text--results" ref={textRef}>
+    <p className="doc-text doc-text--results doc-text--numbered" ref={textRef}>
       {nodes}
     </p>
   )

@@ -296,3 +296,6 @@
   .compare-input { min-height: 280px; }
   .compare-actions { align-items: flex-start; flex-direction: column; }
 }
+
+/* The removed-clause block sits inside the serif document; its label is UI text. */
+.cmp-removed__label { font-family: var(--font); }

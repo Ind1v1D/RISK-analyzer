@@ -85,12 +85,46 @@
   margin: 0 0 16px;
 }
 
+/* Contract text reads like a document: Source Serif 4, ~17.5 px, 1.7 line
+   height, lines no longer than about 68 characters. The rest of the UI is Inter. */
 .doc-text {
   white-space: pre-wrap;
-  font-size: 14.5px;
-  line-height: 1.8;
+  font-family: var(--font-doc);
+  font-size: 17.5px;
+  line-height: 1.7;
   color: var(--ink-doc);
   margin: 0;
+  max-width: calc(68ch + var(--doc-gutter, 0px));
+  overflow-wrap: break-word;
+}
+
+/* Left margin for clause numbers and highlight dots. Both are absolutely
+   positioned against this box; with no `top` they stay on their own line. */
+.doc-text--numbered {
+  --doc-gutter: 64px;
+  position: relative;
+  padding-left: var(--doc-gutter);
+}
+
+.clause-num {
+  position: absolute;
+  left: 0;
+  width: calc(var(--doc-gutter) - 26px);
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+/* The spaces around a hanging number stay in the text (copy, offsets) but take no room. */
+.clause-gap {
+  font-size: 0;
+}
+
+/* A newline that only marks where the source text was hard-wrapped: shown as a space. */
+.soft-break {
+  white-space: normal;
 }
 
 mark.mark {
@@ -170,10 +204,55 @@ mark.mark--risk.mark--active {
   background: var(--mark-line);
 }
 
-.doc-text--results {
-  --doc-gutter: 28px;
-  position: relative;
-  padding-left: var(--doc-gutter);
+/* A clause the user just jumped to pulses once (~600 ms). */
+mark.mark--pulse {
+  animation: mark-pulse 600ms ease-out;
+}
+
+@keyframes mark-pulse {
+  0% {
+    background-color: var(--mark-bg);
+    box-shadow: 0 0 0 0 var(--mark-line);
+  }
+  35% {
+    box-shadow: 0 0 0 3px var(--mark-line);
+  }
+  100% {
+    background-color: var(--mark-bg);
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  mark.mark--pulse {
+    animation: none;
+  }
+
+  mark.mark--risk,
+  .minimap__tick::before {
+    transition: none;
+  }
+}
+
+/* Narrow screens: no hanging numbers, just a slim lane for the dots. */
+@media (max-width: 600px) {
+  .doc-text {
+    font-size: 17px;
+  }
+
+  .doc-text--numbered {
+    --doc-gutter: 20px;
+  }
+
+  .clause-num {
+    position: static;
+    width: auto;
+    color: inherit;
+  }
+
+  .clause-gap {
+    font-size: inherit;
+  }
 }
 
 /* ----------------------- Overview ("start here") ----------------------- */

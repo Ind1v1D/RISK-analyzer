@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, FileDown, Info, Lock } from 'lucide-react'
 import HighlightedText from './HighlightedText.jsx'
 import Icon from './Icon.jsx'
@@ -8,6 +8,7 @@ import RiskOverview from './RiskOverview.jsx'
 import SummaryCard from './SummaryCard.jsx'
 import { locateFlags } from '../lib/spans.js'
 import { canUse } from '../lib/usage.js'
+import { afterScroll, prefersReducedMotion, scrollBehavior } from '../lib/motion.js'
 import { useI18n } from '../i18n/I18nContext.jsx'
 import '../styles/Results.css'
 
@@ -68,6 +69,36 @@ export default function Results({ result, onReset, account, onSeePlans }) {
   const { full_text: fullText, flags } = result
   const [activeIndex, setActiveIndex] = useState(null)
   const docRef = useRef(null)
+  // The clause that briefly pulses after a jump (null, or a mark index).
+  const [pulseIndex, setPulseIndex] = useState(null)
+  const pulseJob = useRef({ cancelScroll: null, timer: null, frame: null })
+
+  function stopPulse() {
+    const job = pulseJob.current
+    job.cancelScroll?.()
+    clearTimeout(job.timer)
+    cancelAnimationFrame(job.frame)
+    pulseJob.current = { cancelScroll: null, timer: null, frame: null }
+  }
+
+  useEffect(() => stopPulse, [])
+
+  /** Pulses the mark (~600 ms) once it has scrolled into view. Skipped for reduced motion. */
+  function pulse(markIndex, el) {
+    stopPulse()
+    setPulseIndex(null) // restarts the animation when the same clause is pulsed again
+    if (prefersReducedMotion()) return
+    const start = () => {
+      pulseJob.current.frame = requestAnimationFrame(() => {
+        setPulseIndex(markIndex)
+        pulseJob.current.timer = setTimeout(() => setPulseIndex(null), 700)
+      })
+    }
+    const box = el.getBoundingClientRect()
+    const visible = box.top >= 0 && box.bottom <= window.innerHeight
+    if (visible) start()
+    else pulseJob.current.cancelScroll = afterScroll(start)
+  }
 
   const located = useMemo(() => locateFlags(fullText, flags), [fullText, flags])
   // Only flags that truly couldn't be found; overlapped ones are still highlighted.
@@ -84,7 +115,7 @@ export default function Results({ result, onReset, account, onSeePlans }) {
    */
   function select(index, from) {
     setActiveIndex(index)
-    const behavior = 'smooth'
+    const behavior = scrollBehavior()
     const card = document.getElementById(`panel-${index}`)
     const markIndex = located.hostOf.get(index)
     const mark = markIndex === undefined ? null : document.getElementById(`flag-${markIndex}`)
@@ -93,6 +124,7 @@ export default function Results({ result, onReset, account, onSeePlans }) {
       return
     }
     mark.scrollIntoView({ behavior, block: 'center' })
+    pulse(markIndex, mark)
     if (from !== 'panel') scrollWithin(card?.closest('.flag-panel'), card, behavior)
   }
 
@@ -159,6 +191,7 @@ export default function Results({ result, onReset, account, onSeePlans }) {
             fullText={fullText}
             spans={located.spans}
             activeIndex={activeMark}
+            pulseIndex={pulseIndex}
             onSelect={select}
             textRef={docRef}
           />
