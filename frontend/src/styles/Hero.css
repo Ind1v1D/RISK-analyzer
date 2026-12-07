@@ -48,6 +48,15 @@
   font-family: var(--font-landing);
 }
 
+/* The footer disclaimer sits on the same left edge as the landing content. */
+.app--landing .disclaimer {
+  width: min(1120px, 100%);
+  max-width: none;
+  justify-content: flex-start;
+  padding-left: clamp(20px, 5vw, 48px);
+  padding-right: clamp(20px, 5vw, 48px);
+}
+
 /* Manrope has no ә, ғ, қ, ң or ұ, so Kazakh words would mix two typefaces
    letter by letter. Kazakh landing text therefore skips straight to Inter. */
 :lang(kk) .app--landing .hero,
@@ -422,4 +431,254 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ----------------------------- Trust line ----------------------------- */
+
+.trust {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mono-6);
+}
+
+.trust li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.trust li + li::before {
+  content: '·';
+  margin: 0 12px;
+  color: var(--mono-5);
+}
+
+/* ------------------ Landing sections: example + steps ------------------ */
+
+.landing-section {
+  margin-top: clamp(64px, 11vh, 120px);
+  padding-top: 20px;
+  border-top: 1px solid var(--mono-9);
+}
+
+.landing-section__title {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-synthesis: none;
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: var(--mono-9);
+  margin: 0 0 clamp(24px, 4vh, 40px);
+}
+
+/* Example result: one framed "screen", split into the contract text and the
+   flag note like the real results page. */
+.example {
+  margin: 0;
+}
+
+.example__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  border: 1px solid var(--mono-9);
+  border-radius: var(--mono-radius);
+  background: var(--mono-0);
+}
+
+.example__doc {
+  padding: clamp(20px, 3vw, 36px) clamp(20px, 3vw, 36px) clamp(20px, 3vw, 36px) clamp(44px, 5vw, 64px);
+}
+
+.example__note {
+  padding: clamp(20px, 3vw, 36px);
+  border-left: 1px solid var(--mono-3);
+}
+
+.example__label {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mono-6);
+}
+
+.example__note .example__label {
+  margin-top: 18px;
+}
+
+/* Contract text is set the way the results page sets it: serif, with the
+   clause number hanging in the margin. */
+.example__text {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-doc);
+  font-size: 17.5px;
+  line-height: 1.7;
+  color: var(--mono-8);
+  max-width: 68ch;
+}
+
+.example__num {
+  position: absolute;
+  right: calc(100% + 14px);
+  top: 0;
+  color: var(--mono-6);
+}
+
+.example__mark {
+  position: relative;
+  background: none;
+  color: var(--mono-9);
+  text-decoration: underline;
+  text-decoration-color: var(--mono-9);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
+
+.example__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+/* Monochrome risk badge: solid black label, white text (inverted in dark). */
+.mono-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: var(--mono-radius);
+  background: var(--mono-9);
+  color: var(--mono-0);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.example__flag-num {
+  font-size: 14px;
+  color: var(--mono-6);
+}
+
+.example__why {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--mono-8);
+}
+
+.example__caption {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mono-6);
+}
+
+/* Three steps in one row, separated by thin rules (not cards). */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps__item {
+  padding: 4px clamp(16px, 3vw, 40px) 8px 0;
+}
+
+.steps__item + .steps__item {
+  padding-left: clamp(16px, 3vw, 40px);
+  border-left: 1px solid var(--mono-3);
+}
+
+.steps__num {
+  display: block;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-synthesis: none;
+  font-size: clamp(3.5rem, 2rem + 4vw, 6rem);
+  line-height: 0.9;
+  color: var(--mono-9);
+}
+
+.steps__text {
+  margin: 20px 0 0;
+  font-size: clamp(1.0625rem, 0.95rem + 0.4vw, 1.25rem);
+  line-height: 1.45;
+  font-weight: 500;
+  color: var(--mono-8);
+  max-width: 22ch;
+}
+
+/* ------------------------------ Mobile ------------------------------ */
+
+@media (max-width: 760px) {
+  /* Stacked, so no separator dots at the start of wrapped lines. */
+  .trust {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .trust li + li::before {
+    content: none;
+  }
+
+  .example__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .example__note {
+    border-left: none;
+    border-top: 1px solid var(--mono-3);
+  }
+
+  .example__text {
+    font-size: 17px;
+  }
+
+  /* Number on the left, text on the right; steps stacked with rules between. */
+  .steps {
+    grid-template-columns: 1fr;
+  }
+
+  .steps__item,
+  .steps__item + .steps__item {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 12px;
+    padding: 18px 0;
+    border-left: none;
+  }
+
+  .steps__item + .steps__item {
+    border-top: 1px solid var(--mono-3);
+  }
+
+  .steps__item:first-child {
+    padding-top: 0;
+  }
+
+  .steps__num {
+    font-size: 3rem;
+  }
+
+  .steps__text {
+    margin: 0;
+    max-width: none;
+  }
 }
