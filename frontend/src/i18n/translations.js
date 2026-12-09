@@ -276,6 +276,18 @@ const en = {
   'quota.signIn': 'Sign in',
   'plans.guestNote': { one: 'Free plan: {count} analysis per month.', other: 'Free plan: {count} analyses per month.' },
   'plans.guestCta': 'Sign in for more analyses',
+
+  'consent.title': 'Help improve our AI?',
+  'consent.lead': 'Before you begin, please let us know if you agree to share anonymized contract excerpts and analysis results to help improve ClauseCheck’s AI risk detection.',
+  'consent.point1': 'Optional opt-in — choosing No never limits any features or plans.',
+  'consent.point2': 'We never sell your data or share personal details with third parties.',
+  'consent.point3': 'You can change your choice at any time in Settings.',
+  'consent.decline': 'No, keep my data private',
+  'consent.accept': 'Yes, I agree',
+  'settings.aiConsent': 'AI improvement data',
+  'settings.aiConsentDecline': 'No — do not use my data to improve AI',
+  'settings.aiConsentAccept': 'Yes — share anonymized data to improve AI',
+  'settings.aiConsentHint': 'Opt-in only. Changing this setting does not affect your access to any ClauseCheck features.',
 }
 
 const ru = {
@@ -568,6 +580,18 @@ const ru = {
   'quota.signIn': 'Войти',
   'plans.guestNote': 'Бесплатный тариф: анализов в месяц — {count}.',
   'plans.guestCta': 'Войдите, чтобы получить больше анализов',
+
+  'consent.title': 'Помочь улучшить наш ИИ?',
+  'consent.lead': 'Перед началом выберите, согласны ли вы делиться обезличенными фрагментами договоров и результатами анализа, чтобы улучшать выявление рисков ИИ в ClauseCheck.',
+  'consent.point1': 'Это добровольно — отказ не ограничивает функции и тарифы.',
+  'consent.point2': 'Мы не продаём ваши данные и не передаём личную информацию третьим лицам.',
+  'consent.point3': 'Вы можете изменить свой выбор в любое время в Настройках.',
+  'consent.decline': 'Нет, оставить данные приватными',
+  'consent.accept': 'Да, я согласен',
+  'settings.aiConsent': 'Данные для улучшения ИИ',
+  'settings.aiConsentDecline': 'Нет — не использовать мои данные для улучшения ИИ',
+  'settings.aiConsentAccept': 'Да — делиться обезличенными данными для улучшения ИИ',
+  'settings.aiConsentHint': 'Только с вашего согласия. Изменение этой настройки не влияет на доступ к функциям ClauseCheck.',
 }
 
 const kk = {
@@ -827,6 +851,18 @@ const kk = {
   'quota.signIn': 'Кіру',
   'plans.guestNote': 'Тегін тариф: айына {count} талдау.',
   'plans.guestCta': 'Көбірек талдау үшін кіріңіз',
+
+  'consent.title': 'ЖИ сапасын жақсартуға көмектесесіз бе?',
+  'consent.lead': 'Бастамас бұрын ClauseCheck ЖИ тәуекелдерді анықтау сапасын жақсарту үшін иесіздендірілген шарт үзінділері мен талдау нәтижелерін бөлісуге келісетініңізді таңдаңыз.',
+  'consent.point1': 'Бұл ерікті — бас тарту ешбір мүмкіндік пен тарифті шектемейді.',
+  'consent.point2': 'Біз деректеріңізді сатпаймыз және жеке мәліметтерді үшінші тұлғаларға бермейміз.',
+  'consent.point3': 'Таңдауыңызды кез келген уақытта Баптаулардан өзгерте аласыз.',
+  'consent.decline': 'Жоқ, деректерімді құпия сақтау',
+  'consent.accept': 'Иә, келісемін',
+  'settings.aiConsent': 'ЖИ жақсартуға арналған деректер',
+  'settings.aiConsentDecline': 'Жоқ — деректерімді ЖИ жақсартуға пайдаланбау',
+  'settings.aiConsentAccept': 'Иә — ЖИ жақсарту үшін иесіздендірілген деректерді бөлісу',
+  'settings.aiConsentHint': 'Тек сіздің келісіміңізбен. Бұл баптауды өзгерту ClauseCheck мүмкіндіктеріне қолжетімділікке әсер етпейді.',
 }
 
 export const translations = { en, ru, kk }

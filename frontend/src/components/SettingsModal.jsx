@@ -3,10 +3,11 @@ import { useI18n } from '../i18n/I18nContext.jsx'
 import Icon from './Icon.jsx'
 import { useEscape } from '../lib/useEscape.js'
 
-/** Settings dialog — currently the interface language (English / Русский / Қазақша). */
-export default function SettingsModal({ onClose }) {
+/** Settings dialog — interface language and AI improvement data consent. */
+export default function SettingsModal({ onClose, aiConsent, onAiConsentChange }) {
   const { t, lang, setLang, languages } = useI18n()
   useEscape(onClose)
+  const consentAccepted = aiConsent === 'accepted'
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -35,6 +36,31 @@ export default function SettingsModal({ onClose }) {
           ))}
         </div>
         <p className="modal__hint">{t('settings.languageHint')}</p>
+
+        <h3 className="modal__section modal__section--spaced">{t('settings.aiConsent')}</h3>
+        <div className="lang-options" role="radiogroup" aria-label={t('settings.aiConsent')}>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!consentAccepted}
+            className={`lang-option${!consentAccepted ? ' lang-option--active' : ''}`}
+            onClick={() => onAiConsentChange?.('declined')}
+          >
+            <span>{t('settings.aiConsentDecline')}</span>
+            {!consentAccepted && <Icon as={Check} size={18} />}
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={consentAccepted}
+            className={`lang-option${consentAccepted ? ' lang-option--active' : ''}`}
+            onClick={() => onAiConsentChange?.('accepted')}
+          >
+            <span>{t('settings.aiConsentAccept')}</span>
+            {consentAccepted && <Icon as={Check} size={18} />}
+          </button>
+        </div>
+        <p className="modal__hint">{t('settings.aiConsentHint')}</p>
 
         <button className="pill-btn modal__close" onClick={onClose}>
           {t('settings.close')}
