@@ -31,11 +31,13 @@
   }
 
   .print-report h1 {
+    font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
     font-size: 20pt;
     margin: 0 0 4pt;
   }
 
   .print-report h2 {
+    font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
     font-size: 14pt;
     margin: 16pt 0 6pt;
     break-after: avoid;
@@ -51,7 +53,7 @@
   }
 
   .pr-header {
-    border-bottom: 1.5pt solid #111;
+    border-bottom: 1.5pt solid #7c1d26;
     padding-bottom: 8pt;
     margin-bottom: 10pt;
   }
@@ -64,8 +66,8 @@
 
   .pr-disclaimer,
   .pr-footer {
-    border: 1pt solid #888;
-    background: #f3f3f3;
+    border: 1pt solid #c8c0b2;
+    background: #f6f4ef;
     padding: 6pt 9pt;
     font-size: 9.5pt;
     break-inside: avoid;
@@ -95,21 +97,22 @@
   }
 
   .pr-flag--high {
-    border-left-color: #b91c1c;
+    border-left-color: #a61c1c;
   }
 
   .pr-flag--medium {
-    border-left-color: #b45309;
+    border-left-color: #85580a;
   }
 
   .pr-flag--low {
-    border-left-color: #15803d;
+    border-left-color: #25533e;
   }
 
   .pr-flag blockquote {
     margin: 0 0 5pt;
     padding-left: 8pt;
     border-left: 1pt solid #999;
+    font-family: 'Source Serif 4', Georgia, 'Times New Roman', serif;
     font-style: italic;
     color: #333;
     white-space: pre-wrap;

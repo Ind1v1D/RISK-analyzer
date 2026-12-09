@@ -8,9 +8,11 @@
   display: inline-block;
   border-radius: var(--radius-sm);
   padding: 1px 7px;
-  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   line-height: 1.5;
   white-space: nowrap;
   border: 1px solid var(--line);
@@ -131,7 +133,7 @@
 
 .usage-meter__track {
   height: 6px;
-  border-radius: 3px;
+  border-radius: 2px;
   background: var(--surface-alt);
   border: 1px solid var(--line);
   overflow: hidden;
@@ -154,12 +156,14 @@
 
 /* ------------------------------ Modals ------------------------------ */
 
-.modal--narrow {
+.modal.modal--narrow {
   max-width: 440px;
 }
 
-.modal--wide {
-  max-width: 940px;
+.modal.modal--wide {
+  max-width: 1020px;
+  width: min(1020px, calc(100vw - 40px));
+  padding: 32px;
 }
 
 .modal__buttons {
@@ -255,8 +259,8 @@
 
 /* ------------------------------ Pricing ------------------------------ */
 
-.pricing__subtitle {
-  margin: -8px 0 14px;
+.modal__hint.pricing__subtitle {
+  margin: -8px 0 16px;
 }
 
 .pricing__demo {
@@ -284,7 +288,7 @@
 .plan-card {
   display: flex;
   flex-direction: column;
-  padding: 18px;
+  padding: 24px;
   background: var(--card);
 }
 
@@ -307,7 +311,8 @@
 
 .plan-card__name {
   margin: 0;
-  font-size: 1.1rem;
+  font-family: var(--font-serif);
+  font-size: 1.2rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -324,9 +329,12 @@
 
 .plan-card__price {
   margin: 10px 0 2px;
-  font-size: 1.35rem;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .plan-card__limit {
@@ -369,8 +377,20 @@
 }
 
 @media (max-width: 760px) {
+  .modal.modal--wide {
+    padding: 22px;
+  }
+
   .pricing__grid {
     grid-template-columns: 1fr;
+  }
+
+  .plan-card {
+    padding: 18px;
+  }
+
+  .plan-card__price {
+    white-space: normal;
   }
 
   .plan-card + .plan-card {

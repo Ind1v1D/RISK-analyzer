@@ -34,12 +34,12 @@ from datetime import datetime, timezone
 
 import db
 
-# Business case: Free 0 KZT / 1 per month, Basic 2,990 KZT / 10, Business 9,990 KZT / 40;
+# Business case: Free 0 KZT / 3 per month, Basic 2,990 KZT / 15, Business 9,990 KZT / 50;
 # contract summary and PDF report download on Business only.
 PLANS: dict[str, dict] = {
-    "free": {"price_kzt": 0, "monthly_limit": 1, "features": {"summary": False, "pdf_report": False}},
-    "basic": {"price_kzt": 2990, "monthly_limit": 10, "features": {"summary": False, "pdf_report": False}},
-    "business": {"price_kzt": 9990, "monthly_limit": 40, "features": {"summary": True, "pdf_report": True}},
+    "free": {"price_kzt": 0, "monthly_limit": 3, "features": {"summary": False, "pdf_report": False}},
+    "basic": {"price_kzt": 2990, "monthly_limit": 15, "features": {"summary": False, "pdf_report": False}},
+    "business": {"price_kzt": 9990, "monthly_limit": 50, "features": {"summary": True, "pdf_report": True}},
 }
 DEFAULT_PLAN = "free"
 FEATURES = ("summary", "pdf_report")

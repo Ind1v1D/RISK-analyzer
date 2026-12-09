@@ -43,7 +43,7 @@ def test_signup_creates_account_and_signs_in(client):
     body = r.json()
     assert body["signed_in"] is True
     assert body["email"] == "new.user@example.com"  # normalised
-    assert body["plan"] == "free" and body["used"] == 0 and body["limit"] == 1
+    assert body["plan"] == "free" and body["used"] == 0 and body["limit"] == 3
     assert account_router.SESSION_COOKIE in client.cookies
     assert client.get("/api/account").json()["email"] == "new.user@example.com"
 
@@ -222,12 +222,12 @@ def test_upgrade_and_downgrade_switch_plan_immediately(client):
     assert r.status_code == 200
     assert r.json() | {"period": None} == {
         "signed_in": True, "email": "user@example.com", "plan": "business",
-        "used": 0, "limit": 40, "period": None, "plans_enabled": True, "demo_checkout": True,
+        "used": 0, "limit": 50, "period": None, "plans_enabled": True, "demo_checkout": True,
         "features": {"summary": True, "pdf_report": True},
     }
     assert client.get("/api/account").json()["plan"] == "business"
     r = client.post("/api/account/plan", json={"plan": "free"})
-    assert r.json()["plan"] == "free" and r.json()["limit"] == 1
+    assert r.json()["plan"] == "free" and r.json()["limit"] == 3
 
 
 def test_plans_endpoint_lists_business_case_numbers(client):
@@ -235,9 +235,9 @@ def test_plans_endpoint_lists_business_case_numbers(client):
     assert body["currency"] == "KZT"
     locked = {"summary": False, "pdf_report": False}
     assert body["plans"] == [
-        {"id": "free", "price_kzt": 0, "monthly_limit": 1, "features": locked},
-        {"id": "basic", "price_kzt": 2990, "monthly_limit": 10, "features": locked},
-        {"id": "business", "price_kzt": 9990, "monthly_limit": 40,
+        {"id": "free", "price_kzt": 0, "monthly_limit": 3, "features": locked},
+        {"id": "basic", "price_kzt": 2990, "monthly_limit": 15, "features": locked},
+        {"id": "business", "price_kzt": 9990, "monthly_limit": 50,
          "features": {"summary": True, "pdf_report": True}},
     ]
 
