@@ -65,26 +65,27 @@ def set_clock(monkeypatch, year, month, day=15):
 # --- guests -------------------------------------------------------------------
 
 @pytest.mark.parametrize("lang", ["ru", "kk"])
-def test_guest_gets_one_free_analysis_then_402(client, ok_analysis, lang):
-    first = analyze(client, lang)
-    assert first.status_code == 200
-    assert first.json()["usage"] | {"period": None} == {"plan": "free", "used": 1, "limit": 1, "period": None}
+def test_guest_gets_three_free_analyses_then_402(client, ok_analysis, lang):
+    for n in range(1, 4):
+        ok = analyze(client, lang)
+        assert ok.status_code == 200
+        assert ok.json()["usage"] | {"period": None} == {"plan": "free", "used": n, "limit": 3, "period": None}
 
-    second = analyze(client, lang)
-    assert second.status_code == 402
-    assert second.headers["X-Quota-Exceeded"] == "1"
-    body = second.json()
+    fourth = analyze(client, lang)
+    assert fourth.status_code == 402
+    assert fourth.headers["X-Quota-Exceeded"] == "1"
+    body = fourth.json()
     assert isinstance(body["detail"], str)
-    assert body["detail"] == msg("quota_exceeded", lang, used=1, limit=1, plan=msg("plan_free", lang))
+    assert body["detail"] == msg("quota_exceeded", lang, used=3, limit=3, plan=msg("plan_free", lang))
     assert body["code"] == "quota_exceeded"
-    assert body["usage"]["used"] == 1 and body["usage"]["limit"] == 1
-    assert len(ok_analysis) == 1  # no AI call was made for the refused request
+    assert body["usage"]["used"] == 3 and body["usage"]["limit"] == 3
+    assert len(ok_analysis) == 3  # no AI call was made for the refused request
 
 
 def test_guest_account_state_shows_usage(client, ok_analysis):
     state = client.get("/api/account").json()
     assert state | {"period": None} == {
-        "signed_in": False, "plan": "free", "used": 0, "limit": 1, "period": None, "plans_enabled": True,
+        "signed_in": False, "plan": "free", "used": 0, "limit": 3, "period": None, "plans_enabled": True,
         "demo_checkout": True, "features": {"summary": False, "pdf_report": False},
     }
     analyze(client)
@@ -95,7 +96,8 @@ def test_guests_are_counted_per_client_ip(client, ok_analysis, monkeypatch):
     monkeypatch.setenv("TRUST_PROXY", "1")
     a = {"X-Forwarded-For": "10.0.0.1"}
     b = {"X-Forwarded-For": "10.0.0.2"}
-    assert client.post("/api/analyze", data={"text": CONTRACT}, headers=a).status_code == 200
+    for _ in range(3):
+        assert client.post("/api/analyze", data={"text": CONTRACT}, headers=a).status_code == 200
     assert client.post("/api/analyze", data={"text": CONTRACT}, headers=a).status_code == 402
     assert client.post("/api/analyze", data={"text": CONTRACT}, headers=b).status_code == 200
 
@@ -108,24 +110,25 @@ def test_quota_check_happens_after_input_validation(client, ok_analysis):
 
 # --- signed-in users ----------------------------------------------------------
 
-def test_basic_plan_allows_ten_per_month(ok_analysis):
+def test_basic_plan_allows_fifteen_per_month(ok_analysis):
     c = signed_in_client("basic")
-    for n in range(1, 11):
+    for n in range(1, 16):
         r = analyze(c)
         assert r.status_code == 200, n
-        assert r.json()["usage"]["used"] == n and r.json()["usage"]["limit"] == 10
+        assert r.json()["usage"]["used"] == n and r.json()["usage"]["limit"] == 15
     r = analyze(c)
     assert r.status_code == 402
-    assert r.json()["detail"] == msg("quota_exceeded", "en", used=10, limit=10, plan="Basic")
+    assert r.json()["detail"] == msg("quota_exceeded", "en", used=15, limit=15, plan="Basic")
 
 
 def test_upgrade_after_quota_unlocks_more_analyses(ok_analysis):
     c = signed_in_client("free")
-    assert analyze(c).status_code == 200
+    for _ in range(3):
+        assert analyze(c).status_code == 200
     assert analyze(c).status_code == 402
-    assert c.post("/api/account/plan", json={"plan": "basic"}).json()["limit"] == 10
+    assert c.post("/api/account/plan", json={"plan": "basic"}).json()["limit"] == 15
     r = analyze(c)
-    assert r.status_code == 200 and r.json()["usage"] == {**r.json()["usage"], "used": 2, "limit": 10, "plan": "basic"}
+    assert r.status_code == 200 and r.json()["usage"] == {**r.json()["usage"], "used": 4, "limit": 15, "plan": "basic"}
 
 
 def test_user_and_guest_quotas_are_separate(client, ok_analysis):
@@ -181,14 +184,15 @@ def test_busy_queue_is_not_counted(client, ok_analysis, monkeypatch):
 
 def test_quota_resets_on_month_rollover(client, ok_analysis, monkeypatch):
     set_clock(monkeypatch, 2026, 11, 30)
-    assert analyze(client).status_code == 200
+    for _ in range(3):
+        assert analyze(client).status_code == 200
     assert analyze(client).status_code == 402
     set_clock(monkeypatch, 2026, 12, 1)
     r = analyze(client)
     assert r.status_code == 200 and r.json()["usage"]["period"] == "2026-12"
     set_clock(monkeypatch, 2027, 1, 1)
     assert client.get("/api/account").json() | {"signed_in": None} == {
-        "signed_in": None, "plan": "free", "used": 0, "limit": 1, "period": "2027-01", "plans_enabled": True,
+        "signed_in": None, "plan": "free", "used": 0, "limit": 3, "period": "2027-01", "plans_enabled": True,
         "demo_checkout": True, "features": {"summary": False, "pdf_report": False},
     }
 
@@ -223,8 +227,8 @@ def test_concurrent_reservations_never_exceed_the_limit():
         t.start()
     for t in threads:
         t.join()
-    assert results.count("ok") == 10 and results.count("quota") == 20
-    assert plans.used(who.key) == 10
+    assert results.count("ok") == 15 and results.count("quota") == 15
+    assert plans.used(who.key) == 15
 
 
 def test_concurrent_requests_through_the_api_never_exceed_the_limit(client, ok_analysis):
@@ -240,8 +244,8 @@ def test_concurrent_requests_through_the_api_never_exceed_the_limit(client, ok_a
         t.start()
     for t in threads:
         t.join()
-    assert sorted(statuses) == [200] + [402] * 5
-    assert client.get("/api/account").json()["used"] == 1
+    assert sorted(statuses) == [200] * 3 + [402] * 3
+    assert client.get("/api/account").json()["used"] == 3
 
 
 # --- what is not counted ------------------------------------------------------
@@ -263,7 +267,8 @@ def test_bundled_example_does_not_use_the_quota(client, ok_analysis):
     for _ in range(3):
         r = client.post("/api/analyze", data={"text": sample})
         assert r.status_code == 200 and r.json()["usage"]["used"] == 0
-    assert analyze(client).status_code == 200
+    for _ in range(3):
+        assert analyze(client).status_code == 200
     assert analyze(client).status_code == 402
     edited = sample.replace("Contractor", "Supplier", 1)
     assert edited != sample

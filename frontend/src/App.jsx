@@ -9,8 +9,10 @@ import SettingsModal from './components/SettingsModal.jsx'
 import PrintReport from './components/PrintReport.jsx'
 import AuthModal from './components/AuthModal.jsx'
 import PricingModal from './components/PricingModal.jsx'
+import AiConsentModal from './components/AiConsentModal.jsx'
 import { analyzeContract, fetchAccount, fetchSample, signOut } from './api.js'
 import { useI18n } from './i18n/I18nContext.jsx'
+import { readAiConsent, saveAiConsent } from './lib/consent.js'
 import { applyUsage, canUse, isQuotaError } from './lib/usage.js'
 
 const EMPTY_INPUT = { mode: 'paste', text: '', file: null }
@@ -35,6 +37,11 @@ export default function App() {
   const [account, setAccount] = useState(null)
   const [authMode, setAuthMode] = useState(null) // null | 'signin' | 'signup'
   const [showPlans, setShowPlans] = useState(false)
+  const [aiConsent, setAiConsent] = useState(() => readAiConsent())
+
+  function handleAiConsent(choice) {
+    setAiConsent(saveAiConsent(choice))
+  }
 
   // Identifies the latest request; responses from older/cancelled ones are ignored.
   const pending = useRef({ id: 0, controller: null })
@@ -204,7 +211,14 @@ export default function App() {
         <Disclaimer compare={screen === 'compare'} />
 
         {showHowTo && <HowItWorksModal onClose={() => setShowHowTo(false)} />}
-        {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+        {showSettings && (
+          <SettingsModal
+            onClose={() => setShowSettings(false)}
+            aiConsent={aiConsent}
+            onAiConsentChange={handleAiConsent}
+          />
+        )}
+        {aiConsent === null && <AiConsentModal onChoose={handleAiConsent} />}
         {authMode && (
           <AuthModal
             initialMode={authMode}
