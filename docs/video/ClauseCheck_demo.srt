@@ -1,0 +1,96 @@
+1
+00:00:06,144 --> 00:00:09,165
+Freelancers and small businesses often sign contracts without a lawyer.
+
+2
+00:00:09,517 --> 00:00:13,683
+ClauseCheck finds risky clauses, explains them in plain words and ranks them High, Medium or Low.
+
+3
+00:00:19,022 --> 00:00:22,317
+Your file is deleted after the analysis. Not legal advice.
+
+4
+00:00:24,491 --> 00:00:28,254
+Three steps: upload, AI review, plain-language results.
+
+5
+00:00:33,881 --> 00:00:38,881
+The contract is checked by Google Gemini with a written risk rubric
+
+6
+00:00:39,219 --> 00:00:42,058
+Every risky clause is quoted, highlighted and ranked
+
+7
+00:00:45,000 --> 00:00:48,438
+Click a flag to jump to the clause in your contract
+
+8
+00:00:55,560 --> 00:01:00,521
+Contract summary and PDF report are Business-plan features
+
+9
+00:01:02,748 --> 00:01:06,875
+Interface and explanations in English, Russian and Kazakh
+
+10
+00:01:08,021 --> 00:01:13,021
+Explanations are generated in the chosen language
+
+11
+00:01:23,125 --> 00:01:25,807
+Switch language on the results screen without re-running
+
+12
+00:01:31,185 --> 00:01:40,794
+Light and dark themes
+
+13
+00:01:48,612 --> 00:01:55,643
+Accounts with monthly plans: Free 1, Basic 10, Business 40 analyses
+
+14
+00:02:00,852 --> 00:02:05,018
+Prices in tenge; demo checkout — no payment is taken
+
+15
+00:02:18,144 --> 00:02:28,287
+Business plan: contract summary and PDF report unlocked
+
+16
+00:02:34,699 --> 00:02:48,006
+Upload PDF, DOCX or TXT up to 10 MB
+
+17
+00:02:54,472 --> 00:03:02,909
+A scanned PDF: images only, no text layer
+
+18
+00:03:02,909 --> 00:03:11,373
+Scanned PDFs are read with OCR — the app tells you to check quotes against the original
+
+19
+00:03:21,789 --> 00:03:25,136
+Compare two drafts: a plain-language conclusion first
+
+20
+00:03:25,487 --> 00:03:30,552
+Payment later, a new non-compete, a removed liability cap — print headers are ignored
+
+21
+00:03:30,565 --> 00:03:46,086
+Filter, jump to the clause and see the word-level diff
+
+22
+00:03:55,080 --> 00:04:05,913
+Fair usage: limits per plan, failed analyses are never counted
+
+23
+00:04:11,786 --> 00:04:16,369
+Monthly limit reached: the guest quota is 1 analysis per month
+
+24
+00:04:21,012 --> 00:04:44,047
+Works on phones
+
